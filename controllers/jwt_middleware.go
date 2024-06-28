@@ -3,6 +3,7 @@ package controllers
 import (
 	"match-me-web/models"
 	"net/http"
+	"strconv"
 
 	"github.com/golang-jwt/jwt/v4"
 )
@@ -30,7 +31,7 @@ func JwtMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		r.Header.Set("UserID", claims.UserID)
+		r.Header.Set("UserID", strconv.Itoa(claims.UserID))
 		next(w, r)
 	}
 }

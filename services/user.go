@@ -40,14 +40,15 @@ func FetchUser(id string) (*models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	user.Recommendations = recommendations
+	//user.Recommendations = recommendations
+	log.Print(recommendations)
 
 	connections, err := FetchConnections(id)
 	if err != nil {
 		return nil, err
 	}
-	user.Connections = connections
-
+	//user.Connections = connections
+	log.Print(connections)
 	return user, nil
 }
 
