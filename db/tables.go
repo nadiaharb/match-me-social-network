@@ -29,6 +29,13 @@ func CreateTables() error {
             FOREIGN KEY (user_id) REFERENCES users(id),
             FOREIGN KEY (connection_id) REFERENCES users(id)
         );`,
+		`CREATE TABLE IF NOT EXISTS chat_messages (
+			id SERIAL PRIMARY KEY,
+			sender_id INT REFERENCES users(id),
+			receiver_id INT REFERENCES users(id),
+			message TEXT,
+			timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);`,
 	}
 	// Made db initialization logic more granular, so that if any one query fails we get appropriate error handling
 	for _, query := range queries {

@@ -78,8 +78,9 @@ func InitDb(logger *log.Logger, mainDb *sql.DB, dataSourceName string) error {
 	return nil
 }
 
+// grantPrivileges is never used?
 // grantPrivileges grants all privileges on all tables, sequences, and functions in public schema to the specified user
-func grantPrivileges(db *sql.DB, dbName, username string) error {
+func grantPrivileges(db *sql.DB, username string) error {
 	_, err := db.Exec(fmt.Sprintf("GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO %s", username))
 	if err != nil {
 		return fmt.Errorf("error granting privileges on tables: %v", err)
