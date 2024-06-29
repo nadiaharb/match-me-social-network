@@ -1,7 +1,10 @@
 package db
 
 import (
+	"fmt"
 	"match-me-web/internal"
+	"math/rand"
+	"time"
 )
 
 // Lets make sure all table init logic is in one file, it really really helps legibility
@@ -10,7 +13,7 @@ func CreateTables() error {
 		`CREATE TABLE IF NOT EXISTS users(
 			id SERIAL PRIMARY KEY,
 			name VARCHAR(100) NOT NULL,
-			profile_picture VARCHAR(255),
+			profile_picture VARCHAR(255) NOT NULL,
 			about_me TEXT,
 			bio TEXT,
 			email VARCHAR(100) UNIQUE NOT NULL,
@@ -41,6 +44,7 @@ func CreateTables() error {
 	for _, query := range queries {
 		executeTableCreation(query)
 	}
+	InsertRandomUsers(50)
 	return nil
 }
 
@@ -51,4 +55,32 @@ func executeTableCreation(query string) {
 	} else {
 		internal.Logger.Printf("Successfully executed query: %s", query)
 	}
+}
+
+// This is used for testing!
+func InsertRandomUsers(count int) error {
+	// Seed the random number generator
+	rand.Seed(time.Now().UnixNano())
+
+	for i := 0; i < count; i++ {
+		name := fmt.Sprintf("User%d", rand.Intn(10000))
+		email := fmt.Sprintf("%s@example.com", name)
+		password := fmt.Sprintf("pass%d", rand.Intn(10000))
+		aboutMe := fmt.Sprintf("About %s", name)
+		bio := fmt.Sprintf("Bio for %s", name)
+
+		query := `
+            INSERT INTO users (name, email, password, about_me, bio)
+            VALUES ($1, $2, $3, $4, $5)
+        `
+
+		_, err := DB.Exec(query, name, email, password, aboutMe, bio)
+		if err != nil {
+			internal.Logger.Printf("Failed to insert random user: %v", err)
+			return err
+		}
+	}
+
+	internal.Logger.Printf("Successfully inserted %d random users", count)
+	return nil
 }

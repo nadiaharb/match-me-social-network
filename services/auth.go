@@ -3,6 +3,7 @@ package services
 import (
 	"database/sql"
 	"errors"
+	"match-me-web/db"
 	"match-me-web/models"
 	"time"
 
@@ -13,7 +14,7 @@ var jwtKey = []byte("your_secret_key")
 
 func GetUserByEmail(email string) (*models.User, error) {
 	user := &models.User{}
-	err := db.QueryRow("SELECT id, name, email, password, profile_picture FROM users WHERE email = $1", email).Scan(&user.ID, &user.Name, &user.Email, &user.Password, &user.ProfilePicture)
+	err := db.DB.QueryRow("SELECT id, name, email, password, profile_picture FROM users WHERE email = $1", email).Scan(&user.ID, &user.Name, &user.Email, &user.Password, &user.ProfilePicture)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, errors.New("user not found")
@@ -21,11 +22,6 @@ func GetUserByEmail(email string) (*models.User, error) {
 		return nil, err
 	}
 	return user, nil
-}
-
-func CreateUser(user *models.User) error {
-	_, err := db.Exec("INSERT INTO users (name, email, password, profile_picture) VALUES ($1, $2, $3, $4)", user.Name, user.Email, user.Password, user.ProfilePicture)
-	return err
 }
 
 func GenerateJWT(user *models.User) (string, error) {

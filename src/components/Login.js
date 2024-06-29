@@ -1,49 +1,58 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import '../css/login.css';  // We'll add some styles for this component
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from './AuthContext';
 
 function Login() {
     const [isLogin, setIsLogin] = useState(true);
-    const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [email, setEmail] = useState('');
+    const [error, setError] = useState('');
+    const { setAuth } = useContext(AuthContext);
+    const navigate = useNavigate();
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault();
-        if (isLogin) {
-            // Handle login logic here
-            console.log('Logging in with', { username, password });
-        } else {
-            // Handle registration logic here
-            console.log('Registering with', { username, password, email });
+        setError('');
+        try {
+            const endpoint = isLogin ? 'login' : 'register';
+            const response = await fetch(`http://localhost:8080/api/${endpoint}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ email, password }),
+            });
+            if (response.ok) {
+                if (isLogin) {
+                    setAuth(true);
+                    navigate('/');
+                } else {
+                    setIsLogin(true);
+                }
+            } else {
+                const data = await response.json();
+                setError(data.error || `${isLogin ? 'Login' : 'Registration'} failed`);
+            }
+        } catch (err) {
+            setError('Something went wrong. Please try again later.');
         }
     };
 
     return (
         <div className="login-container">
             <h2>{isLogin ? 'Login' : 'Register'}</h2>
+            {error && <p className="error">{error}</p>}
             <form onSubmit={handleSubmit}>
                 <div className="form-group">
-                    <label htmlFor="username">Username</label>
+                    <label htmlFor="email">Email</label>
                     <input
-                        type="text"
-                        id="username"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
+                        type="email"
+                        id="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                         required
                     />
                 </div>
-                {!isLogin && (
-                    <div className="form-group">
-                        <label htmlFor="email">Email</label>
-                        <input
-                            type="email"
-                            id="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                        />
-                    </div>
-                )}
                 <div className="form-group">
                     <label htmlFor="password">Password</label>
                     <input

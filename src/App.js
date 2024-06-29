@@ -1,0 +1,25 @@
+import './css/app.css';
+import Login from './components/Login';
+import React from 'react';
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+// This looks disgusting but apparently this DOM router handles navigation between diff pages/cmpnts
+import PrivateRoute from './components/PrivateRoute';
+import Home from './components/Home';  // Example of a protected component
+
+function App() {
+  return (
+    <div className="App">
+      <header className="App-header">
+        <h1 className="title">MATCH ME</h1>
+      </header>
+      <Router>
+        <Routes>
+          <Route path="/login" component={Login} />
+          <Route path="/" element={<Login />} />
+        </Routes>
+      </Router>
+    </div>
+  );
+}
+
+export default App;

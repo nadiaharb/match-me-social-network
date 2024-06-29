@@ -14,7 +14,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-var jwtKey = []byte("your_secret_key")
+//var jwtKey = []byte("your_secret_key")
 
 func main() {
 	// Load environment variables from .env file
@@ -61,11 +61,6 @@ func startServer() {
 	// Serve the login.html and register.html files
 	// Serve static files from the public directory
 	mux.Handle("/public/", http.StripPrefix("/public/", http.FileServer(http.Dir("./public"))))
-
-	// Serve the login.html and register.html files
-	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "./views/login.html")
-	})
 
 	// Handle AJAX requests
 	mux.HandleFunc("/api/login", controllers.Login)

@@ -3,6 +3,7 @@ package services
 import (
 	"database/sql"
 	"log"
+	"match-me-web/db"
 	"match-me-web/models"
 
 	_ "github.com/lib/pq"
@@ -11,14 +12,14 @@ import (
 // FetchUser fetches the basic user info along with profile, bio, recommendations, and connections.
 func FetchUser(id string) (*models.User, error) {
 	user := &models.User{}
-	err := db.QueryRow("SELECT id, name, profile_picture FROM users WHERE id = $1", id).Scan(&user.ID, &user.Name, &user.ProfilePicture)
+	err := db.DB.QueryRow("SELECT id, name, profile_picture FROM users WHERE id = $1", id).Scan(&user.ID, &user.Name, &user.ProfilePicture)
 	if err != nil {
 		return nil, err
 	}
 
 	// Fetch profile
 	var aboutMe sql.NullString
-	err = db.QueryRow("SELECT about_me FROM profiles WHERE user_id = $1", id).Scan(&aboutMe)
+	err = db.DB.QueryRow("SELECT about_me FROM profiles WHERE user_id = $1", id).Scan(&aboutMe)
 	if err != nil && err != sql.ErrNoRows {
 		return nil, err
 	}
@@ -28,7 +29,7 @@ func FetchUser(id string) (*models.User, error) {
 
 	// Fetch bio
 	var bio sql.NullString
-	err = db.QueryRow("SELECT data FROM bios WHERE user_id = $1", id).Scan(&bio)
+	err = db.DB.QueryRow("SELECT data FROM bios WHERE user_id = $1", id).Scan(&bio)
 	if err != nil && err != sql.ErrNoRows {
 		return nil, err
 	}
@@ -52,6 +53,16 @@ func FetchUser(id string) (*models.User, error) {
 	return user, nil
 }
 
+// UpdateUser uses the User.UpdateUser method from the models layer
+func UpdateUser(user *models.User, bio, about, profilePicture string) error {
+	return user.UpdateUser(bio, about, profilePicture)
+}
+
+// DeleteUser uses the User.DeleteUser method from the models layer
+func DeleteUser(user *models.User) error {
+	return user.DeleteUser()
+}
+
 // FetchUserProfile fetches the profile information for a specific user.
 func FetchUserProfile(requestingUserID, profileUserID string) (*string, error) {
 	if !canViewProfile(requestingUserID, profileUserID) {
@@ -59,7 +70,7 @@ func FetchUserProfile(requestingUserID, profileUserID string) (*string, error) {
 	}
 
 	var aboutMe sql.NullString
-	err := db.QueryRow("SELECT about_me FROM profiles WHERE user_id = $1", profileUserID).Scan(&aboutMe)
+	err := db.DB.QueryRow("SELECT about_me FROM profiles WHERE user_id = $1", profileUserID).Scan(&aboutMe)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +88,7 @@ func FetchUserBio(requestingUserID, bioUserID string) (*string, error) {
 	}
 
 	var bio sql.NullString
-	err := db.QueryRow("SELECT data FROM bios WHERE user_id = $1", bioUserID).Scan(&bio)
+	err := db.DB.QueryRow("SELECT data FROM bios WHERE user_id = $1", bioUserID).Scan(&bio)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +99,7 @@ func FetchUserBio(requestingUserID, bioUserID string) (*string, error) {
 }
 
 func FetchRecommendations(userID string) ([]models.User, error) {
-	rows, err := db.Query("SELECT users.id, users.name, users.profile_picture FROM recommendations JOIN users ON recommendations.user_id = users.id WHERE recommendations.user_id = $1 LIMIT 10", userID)
+	rows, err := db.DB.Query("SELECT users.id, users.name, users.profile_picture FROM recommendations JOIN users ON recommendations.user_id = users.id WHERE recommendations.user_id = $1 LIMIT 10", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +118,7 @@ func FetchRecommendations(userID string) ([]models.User, error) {
 }
 
 func FetchConnections(userID string) ([]models.User, error) {
-	rows, err := db.Query("SELECT users.id, users.name, users.profile_picture FROM connections JOIN users ON connections.connected_user_id = users.id WHERE connections.user_id = $1", userID)
+	rows, err := db.DB.Query("SELECT users.id, users.name, users.profile_picture FROM connections JOIN users ON connections.connected_user_id = users.id WHERE connections.user_id = $1", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +144,7 @@ func canViewProfile(requestingUserID, profileUserID string) bool {
 
 	var count int
 	// Check if there's a recommendation
-	err := db.QueryRow("SELECT COUNT(*) FROM recommendations WHERE user_id = $1 AND recommended_user_id = $2", requestingUserID, profileUserID).Scan(&count)
+	err := db.DB.QueryRow("SELECT COUNT(*) FROM recommendations WHERE user_id = $1 AND recommended_user_id = $2", requestingUserID, profileUserID).Scan(&count)
 	if err != nil {
 		log.Printf("Error checking recommendations: %v", err)
 		return false
@@ -143,7 +154,7 @@ func canViewProfile(requestingUserID, profileUserID string) bool {
 	}
 
 	// Check if there's an outstanding connection request
-	err = db.QueryRow("SELECT COUNT(*) FROM connections WHERE user_id = $1 AND connected_user_id = $2", requestingUserID, profileUserID).Scan(&count)
+	err = db.DB.QueryRow("SELECT COUNT(*) FROM connections WHERE user_id = $1 AND connected_user_id = $2", requestingUserID, profileUserID).Scan(&count)
 	if err != nil {
 		log.Printf("Error checking connections: %v", err)
 		return false
@@ -153,7 +164,7 @@ func canViewProfile(requestingUserID, profileUserID string) bool {
 	}
 
 	// Check if they are already connected
-	err = db.QueryRow("SELECT COUNT(*) FROM connections WHERE user_id = $1 AND connected_user_id = $2 AND accepted = TRUE", requestingUserID, profileUserID).Scan(&count)
+	err = db.DB.QueryRow("SELECT COUNT(*) FROM connections WHERE user_id = $1 AND connected_user_id = $2 AND accepted = TRUE", requestingUserID, profileUserID).Scan(&count)
 	if err != nil {
 		log.Printf("Error checking connections: %v", err)
 		return false
