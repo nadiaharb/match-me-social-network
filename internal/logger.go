@@ -4,9 +4,14 @@ import (
 	"bytes"
 	"log"
 	"net/http"
+	"os"
 )
 
 var Logger *log.Logger
+
+func init() {
+	Logger = log.New(os.Stdout, "LOG: ", log.Ldate|log.Ltime|log.Lshortfile)
+}
 
 type LoggingResponseWriter struct {
 	http.ResponseWriter

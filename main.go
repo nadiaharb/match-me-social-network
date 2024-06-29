@@ -143,7 +143,9 @@ func AddUser(w http.ResponseWriter, r *http.Request) {
 			ProfilePicture: picture,
 			Password:       password,
 		}
-		err = db.AddUser(user)
+		// Moved user methods to model layer, change made here too.
+		// Please check I did not break anything
+		err = user.AddUser()
 		if err != nil {
 			http.Error(w, "Failed to save user data", http.StatusInternalServerError)
 			return
