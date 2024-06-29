@@ -26,12 +26,12 @@ func (user User) AddUser() error {
 	return nil
 }
 
-func (user User) DeleteUser(userID int) error {
+func (user User) DeleteUser() error {
 	query := `
 	DELETE FROM users
 	WHERE id=$1
 	`
-	_, err := db.DB.Exec(query, userID)
+	_, err := db.DB.Exec(query, user.ID)
 	if err != nil {
 		return fmt.Errorf("error deleting user from database: %v", err)
 	}
