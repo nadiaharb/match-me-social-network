@@ -26,7 +26,7 @@ function Login() {
             if (response.ok) {
                 if (isLogin) {
                     setAuth(true);
-                    navigate('/');
+                    navigate('/home');
                 } else {
                     setIsLogin(true);
                 }

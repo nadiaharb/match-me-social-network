@@ -22,21 +22,23 @@ func CreateTables() error {
 		`CREATE TABLE IF NOT EXISTS user_recommendations (
             user_id INT,
             recommendation_id INT,
-            FOREIGN KEY (user_id) REFERENCES users(id),
-            FOREIGN KEY (recommendation_id) REFERENCES users(id)
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (recommendation_id) REFERENCES users(id) ON DELETE CASCADE
+			PRIMARY KEY (user_id, recommendation_id)
         );`,
 
 		`CREATE TABLE IF NOT EXISTS user_connections (
             user_id INT,
             connection_id INT,
-            FOREIGN KEY (user_id) REFERENCES users(id),
-            FOREIGN KEY (connection_id) REFERENCES users(id)
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (connection_id) REFERENCES users(id) ON DELETE CASCADE,
+			PRIMARY KEY (user_id, connection_id),
         );`,
 		`CREATE TABLE IF NOT EXISTS chat_messages (
 			id SERIAL PRIMARY KEY,
-			sender_id INT REFERENCES users(id),
-			receiver_id INT REFERENCES users(id),
-			message TEXT,
+			sender_id INT REFERENCES users(id) ON DELETE CASCADE,
+			receiver_id INT REFERENCES users(id) ON DELETE CASCADE,
+			message TEXT NOT NULL,
 			timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);`,
 	}

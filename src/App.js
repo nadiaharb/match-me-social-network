@@ -15,6 +15,7 @@ function App() {
       <Router>
         <Routes>
           <Route path="/login" component={Login} />
+          <Route path="/home" component={Home} />
           <Route path="/" element={<Login />} />
         </Routes>
       </Router>

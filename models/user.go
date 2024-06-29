@@ -3,26 +3,40 @@ package models
 import (
 	"fmt"
 	"match-me-web/db"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
-func (user User) AddUser() error {
+func (user *User) AddUser() error {
+	// Hash the password
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("error hashing password: %v", err)
+	}
+
 	query := `
-	INSERT INTO users (name,profile_picture, about_me, bio, email, password)
-	VALUES ($1,$2,$3,$4,$5,$6)
-	RETURNING id
-	`
+    INSERT INTO users (name, profile_picture, about_me, bio, email, password)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING id
+    `
+
 	var userID int
-	err := db.DB.QueryRow(query,
+	err = db.DB.QueryRow(query,
 		user.Name,
 		user.ProfilePicture,
 		user.AboutMe,
 		user.Bio,
 		user.Email,
-		user.Password,
+		string(hashedPassword), // Use the hashed password
 	).Scan(&userID)
+
 	if err != nil {
 		return fmt.Errorf("error inserting user into database: %v", err)
 	}
+
+	// Optionally, you can update the user's ID if you need it
+	user.ID = userID
+
 	return nil
 }
 
