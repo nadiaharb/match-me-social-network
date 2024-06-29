@@ -5,10 +5,23 @@ import (
 	"encoding/json"
 	"fmt"
 	"match-me-web/db"
+	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
 	"strconv"
 )
+
+/*
+
+   /users/{id}: which returns the user's name and link to the profile picture.
+   /users/{id}/profile: which returns the users "about me" type information.
+   /users/{id}/bio: which returns the users biographical data (the data used to power recommendations).
+   /me: which is a shortcut to /users/{id} for the authenticated user. You should also implement /me/profile and /me/bio.
+   /recommendations: which returns a maximum of 10 recommendations, containing only the id and nothing else.
+   /connections: which returns a list connected profiles, containing only the id and nothing else.
+
+
+*/
 
 func GetAllUsersHandler(w http.ResponseWriter, r *http.Request) {
 
@@ -59,12 +72,14 @@ func GetUserByIDHandler(w http.ResponseWriter, r *http.Request, userId string) {
 	// Convert idStr to an integer
 	userID, err := strconv.Atoi(userId)
 	if err != nil {
+		internal.Logger.Print("Invalid user id")
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return
 	}
 	// Query to fetch user by ID
+	// Removed email, as this is technically auth data
 	query := `
-		SELECT id, name, profile_picture, about_me, bio, email
+		SELECT id, name, profile_picture, about_me, bio
 		FROM users
 		WHERE id = $1
 	`
@@ -72,7 +87,7 @@ func GetUserByIDHandler(w http.ResponseWriter, r *http.Request, userId string) {
 
 	// Initialize a user instance to hold the fetched user data
 	var user models.User
-	err = row.Scan(&user.ID, &user.Name, &user.ProfilePicture, &user.AboutMe, &user.Bio, &user.Email)
+	err = row.Scan(&user.ID, &user.Name, &user.ProfilePicture, &user.AboutMe, &user.Bio)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			http.Error(w, "User not found", http.StatusNotFound)

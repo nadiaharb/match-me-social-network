@@ -11,36 +11,35 @@ import (
 func CreateTables() error {
 	queries := []string{
 		`CREATE TABLE IF NOT EXISTS users(
-			id SERIAL PRIMARY KEY,
-			name VARCHAR(100) NOT NULL,
-			profile_picture VARCHAR(255) NOT NULL,
-			about_me TEXT,
-			bio TEXT,
-			email VARCHAR(100) UNIQUE NOT NULL,
-			password VARCHAR(255) NOT NULL
-		);`,
+            id SERIAL PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            profile_picture VARCHAR(255) NOT NULL,
+            about_me TEXT,
+            bio TEXT,
+            email VARCHAR(100) UNIQUE NOT NULL,
+            password VARCHAR(255) NOT NULL
+        );`,
 		`CREATE TABLE IF NOT EXISTS user_recommendations (
             user_id INT,
             recommendation_id INT,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            FOREIGN KEY (recommendation_id) REFERENCES users(id) ON DELETE CASCADE
-			PRIMARY KEY (user_id, recommendation_id)
+            FOREIGN KEY (recommendation_id) REFERENCES users(id) ON DELETE CASCADE,
+            PRIMARY KEY (user_id, recommendation_id)
         );`,
-
 		`CREATE TABLE IF NOT EXISTS user_connections (
             user_id INT,
             connection_id INT,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             FOREIGN KEY (connection_id) REFERENCES users(id) ON DELETE CASCADE,
-			PRIMARY KEY (user_id, connection_id),
+            PRIMARY KEY (user_id, connection_id)
         );`,
 		`CREATE TABLE IF NOT EXISTS chat_messages (
-			id SERIAL PRIMARY KEY,
-			sender_id INT REFERENCES users(id) ON DELETE CASCADE,
-			receiver_id INT REFERENCES users(id) ON DELETE CASCADE,
-			message TEXT NOT NULL,
-			timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-		);`,
+            id SERIAL PRIMARY KEY,
+            sender_id INT REFERENCES users(id) ON DELETE CASCADE,
+            receiver_id INT REFERENCES users(id) ON DELETE CASCADE,
+            message TEXT NOT NULL,
+            timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );`,
 	}
 	// Made db initialization logic more granular, so that if any one query fails we get appropriate error handling
 	for _, query := range queries {
@@ -70,7 +69,7 @@ func InsertRandomUsers(count int) error {
 		password := fmt.Sprintf("pass%d", rand.Intn(10000))
 		aboutMe := fmt.Sprintf("About %s", name)
 		bio := fmt.Sprintf("Bio for %s", name)
-		profilePicture := fmt.Sprintf("https://example.com/profile_pics/user%d.jpg", rand.Intn(1000))
+		profilePicture := ("https://localhost:8080/public/static/profile_default.jpg")
 
 		query := `
             INSERT INTO users (name, email, password, about_me, bio, profile_picture)
