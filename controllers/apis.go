@@ -95,6 +95,7 @@ func GetUserByIDHandler(w http.ResponseWriter, r *http.Request, userId string) {
 	w.Write(jsonResponse)
 }
 
+// /api/recommendations
 func GetUserRecommendationsHandler(w http.ResponseWriter, r *http.Request, userIDStr string) {
 	userID, err := strconv.Atoi(userIDStr)
 	if err != nil {
@@ -150,6 +151,7 @@ func GetUserRecommendationsHandler(w http.ResponseWriter, r *http.Request, userI
 	w.Write(jsonResponse)
 }
 
+// /api/connections
 func GetUserConnectionsHandler(w http.ResponseWriter, r *http.Request, userIDStr string) {
 	userID, err := strconv.Atoi(userIDStr)
 	if err != nil {

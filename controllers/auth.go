@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"encoding/json"
+	"fmt"
 	"match-me-web/models"
 	"match-me-web/services"
 	"net/http"
@@ -55,14 +56,17 @@ func Login(w http.ResponseWriter, r *http.Request) {
 func Register(w http.ResponseWriter, r *http.Request) {
 	var newUser models.User
 	err := json.NewDecoder(r.Body).Decode(&newUser)
+	fmt.Printf("newUser: %v", newUser)
 	if err != nil {
+		fmt.Print("Error decoding JSON")
 		http.Error(w, "Invalid request", http.StatusBadRequest)
 		return
 	}
 
 	// Check if user already exists
-	existingUser, _ := services.GetUserByEmail(*newUser.Email)
+	existingUser, _ := services.GetUserByEmail(newUser.Email)
 	if existingUser != nil {
+		fmt.Print("User already exists")
 		http.Error(w, "User already exists", http.StatusConflict)
 		return
 	}
@@ -70,6 +74,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	// Hash the password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newUser.Password), bcrypt.DefaultCost)
 	if err != nil {
+		fmt.Print("Could not hash password")
 		http.Error(w, "Could not hash password", http.StatusInternalServerError)
 		return
 	}
@@ -84,6 +89,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	// Generate JWT token for the new user
 	token, err := services.GenerateJWT(&newUser)
+	fmt.Print("Token generated: ", token)
 	if err != nil {
 		http.Error(w, "Could not generate token", http.StatusInternalServerError)
 		return

@@ -68,13 +68,14 @@ func InsertRandomUsers(count int) error {
 		password := fmt.Sprintf("pass%d", rand.Intn(10000))
 		aboutMe := fmt.Sprintf("About %s", name)
 		bio := fmt.Sprintf("Bio for %s", name)
+		profilePicture := fmt.Sprintf("https://example.com/profile_pics/user%d.jpg", rand.Intn(1000))
 
 		query := `
-            INSERT INTO users (name, email, password, about_me, bio)
-            VALUES ($1, $2, $3, $4, $5)
+            INSERT INTO users (name, email, password, about_me, bio, profile_picture)
+            VALUES ($1, $2, $3, $4, $5, $6)
         `
 
-		_, err := DB.Exec(query, name, email, password, aboutMe, bio)
+		_, err := DB.Exec(query, name, email, password, aboutMe, bio, profilePicture)
 		if err != nil {
 			internal.Logger.Printf("Failed to insert random user: %v", err)
 			return err

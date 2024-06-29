@@ -10,7 +10,7 @@ type User struct {
 	ProfilePicture  string
 	AboutMe         *string
 	Bio             *string
-	Email           *string // Use pointers to handle null values
+	Email           string // Use pointers to handle null values
 	Password        string
 	Recommendations []*User
 	Connections     []*User

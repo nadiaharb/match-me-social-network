@@ -22,6 +22,7 @@ function Login() {
                 credentials: 'include',
                 body: JSON.stringify({ email, password }),
             });
+            console.log(response.ok)
             if (response.ok) {
                 if (isLogin) {
                     setAuth(true);
@@ -30,10 +31,12 @@ function Login() {
                     setIsLogin(true);
                 }
             } else {
+                console.log(response.body)
                 const data = await response.json();
                 setError(data.error || `${isLogin ? 'Login' : 'Registration'} failed`);
             }
         } catch (err) {
+            console.error("Detailed error:", err);
             setError('Something went wrong. Please try again later.');
         }
     };

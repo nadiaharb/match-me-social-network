@@ -16,6 +16,25 @@ import (
 
 //var jwtKey = []byte("your_secret_key")
 
+func corsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Set CORS headers
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000") // Replace with your React app's URL
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-CSRF-Token")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+
+		// Handle preflight requests
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		// Call the next handler
+		next.ServeHTTP(w, r)
+	})
+}
+
 func main() {
 	// Load environment variables from .env file
 	err := godotenv.Load()
@@ -57,6 +76,7 @@ func main() {
 func startServer() {
 
 	mux := http.NewServeMux()
+	corsMux := corsMiddleware(mux)
 
 	// Serve the login.html and register.html files
 	// Serve static files from the public directory
@@ -113,7 +133,7 @@ func startServer() {
 	//test functionality
 	mux.HandleFunc("/add-user", AddUser)
 	log.Printf("Starting server...")
-	log.Print(http.ListenAndServe(":8080", mux))
+	log.Print(http.ListenAndServe(":8080", corsMux))
 }
 
 // test function
@@ -132,7 +152,7 @@ func AddUser(w http.ResponseWriter, r *http.Request) {
 
 		user := models.User{
 			Name:           name,
-			Email:          &email,
+			Email:          email,
 			AboutMe:        &about,
 			Bio:            &bio,
 			ProfilePicture: picture,
