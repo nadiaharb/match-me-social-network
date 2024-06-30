@@ -9,7 +9,6 @@ import (
 	"match-me-web/models"
 	"net/http"
 	"os"
-	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -85,45 +84,12 @@ func startServer() {
 	// Handle AJAX requests
 	mux.HandleFunc("/api/login", controllers.Login)
 	mux.HandleFunc("/api/register", controllers.Register)
-	// Not sure if this should perhaps be removed
-	mux.HandleFunc("/api/users", controllers.GetAllUsersHandler)
-	// Yup, the mux between these comments
-
-	// /api/users/{id} handler. Maybe lets move it to a function and put into controller?
-	mux.HandleFunc("/api/users/", func(w http.ResponseWriter, r *http.Request) {
-		// Extract user ID from URL
-		pathParts := strings.Split(r.URL.Path, "/")
-		userID := pathParts[len(pathParts)-1]
-
-		if r.Method == "GET" {
-			controllers.GetUserByIDHandler(w, r, userID)
-		} else {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
-
-	mux.HandleFunc("/api/users/recommendations/", func(w http.ResponseWriter, r *http.Request) {
-		// Extract user ID from URL
-		pathParts := strings.Split(r.URL.Path, "/")
-		userID := pathParts[len(pathParts)-1]
-
-		if r.Method == "GET" {
-			controllers.GetUserRecommendationsHandler(w, r, userID)
-		} else {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
-
-	mux.HandleFunc("/api/users/connections/", func(w http.ResponseWriter, r *http.Request) {
-		// Extract user ID from URL
-		pathParts := strings.Split(r.URL.Path, "/")
-		userID := pathParts[len(pathParts)-1]
-		if r.Method == "GET" {
-			controllers.GetUserConnectionsHandler(w, r, userID)
-		} else {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
+	mux.HandleFunc("/api/users/{id}/profile", controllers.UserHandler)
+	mux.HandleFunc("/api/users", controllers.UserHandler)
+	mux.HandleFunc("/api/users/{id}/bio", controllers.UserHandler)
+	mux.HandleFunc("/api/users/", controllers.UserHandler)
+	mux.HandleFunc("/api/users/{id}/recommendations/", controllers.UserHandler)
+	mux.HandleFunc("/api/users/{id}/connections/", controllers.UserHandler)
 
 	// Apply JWT middleware to protected routes
 	// These need to be tested with React itself to actually properly emulate JWT interactivity.
@@ -132,8 +98,8 @@ func startServer() {
 	mux.HandleFunc("/me", controllers.JwtMiddleware(controllers.GetMe))
 	mux.HandleFunc("/me/profile", controllers.JwtMiddleware(controllers.GetMeProfile))
 	mux.HandleFunc("/me/bio", controllers.JwtMiddleware(controllers.GetMeBio))
-	mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.GetRecommendations))
-	mux.HandleFunc("/connections", controllers.GetConnections)
+	mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.UserHandler))
+	mux.HandleFunc("/connections", controllers.GetMeConnections)
 	//test functionality
 	mux.HandleFunc("/add-user", AddUser)
 	log.Printf("Starting server...")

@@ -9,8 +9,8 @@ func (user *User) AddUser() error {
 	// Hash the password
 
 	query := `
-    INSERT INTO users (name, profile_picture, about_me, bio, email, password)
-    VALUES ($1, $2, $3, $4, $5, $6)
+    INSERT INTO users (name, profile_picture, about_me, email, password)
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING id
     `
 
@@ -19,7 +19,6 @@ func (user *User) AddUser() error {
 		user.Name,
 		user.ProfilePicture,
 		user.AboutMe,
-		user.Bio,
 		user.Email,
 		user.Password, // Use the hashed password
 	).Scan(&userID)
@@ -66,11 +65,27 @@ func (user User) UpdateUser(bio, about, profilePicture string) error {
 
 // should be MODIFIED????
 func (user User) AddRecommendation(recommendationID int) error {
+
 	query := `
+        SELECT COUNT(*)
+        FROM user_recommendations
+        WHERE user_id = $1 AND recommendation_id = $2
+    `
+	var count int
+	err := db.DB.QueryRow(query, user.ID, recommendationID).Scan(&count)
+	if err != nil {
+		return fmt.Errorf("error checking existing recommendation: %v", err)
+	}
+
+	if count > 0 {
+		return fmt.Errorf("recommendation already exists for user %d", user.ID)
+	}
+
+	insertQuery := `
         INSERT INTO user_recommendations (user_id, recommendation_id)
         VALUES ($1, $2)
     `
-	_, err := db.DB.Exec(query, user.ID, recommendationID)
+	_, err = db.DB.Exec(insertQuery, user.ID, recommendationID)
 	if err != nil {
 		return fmt.Errorf("error adding recommendation to user: %v", err)
 	}

@@ -12,10 +12,9 @@ func CreateTables() error {
 	queries := []string{
 		`CREATE TABLE IF NOT EXISTS users(
             id SERIAL PRIMARY KEY,
-            name VARCHAR(100) NOT NULL,
-            profile_picture VARCHAR(255) NOT NULL,
+            name VARCHAR(100),
+            profile_picture VARCHAR(255),
             about_me TEXT,
-            bio TEXT,
             email VARCHAR(100) UNIQUE NOT NULL,
             password VARCHAR(255) NOT NULL
         );`,
@@ -40,12 +39,65 @@ func CreateTables() error {
             message TEXT NOT NULL,
             timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         );`,
+		`CREATE TABLE IF NOT EXISTS bio (
+    user_id INT PRIMARY KEY,
+    full_name VARCHAR(100),
+    age INT,
+    gender VARCHAR(50),
+    pronouns VARCHAR(50),
+    occupation VARCHAR(100),
+    company VARCHAR(100),
+    industry VARCHAR(100),
+    education_level VARCHAR(100),
+    alma_mater TEXT,
+    languages_spoken TEXT,
+    location VARCHAR(100),
+    hometown VARCHAR(100),
+    nationality VARCHAR(100),
+    ethnicity VARCHAR(100),
+    religious_affiliation VARCHAR(100),
+    relationship_status VARCHAR(100),
+    children BOOLEAN,
+    pets TEXT,
+    hobbies TEXT,
+    favorite_books TEXT,
+    favorite_movies TEXT,
+    favorite_tv_shows TEXT,
+    favorite_music_genres TEXT,
+    favorite_sports TEXT,
+    favorite_cuisines TEXT,
+    dietary_preferences TEXT,
+    travel_experience TEXT,
+    bucket_list_destinations TEXT,
+    professional_skills TEXT,
+    certifications TEXT,
+    awards_achievements TEXT,
+    volunteer_experience TEXT,
+    causes_passionate_about TEXT,
+    political_views TEXT,
+    personality_type VARCHAR(100),
+    communication_style_preference VARCHAR(100),
+    learning_style VARCHAR(100),
+    life_goals TEXT,
+    personal_motto TEXT,
+    biggest_fear TEXT,
+    greatest_strength TEXT,
+    areas_for_personal_growth TEXT,
+    role_models TEXT,
+    favorite_quote TEXT,
+    most_embarrassing_moment TEXT,
+    proudest_accomplishment TEXT,
+    ideal_weekend_activity TEXT,
+    morning_or_night VARCHAR(50),
+    social_media_handles TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);`,
 	}
 	// Made db initialization logic more granular, so that if any one query fails we get appropriate error handling
 	for _, query := range queries {
 		executeTableCreation(query)
 	}
-	InsertRandomUsers(50)
+	//InsertRandomUsers(50)
 	return nil
 }
 
