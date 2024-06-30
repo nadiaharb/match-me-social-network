@@ -19,21 +19,21 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	var credentials models.Credentials
 	err := json.NewDecoder(r.Body).Decode(&credentials)
 	if err != nil {
-		internal.Logger.Printf("%v", err)
+		internal.Logger.Printf("Error decoding credentials: %v", err)
 		http.Error(w, "Invalid request", http.StatusBadRequest)
 		return
 	}
 
 	user, err := services.GetUserByEmail(credentials.Email)
 	if err != nil {
-		internal.Logger.Printf("%v", err)
+		internal.Logger.Printf("Error fetching user by email: %v", err)
 		http.Error(w, "User not found", http.StatusUnauthorized)
 		return
 	}
-
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(credentials.Password))
+	internal.Logger.Printf("Comparing db hash: %v with credentials.Password: %v", []byte(user.Password), []byte(credentials.Password))
 	if err != nil {
-		internal.Logger.Printf("%v", err)
+		internal.Logger.Printf("Invalid password: %v", err)
 		http.Error(w, "Invalid password", http.StatusUnauthorized)
 		return
 	}
@@ -41,7 +41,7 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	// Generate JWT token and return to the client
 	token, err := services.GenerateJWT(user)
 	if err != nil {
-		internal.Logger.Printf("%v", err)
+		internal.Logger.Printf("Error generating JWT: %v", err)
 		http.Error(w, "Could not generate token", http.StatusInternalServerError)
 		return
 	}
@@ -52,6 +52,7 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		Expires:  time.Now().Add(24 * time.Hour),
 		HttpOnly: true,
 		Secure:   true, // Set to true in production
+		Path:     "/",  // Ensure the cookie is available on all paths
 	})
 
 	w.Header().Set("Content-Type", "application/json")
@@ -64,7 +65,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(r.Body).Decode(&newUser)
 	internal.Logger.Printf("newUser: %v", newUser)
 	if err != nil {
-		internal.Logger.Print("Error decoding JSON")
+		internal.Logger.Printf("Error decoding newUser: %v", err)
 		http.Error(w, "Invalid request", http.StatusBadRequest)
 		return
 	}
@@ -79,8 +80,9 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	// Hash the password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newUser.Password), bcrypt.DefaultCost)
+	internal.Logger.Printf("Hashed password: %v", hashedPassword)
 	if err != nil {
-		internal.Logger.Print("Could not hash password")
+		internal.Logger.Printf("Error hashing password: %v", err)
 		http.Error(w, "Could not hash password", http.StatusInternalServerError)
 		return
 	}
@@ -89,6 +91,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	// Save the user to the database
 	err = newUser.AddUser()
 	if err != nil {
+		internal.Logger.Printf("Error adding user to the database: %v", err)
 		http.Error(w, "Could not create user", http.StatusInternalServerError)
 		return
 	}
@@ -97,6 +100,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	token, err := services.GenerateJWT(&newUser)
 	fmt.Print("Token generated: ", token)
 	if err != nil {
+		internal.Logger.Printf("Error generating JWT: %v", err)
 		http.Error(w, "Could not generate token", http.StatusInternalServerError)
 		return
 	}
@@ -108,6 +112,7 @@ func Register(w http.ResponseWriter, r *http.Request) {
 		Expires:  time.Now().Add(24 * time.Hour),
 		HttpOnly: true,
 		Secure:   true, // Set to true in production
+		Path:     "/",  // Ensure the cookie is available on all paths
 	})
 
 	// Return the token in the response body as well

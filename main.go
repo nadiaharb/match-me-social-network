@@ -85,8 +85,11 @@ func startServer() {
 	// Handle AJAX requests
 	mux.HandleFunc("/api/login", controllers.Login)
 	mux.HandleFunc("/api/register", controllers.Register)
+	// Not sure if this should perhaps be removed
 	mux.HandleFunc("/api/users", controllers.GetAllUsersHandler)
-	// Registering handlers for different routes
+	// Yup, the mux between these comments
+
+	// /api/users/{id} handler. Maybe lets move it to a function and put into controller?
 	mux.HandleFunc("/api/users/", func(w http.ResponseWriter, r *http.Request) {
 		// Extract user ID from URL
 		pathParts := strings.Split(r.URL.Path, "/")
@@ -123,13 +126,14 @@ func startServer() {
 	})
 
 	// Apply JWT middleware to protected routes
+	// These need to be tested with React itself to actually properly emulate JWT interactivity.
 	mux.HandleFunc("/", controllers.MainPageHandler)
 	mux.HandleFunc("/users/", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/me", controllers.JwtMiddleware(controllers.GetMe))
 	mux.HandleFunc("/me/profile", controllers.JwtMiddleware(controllers.GetMeProfile))
 	mux.HandleFunc("/me/bio", controllers.JwtMiddleware(controllers.GetMeBio))
 	mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.GetRecommendations))
-	mux.HandleFunc("/connections", controllers.JwtMiddleware(controllers.GetConnections))
+	mux.HandleFunc("/connections", controllers.GetConnections)
 	//test functionality
 	mux.HandleFunc("/add-user", AddUser)
 	log.Printf("Starting server...")

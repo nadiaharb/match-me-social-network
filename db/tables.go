@@ -19,14 +19,14 @@ func CreateTables() error {
             email VARCHAR(100) UNIQUE NOT NULL,
             password VARCHAR(255) NOT NULL
         );`,
-		`CREATE TABLE IF NOT EXISTS user_recommendations (
+		`CREATE TABLE IF NOT EXISTS recommendations (
             user_id INT,
             recommendation_id INT,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             FOREIGN KEY (recommendation_id) REFERENCES users(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id, recommendation_id)
         );`,
-		`CREATE TABLE IF NOT EXISTS user_connections (
+		`CREATE TABLE IF NOT EXISTS connections (
             user_id INT,
             connection_id INT,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,

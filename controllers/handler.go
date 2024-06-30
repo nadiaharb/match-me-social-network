@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/json"
 	"log"
+	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
 	"strings"
@@ -125,6 +126,7 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 
 func GetConnections(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("UserID")
+	internal.Logger.Printf("UserID: %v", userID)
 	connections, err := services.FetchConnections(userID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

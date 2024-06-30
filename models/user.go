@@ -3,16 +3,10 @@ package models
 import (
 	"fmt"
 	"match-me-web/db"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
 func (user *User) AddUser() error {
 	// Hash the password
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
-	if err != nil {
-		return fmt.Errorf("error hashing password: %v", err)
-	}
 
 	query := `
     INSERT INTO users (name, profile_picture, about_me, bio, email, password)
@@ -21,13 +15,13 @@ func (user *User) AddUser() error {
     `
 
 	var userID int
-	err = db.DB.QueryRow(query,
+	err := db.DB.QueryRow(query,
 		user.Name,
 		user.ProfilePicture,
 		user.AboutMe,
 		user.Bio,
 		user.Email,
-		string(hashedPassword), // Use the hashed password
+		user.Password, // Use the hashed password
 	).Scan(&userID)
 
 	if err != nil {

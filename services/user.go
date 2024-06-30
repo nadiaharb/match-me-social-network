@@ -99,7 +99,7 @@ func FetchUserBio(requestingUserID, bioUserID string) (*string, error) {
 }
 
 func FetchRecommendations(userID string) ([]models.User, error) {
-	rows, err := db.DB.Query("SELECT users.id, users.name, users.profile_picture FROM recommendations JOIN users ON recommendations.user_id = users.id WHERE recommendations.user_id = $1 LIMIT 10", userID)
+	rows, err := db.DB.Query("SELECT u.id, u.name, u.profile_picture FROM users u JOIN user_recommendations ur ON u.id = ur.recommendation_id WHERE ur.user_id = $1", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func FetchRecommendations(userID string) ([]models.User, error) {
 }
 
 func FetchConnections(userID string) ([]models.User, error) {
-	rows, err := db.DB.Query("SELECT users.id, users.name, users.profile_picture FROM connections JOIN users ON connections.connected_user_id = users.id WHERE connections.user_id = $1", userID)
+	rows, err := db.DB.Query("SELECT u.id, u.name, u.profile_picture FROM users u JOIN user_connections uc ON u.id = uc.connection_id WHERE uc.user_id = $1", userID)
 	if err != nil {
 		return nil, err
 	}
