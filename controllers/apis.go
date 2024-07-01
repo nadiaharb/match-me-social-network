@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"match-me-web/db"
 	"match-me-web/models"
+	"match-me-web/services"
 )
 
 /*
@@ -107,7 +108,10 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("error iterating over recommendation rows: %v", err)
 	}
-
+	if len(recommendations) > 10 {
+		//ADd functionality to return best matched
+		recommendations = recommendations[:10]
+	}
 	return recommendations, nil
 }
 
@@ -145,4 +149,52 @@ func FetchConnections(userID int) ([]models.Connection, error) {
 	}
 
 	return connections, nil
+}
+
+func FetchUserBio(userID int) (map[string]interface{}, error) {
+	query := `
+        SELECT 
+            user_id, full_name, age, gender, pronouns, occupation, company, industry, 
+            education_level, alma_mater, languages_spoken, location, hometown, nationality, 
+            ethnicity, religious_affiliation, relationship_status, children, pets, hobbies, 
+            favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
+            favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, 
+            bucket_list_destinations, professional_skills, certifications, awards_achievements, 
+            volunteer_experience, causes_passionate_about, political_views, personality_type, 
+            communication_style_preference, learning_style, life_goals, personal_motto, 
+            biggest_fear, greatest_strength, areas_for_personal_growth, role_models, 
+            favorite_quote, most_embarrassing_moment, proudest_accomplishment, 
+            ideal_weekend_activity, morning_or_night, social_media_handles 
+        FROM bio 
+        WHERE user_id = $1
+    `
+
+	var bio models.Bio
+	row := db.DB.QueryRow(query, userID)
+	err := row.Scan(
+		&bio.UserID, &bio.FullName, &bio.Age, &bio.Gender, &bio.Pronouns, &bio.Occupation,
+		&bio.Company, &bio.Industry, &bio.EducationLevel, &bio.AlmaMater, &bio.LanguagesSpoken,
+		&bio.Location, &bio.Hometown, &bio.Nationality, &bio.Ethnicity, &bio.ReligiousAffiliation,
+		&bio.RelationshipStatus, &bio.Children, &bio.Pets, &bio.Hobbies, &bio.FavoriteBooks,
+		&bio.FavoriteMovies, &bio.FavoriteTVShows, &bio.FavoriteMusicGenres, &bio.FavoriteSports,
+		&bio.FavoriteCuisines, &bio.DietaryPreferences, &bio.TravelExperience,
+		&bio.BucketListDestinations, &bio.ProfessionalSkills, &bio.Certifications,
+		&bio.AwardsAchievements, &bio.VolunteerExperience, &bio.CausesPassionateAbout,
+		&bio.PoliticalViews, &bio.PersonalityType, &bio.CommunicationStylePreference,
+		&bio.LearningStyle, &bio.LifeGoals, &bio.PersonalMotto, &bio.BiggestFear,
+		&bio.GreatestStrength, &bio.AreasForPersonalGrowth, &bio.RoleModels, &bio.FavoriteQuote,
+		&bio.MostEmbarrassingMoment, &bio.ProudestAccomplishment, &bio.IdealWeekendActivity,
+		&bio.MorningOrNight, &bio.SocialMediaHandles,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("bio not found for user ID %d", userID)
+		}
+		return nil, fmt.Errorf("failed to fetch bio for user ID %d: %v", userID, err)
+	}
+
+	// Create a map to hold non-empty fields
+	bioMap := services.CreateNonEmptyBioMap(bio)
+
+	return bioMap, nil
 }

@@ -3,11 +3,8 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
-	"log"
-	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
-	"strconv"
 	"strings"
 )
 
@@ -21,22 +18,40 @@ func MainPageHandler(w http.ResponseWriter, r *http.Request) {
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/users/")
 	parts := strings.Split(path, "/")
-	if len(parts) == 3 {
+	if len(parts) == 3 && parts[2] == "users" {
 		GetAllUsers(w, r)
 	} else if len(parts) == 4 {
 		GetUser(w, r, parts[3])
 	} else if len(parts) == 5 {
+		userID, err := services.ConvertToInt(parts[3], w)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
 		switch parts[4] {
 		case "profile":
-			GetUserProfile(w, r, parts[3])
+			GetUserProfile(w, r, userID)
 		case "bio":
-			log.Print("bio to be implemented")
+			GetUserBio(w, r, userID)
 		case "recommendations":
-			GetRecommendations(w, r, parts[3])
+			GetRecommendations(w, r, userID)
 		case "connections":
-			GetConnections(w, r, parts[3])
+			GetConnections(w, r, userID)
 		default:
 			http.NotFound(w, r)
+		}
+	} else if len(parts) == 2 && parts[1] == "me" {
+		GetMe(w, r)
+	} else if len(parts) == 3 {
+		switch parts[2] {
+		case "profile":
+			GetMeProfile(w, r)
+		case "bio":
+			GetMeBio(w, r)
+		case "recommendations":
+			GetMeRecommendations(w, r)
+		case "connections":
+			GetMeConnections(w, r)
 		}
 	} else {
 		http.NotFound(w, r)
@@ -74,13 +89,9 @@ func GetUser(w http.ResponseWriter, r *http.Request, id string) {
 		}
 	*/
 	//add logic to check if user logged Or we can use middleware
-	if !IsAuthorized(id) {
-		http.Error(w, "Unauthorized", http.StatusNotFound)
-		return
-	}
-	userID, err := strconv.Atoi(id)
+	userID, err := services.ConvertToInt(id, w)
 	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		fmt.Println("Error:", err)
 		return
 	}
 	user, err := FetchUser(userID)
@@ -95,9 +106,11 @@ func GetUser(w http.ResponseWriter, r *http.Request, id string) {
 
 	// Create a response struct with only necessary fields
 	response := struct {
+		ID             int    `json:"id"`
 		NAME           string `json:"name"`
 		ProfilePicture string `json:"profile_picture"`
 	}{
+		ID:             user.ID,
 		NAME:           user.Name,
 		ProfilePicture: user.ProfilePicture,
 	}
@@ -116,17 +129,7 @@ func GetUser(w http.ResponseWriter, r *http.Request, id string) {
 
 }
 
-func GetUserProfile(w http.ResponseWriter, r *http.Request, id string) {
-	//Or use middleware
-	if !IsAuthorized(id) {
-		http.Error(w, "Unauthorized", http.StatusNotFound)
-		return
-	}
-	userID, err := strconv.Atoi(id)
-	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
-		return
-	}
+func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 	user, err := FetchUser(userID)
 	if err != nil {
 		if err.Error() == "User not found" {
@@ -162,15 +165,14 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, id string) {
 	w.Write(jsonResponse)
 }
 
-func GetRecommendations(w http.ResponseWriter, r *http.Request, id string) {
-	userID, err := strconv.Atoi(id)
-	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
-		return
-	}
+func GetRecommendations(w http.ResponseWriter, r *http.Request, userID int) {
 	recommendations, err := FetchRecommendations(userID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 		return
 	}
 
@@ -187,15 +189,14 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request, id string) {
 	w.Write(jsonResponse)
 }
 
-func GetConnections(w http.ResponseWriter, r *http.Request, id string) {
-	userID, err := strconv.Atoi(id)
-	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
-		return
-	}
+func GetConnections(w http.ResponseWriter, r *http.Request, userID int) {
 	connections, err := FetchConnections(userID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 		return
 	}
 
@@ -212,77 +213,85 @@ func GetConnections(w http.ResponseWriter, r *http.Request, id string) {
 	w.Write(jsonResponse)
 }
 
-func GetUserBio(w http.ResponseWriter, r *http.Request, id string) {
-	userID := r.Header.Get("UserID")
+func GetUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 
-	bio, err := services.FetchUserBio(userID, id)
+	//userID := r.Header.Get("UserID")
+
+	bio, err := FetchUserBio(userID)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 		return
 	}
 
-	json.NewEncoder(w).Encode(bio)
+	// Convert connections slice to JSON
+	jsonResponse, err := json.Marshal(bio)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	// Set content-type and write response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonResponse)
 }
 
-// /me/
+// /me/ME functionality needs the logic to check user authorization
 func GetMe(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("UserID")
-	log.Print("Got user id")
-	user, err := services.FetchUser(userID)
-	if err != nil {
-		log.Printf("ERROR!")
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	json.NewEncoder(w).Encode(user)
+	//ADD logic to get authorized user
+	//userID := r.Header.Get("UserID")
+	userIDStr := "1"
+	GetUser(w, r, userIDStr)
 }
 
 func GetMeProfile(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("UserID")
-	profile, err := services.FetchUserProfile(userID, userID)
+	//userIDStr := r.Header.Get("UserID")
+	userIDStr := "1"
+	userID, err := services.ConvertToInt(userIDStr, w)
+
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fmt.Println("Error:", err)
 		return
 	}
-
-	json.NewEncoder(w).Encode(profile)
+	GetUserProfile(w, r, userID)
 }
 
 func GetMeBio(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("UserID")
-	bio, err := services.FetchUserBio(userID, userID)
+	//userID := r.Header.Get("UserID")
+	userIDStr := "1"
+	userID, err := services.ConvertToInt(userIDStr, w)
+
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fmt.Println("Error:", err)
 		return
 	}
-
-	json.NewEncoder(w).Encode(bio)
+	GetUserBio(w, r, userID)
 }
 
-func GetMeRecommendations(w http.ResponseWriter, r *http.Request, id string) {
-	recommendations, err := services.FetchRecommendations(id)
+func GetMeRecommendations(w http.ResponseWriter, r *http.Request) {
+	//userID := r.Header.Get("UserID")
+	userIDStr := "1"
+	userID, err := services.ConvertToInt(userIDStr, w)
+
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fmt.Println("Error:", err)
 		return
 	}
-
-	json.NewEncoder(w).Encode(recommendations)
+	GetRecommendations(w, r, userID)
 }
 
 func GetMeConnections(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("UserID")
-	internal.Logger.Printf("UserID: %v", userID)
-	connections, err := services.FetchConnections(userID)
+	//userID := r.Header.Get("UserID")
+	userIDStr := "1"
+	userID, err := services.ConvertToInt(userIDStr, w)
+
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fmt.Println("Error:", err)
 		return
 	}
-
-	json.NewEncoder(w).Encode(connections)
-}
-
-// add logic to check if user logged
-func IsAuthorized(id string) bool {
-	return true
+	GetConnections(w, r, userID)
 }

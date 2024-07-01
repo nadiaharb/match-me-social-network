@@ -90,16 +90,21 @@ func startServer() {
 	mux.HandleFunc("/api/users/", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/recommendations/", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/connections/", controllers.UserHandler)
+	mux.HandleFunc("/me", controllers.UserHandler)
+	mux.HandleFunc("/me/bio", controllers.UserHandler)
+	mux.HandleFunc("/me/profile", controllers.UserHandler)
+	mux.HandleFunc("/me/recommendations", controllers.UserHandler)
+	mux.HandleFunc("/me/connections", controllers.UserHandler)
 
 	// Apply JWT middleware to protected routes
 	// These need to be tested with React itself to actually properly emulate JWT interactivity.
-	mux.HandleFunc("/", controllers.MainPageHandler)
-	mux.HandleFunc("/users/", controllers.JwtMiddleware(controllers.UserHandler))
-	mux.HandleFunc("/me", controllers.JwtMiddleware(controllers.GetMe))
-	mux.HandleFunc("/me/profile", controllers.JwtMiddleware(controllers.GetMeProfile))
-	mux.HandleFunc("/me/bio", controllers.JwtMiddleware(controllers.GetMeBio))
-	mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.UserHandler))
-	mux.HandleFunc("/connections", controllers.GetMeConnections)
+	//mux.HandleFunc("/", controllers.MainPageHandler)
+	//mux.HandleFunc("/users/", controllers.JwtMiddleware(controllers.UserHandler))
+	//mux.HandleFunc("/me", controllers.JwtMiddleware(controllers.GetMe))
+	//mux.HandleFunc("/me/profile", controllers.JwtMiddleware(controllers.GetMeProfile))
+	//mux.HandleFunc("/me/bio", controllers.JwtMiddleware(controllers.GetMeBio))
+	//mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.UserHandler))
+	//mux.HandleFunc("/connections", controllers.GetMeConnections)
 	//test functionality
 	mux.HandleFunc("/add-user", AddUser)
 	log.Printf("Starting server...")
