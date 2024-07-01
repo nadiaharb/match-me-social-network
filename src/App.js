@@ -6,6 +6,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PrivateRoute from './components/PrivateRoute';
 import Home from './components/Home';  // Example of a protected component
 import AllUsers from './components/AllUsers';
+import User from './components/User';
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
           <Route path="/home" component={Home} />
           <Route path="/" element={<Login />} />
           <Route path="/allusers" element={<AllUsers />} />
+          <Route path="/users/:userId" element={<User />} />
         </Routes>
       </Router>
     </div>

@@ -57,7 +57,9 @@ func FetchAllUsers() ([]models.User, error) {
 func FetchUser(userID int) (models.User, error) {
 	// Query to fetch user by ID
 	query := `
-		SELECT id, COALESCE(NULLIF(profile_picture, ''), 'http://localhost:8080/public/static/profile_pics/default_user.jpg') AS profile_picture
+		SELECT id, 
+		 about_me,
+		COALESCE(NULLIF(profile_picture, ''), '/public/static/profile_pics/default_user.jpg') AS profile_picture
 		FROM users
 		WHERE id = $1
 	`
@@ -65,7 +67,7 @@ func FetchUser(userID int) (models.User, error) {
 
 	// Initialize a user instance to hold the fetched user data
 	var user models.User
-	err := row.Scan(&user.ID, &user.ProfilePicture)
+	err := row.Scan(&user.ID, &user.AboutMe, &user.ProfilePicture)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return user, fmt.Errorf("user not found")
@@ -152,6 +154,17 @@ func FetchConnections(userID int) ([]models.Connection, error) {
 }
 
 func FetchUserBio(userID int) (map[string]interface{}, error) {
+	// Query to check if user exists
+	userExistsQuery := `SELECT COUNT(1) FROM users WHERE id = $1`
+	var userExists int
+	err := db.DB.QueryRow(userExistsQuery, userID).Scan(&userExists)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check if user exists: %v", err)
+	}
+
+	if userExists == 0 {
+		return nil, fmt.Errorf("user not found for user ID %d", userID)
+	}
 	query := `
         SELECT 
             user_id, full_name, age, gender, pronouns, occupation, company, industry, 
@@ -171,7 +184,7 @@ func FetchUserBio(userID int) (map[string]interface{}, error) {
 
 	var bio models.Bio
 	row := db.DB.QueryRow(query, userID)
-	err := row.Scan(
+	err = row.Scan(
 		&bio.UserID, &bio.FullName, &bio.Age, &bio.Gender, &bio.Pronouns, &bio.Occupation,
 		&bio.Company, &bio.Industry, &bio.EducationLevel, &bio.AlmaMater, &bio.LanguagesSpoken,
 		&bio.Location, &bio.Hometown, &bio.Nationality, &bio.Ethnicity, &bio.ReligiousAffiliation,
@@ -188,7 +201,7 @@ func FetchUserBio(userID int) (map[string]interface{}, error) {
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("bio not found for user ID %d", userID)
+			return nil, nil
 		}
 		return nil, fmt.Errorf("failed to fetch bio for user ID %d: %v", userID, err)
 	}
