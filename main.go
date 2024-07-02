@@ -88,8 +88,10 @@ func startServer() {
 	mux.HandleFunc("/api/users", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/bio", controllers.UserHandler)
 	mux.HandleFunc("/api/users/", controllers.UserHandler)
-	mux.HandleFunc("/api/users/{id}/recommendations/", controllers.UserHandler)
-	mux.HandleFunc("/api/users/{id}/connections/", controllers.UserHandler)
+	mux.HandleFunc("/api/users/{id}/recommendations", controllers.UserHandler)
+	mux.HandleFunc("/api/users/{id}/fullrecs", controllers.UserHandler) //use to get whole recommmended users info, not only ids
+	mux.HandleFunc("/api/users/{id}/fullcons", controllers.UserHandler) //use to get whole connected users info, not only ids
+	mux.HandleFunc("/api/users/{id}/connections", controllers.UserHandler)
 	mux.HandleFunc("/me", controllers.UserHandler)
 	mux.HandleFunc("/me/bio", controllers.UserHandler)
 	mux.HandleFunc("/me/profile", controllers.UserHandler)

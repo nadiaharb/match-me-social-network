@@ -47,13 +47,13 @@ func (user User) DeleteUser() error {
 
 // Should probably be refactored into separate functions.
 // update bio, about me or profile pic
-func (user User) UpdateUser(bio, about, profilePicture string) error {
+func (user *User) UpdateUser(userID int, name, aboutMe, profilePicture string) error {
 	query := `
-	UPDATE users
-	SET bio = $2, about_me = $3, profile_picture = $4
-	WHERE id = $1
-	`
-	_, err := db.DB.Exec(query, user.ID, bio, about, profilePicture)
+        UPDATE users
+        SET name = $2, about_me = $3, profile_picture = $4
+        WHERE id = $1
+    `
+	_, err := db.DB.Exec(query, userID, name, aboutMe, profilePicture)
 	if err != nil {
 		return fmt.Errorf("error updating user in database: %v", err)
 	}

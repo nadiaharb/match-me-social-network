@@ -18,43 +18,56 @@ func MainPageHandler(w http.ResponseWriter, r *http.Request) {
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/users/")
 	parts := strings.Split(path, "/")
-	if len(parts) == 3 && parts[2] == "users" {
-		GetAllUsers(w, r)
-	} else if len(parts) == 4 {
-		GetUser(w, r, parts[3])
-	} else if len(parts) == 5 {
-		userID, err := services.ConvertToInt(parts[3], w)
-		if err != nil {
-			fmt.Println("Error:", err)
-			return
-		}
-		switch parts[4] {
-		case "profile":
-			GetUserProfile(w, r, userID)
-		case "bio":
-			GetUserBio(w, r, userID)
-		case "recommendations":
-			GetRecommendations(w, r, userID)
-		case "connections":
-			GetConnections(w, r, userID)
-		default:
+	switch r.Method {
+	case http.MethodGet:
+		if len(parts) == 3 && parts[2] == "users" {
+			GetAllUsers(w, r)
+		} else if len(parts) == 4 {
+			GetUser(w, r, parts[3])
+		} else if len(parts) == 5 {
+			userID, err := services.ConvertToInt(parts[3], w)
+			if err != nil {
+				fmt.Println("Error:", err)
+				return
+			}
+			switch parts[4] {
+			case "profile":
+				GetUserProfile(w, r, userID)
+			case "bio":
+				GetUserBio(w, r, userID)
+			case "recommendations":
+				GetRecommendations(w, r, userID)
+			case "connections":
+				GetConnections(w, r, userID)
+			case "fullrecs":
+
+				GetFullRecs(w, r, userID)
+			case "fullcons":
+
+				GetFullCons(w, r, userID)
+			default:
+				http.NotFound(w, r)
+			}
+		} else if len(parts) == 2 && parts[1] == "me" {
+			GetMe(w, r)
+		} else if len(parts) == 3 {
+			switch parts[2] {
+			case "profile":
+				GetMeProfile(w, r)
+			case "bio":
+				GetMeBio(w, r)
+			case "recommendations":
+				GetMeRecommendations(w, r)
+			case "connections":
+				GetMeConnections(w, r)
+			}
+		} else {
 			http.NotFound(w, r)
 		}
-	} else if len(parts) == 2 && parts[1] == "me" {
-		GetMe(w, r)
-	} else if len(parts) == 3 {
-		switch parts[2] {
-		case "profile":
-			GetMeProfile(w, r)
-		case "bio":
-			GetMeBio(w, r)
-		case "recommendations":
-			GetMeRecommendations(w, r)
-		case "connections":
-			GetMeConnections(w, r)
+	case http.MethodPut:
+		if len(parts) == 4 {
+			UpdateUserProfile(w, r, parts[3])
 		}
-	} else {
-		http.NotFound(w, r)
 	}
 }
 
@@ -294,4 +307,88 @@ func GetMeConnections(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	GetConnections(w, r, userID)
+}
+
+// get full info of recommended users
+func GetFullRecs(w http.ResponseWriter, r *http.Request, userID int) {
+	recommendations, err := FetchRecommendations(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+	var fullRecs []map[string]interface{}
+
+	for _, rec := range recommendations {
+		// Fetch recommended user details
+		recommendedUser, err := FetchUser(rec.RecommendationID)
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Error fetching recommended user %d: %v", rec.RecommendationID, err), http.StatusInternalServerError)
+			return
+		}
+
+		// Create map for full recommendation response
+		fullRec := map[string]interface{}{
+			"recommended_user": recommendedUser,
+		}
+
+		fullRecs = append(fullRecs, fullRec)
+	}
+
+	// Convert full recommendations to JSON
+	jsonData, err := json.Marshal(fullRecs)
+	if err != nil {
+		http.Error(w, "Failed to marshal recommendations to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+}
+
+// get full info of connected users
+func GetFullCons(w http.ResponseWriter, r *http.Request, userID int) {
+	connections, err := FetchConnections(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+	var fullCons []map[string]interface{}
+
+	for _, con := range connections {
+		// Fetch recommended user details
+		connectedUser, err := FetchUser(con.ConnectionID)
+		if err != nil {
+			http.Error(w, fmt.Sprintf("Error fetching recommended user %d: %v", con.ConnectionID, err), http.StatusInternalServerError)
+			return
+		}
+
+		// Create map for full recommendation response
+		fullCon := map[string]interface{}{
+			"connected_user": connectedUser,
+		}
+
+		fullCons = append(fullCons, fullCon)
+	}
+
+	// Convert full recommendations to JSON
+	jsonData, err := json.Marshal(fullCons)
+	if err != nil {
+		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
 }

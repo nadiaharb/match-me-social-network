@@ -7,7 +7,8 @@ import PrivateRoute from './components/PrivateRoute';
 import Home from './components/Home';  // Example of a protected component
 import AllUsers from './components/AllUsers';
 import User from './components/User';
-
+import Recs from './components/Recs'
+import Cons from './components/Cons'
 function App() {
   return (
     <div className="App">
@@ -20,7 +21,10 @@ function App() {
           <Route path="/home" component={Home} />
           <Route path="/" element={<Login />} />
           <Route path="/allusers" element={<AllUsers />} />
+          <Route path="/recommendations" element={<Recs />} />
+          <Route path="/connections/:userId" element={<Cons />} />
           <Route path="/users/:userId" element={<User />} />
+          
         </Routes>
       </Router>
     </div>

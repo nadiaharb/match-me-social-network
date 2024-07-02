@@ -27,13 +27,17 @@ type Claims struct {
 }
 
 type Recommendation struct {
-	UserID           int `json:"user_id"`
-	RecommendationID int `json:"recommendation_id"`
+	UserID           int   `json:"user_id"`
+	RecommendationID int   `json:"recommendation_id"`
+	User             *User `json:"user"`
+	RecommendedUser  *User `json:"recommended_user"`
 }
 
 type Connection struct {
-	UserID       int `json:"user_id"`
-	ConnectionID int `json:"connection_id"`
+	UserID        int   `json:"user_id"`
+	ConnectionID  int   `json:"connection_id"`
+	User          *User `json:"user"`
+	ConnectedUser *User `json:"connected_user"`
 }
 
 type Bio struct {

@@ -58,8 +58,9 @@ func FetchUser(userID int) (models.User, error) {
 	// Query to fetch user by ID
 	query := `
 		SELECT id, 
-		 about_me,
-		COALESCE(NULLIF(profile_picture, ''), '/public/static/profile_pics/default_user.jpg') AS profile_picture
+			name,
+			about_me,
+			COALESCE(NULLIF(profile_picture, ''), '/public/static/profile_pics/default_user.jpg') AS profile_picture
 		FROM users
 		WHERE id = $1
 	`
@@ -67,7 +68,7 @@ func FetchUser(userID int) (models.User, error) {
 
 	// Initialize a user instance to hold the fetched user data
 	var user models.User
-	err := row.Scan(&user.ID, &user.AboutMe, &user.ProfilePicture)
+	err := row.Scan(&user.ID, &user.Name, &user.AboutMe, &user.ProfilePicture)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return user, fmt.Errorf("user not found")

@@ -1,0 +1,97 @@
+package controllers
+
+import (
+	"encoding/json"
+	"fmt"
+	"match-me-web/models"
+	"match-me-web/services"
+	"net/http"
+	"strconv"
+)
+
+const (
+	// Define max memory limit for handling file uploads (in bytes)
+	maxMemory = 10 * 1024 * 1024 // 10 MB
+)
+
+func UpdateUserProfile(w http.ResponseWriter, r *http.Request, userIDStr string) {
+	userID, err := strconv.Atoi(userIDStr)
+	if err != nil {
+		fmt.Println("Error converting user ID:", err)
+		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	// Parse multipart form data
+	err = r.ParseMultipartForm(maxMemory)
+	if err != nil {
+		fmt.Println("Error parsing form data:", err)
+		http.Error(w, "Failed to parse form data", http.StatusInternalServerError)
+		return
+	}
+
+	// Access form fields
+	name := r.FormValue("name")
+	aboutMe := r.FormValue("aboutMe")
+
+	// Handle file upload
+
+	profilePicPath, err := services.HandleFileUpload(r, userIDStr)
+	if err != nil && err != http.ErrMissingFile {
+		fmt.Println("Error handling file upload:", err)
+		http.Error(w, "Failed to handle file upload", http.StatusInternalServerError)
+		return
+	}
+
+	// Fetch existing user to preserve existing profile picture if not updated
+	existingUser, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+
+	// Update user object with form data and profile picture path
+	updateUser := models.User{
+		ID:             userID,
+		Name:           name,
+		AboutMe:        &aboutMe,
+		ProfilePicture: existingUser.ProfilePicture,
+	}
+
+	if profilePicPath != "" {
+		updateUser.ProfilePicture = "/" + profilePicPath
+	}
+
+	// Update user in the database
+	err = updateUser.UpdateUser(userID, updateUser.Name, *updateUser.AboutMe, updateUser.ProfilePicture)
+	if err != nil {
+		fmt.Println("Error updating user:", err)
+		http.Error(w, "Failed to update user", http.StatusInternalServerError)
+		return
+	} // Prepare response data
+	responseData := struct {
+		ID             int    `json:"id"`
+		Name           string `json:"name"`
+		AboutMe        string `json:"aboutMe"`
+		ProfilePicture string `json:"profile_picture"`
+	}{
+		ID:             updateUser.ID,
+		Name:           updateUser.Name,
+		AboutMe:        *updateUser.AboutMe,
+		ProfilePicture: updateUser.ProfilePicture,
+	}
+
+	// Convert response data to JSON
+	responseJSON, err := json.Marshal(responseData)
+	if err != nil {
+		fmt.Println("Error marshalling response:", err)
+		http.Error(w, "Failed to marshal response", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and write response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(responseJSON)
+}
