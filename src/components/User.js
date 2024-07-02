@@ -2,6 +2,9 @@ import React,{useState,useEffect} from "react";
 import axios from 'axios';
 import { useParams } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
+import { useNavigate } from 'react-router-dom';
+
+
 
 const GO_SERVER="http://localhost:8080"
 const User = () => {
@@ -11,6 +14,7 @@ const User = () => {
     const [currentUserId, setCurrentUserId] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const { userId } = useParams();
+    const navigate = useNavigate();
 
     const handleCloseModal = () => {
         setIsModalOpen(false);
@@ -47,18 +51,14 @@ const User = () => {
     }, [userId]);
     
     const handleUpdateBio = () => {
-        // Implement logic to update bio
-        console.log("Update bio clicked");
-    };
+        
+        navigate(`/updatebio/${userId}`);
 
-    const handleAddBio = () => {
-        // Implement logic to add bio
-        console.log("Add bio clicked");
     };
+    
 
     const handleUpdateProfile = () => {
-        // Implement logic to update profile
-        console.log("Update profile clicked");
+        
         setIsModalOpen(true);
     };
 
@@ -101,11 +101,12 @@ const User = () => {
                                     <strong>{key}:</strong> {value !== null ? value : 'N/A'}
                                 </div>
                             ))}
-                            {currentUserId === userId ? (
-                                <button onClick={handleUpdateBio}>Update Your Bio</button>
-                            ) : (
-                               <p></p>
-                            )}
+                             {currentUserId === userId && (
+                                    
+                                            <button onClick={handleUpdateBio}>Update Your Bio</button>
+                                            
+                                        
+                                    )}
                         </div>
                     ) : (
                         <p>The  bio information hasn't been added yet.</p>

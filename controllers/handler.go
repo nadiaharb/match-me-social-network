@@ -45,6 +45,9 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 			case "fullcons":
 
 				GetFullCons(w, r, userID)
+			case "fullbio":
+
+				GetFullUserBio(w, r, userID)
 			default:
 				http.NotFound(w, r)
 			}
@@ -65,8 +68,20 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 		}
 	case http.MethodPut:
-		if len(parts) == 4 {
-			UpdateUserProfile(w, r, parts[3])
+		if len(parts) == 5 {
+			userID, err := services.ConvertToInt(parts[3], w)
+			if err != nil {
+				fmt.Println("Error:", err)
+				return
+			}
+			switch parts[4] {
+			case "profile":
+
+				UpdateUserProfile(w, r, parts[3])
+			case "bio":
+				UpdateUserBio(w, r, userID)
+			}
+
 		}
 	}
 }
@@ -240,6 +255,41 @@ func GetUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 		return
 	}
 
+	// Create a map to hold non-empty fields
+	bioMap := services.CreateNonEmptyBioMap(bio)
+	if bioMap["user_id"] == 0 {
+		bioMap["user_id"] = userID
+	}
+	// Convert connections slice to JSON
+	jsonResponse, err := json.Marshal(bioMap)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	// Set content-type and write response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonResponse)
+}
+
+func GetFullUserBio(w http.ResponseWriter, r *http.Request, userID int) {
+
+	//userID := r.Header.Get("UserID")
+
+	bio, err := FetchUserBio(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	if bio.UserID == 0 {
+		bio.UserID = userID
+	}
 	// Convert connections slice to JSON
 	jsonResponse, err := json.Marshal(bio)
 	if err != nil {

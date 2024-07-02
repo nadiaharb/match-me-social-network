@@ -6,7 +6,6 @@ import (
 	"match-me-web/models"
 	"match-me-web/services"
 	"net/http"
-	"strconv"
 )
 
 const (
@@ -15,10 +14,9 @@ const (
 )
 
 func UpdateUserProfile(w http.ResponseWriter, r *http.Request, userIDStr string) {
-	userID, err := strconv.Atoi(userIDStr)
+	userID, err := services.ConvertToInt(userIDStr, w)
 	if err != nil {
-		fmt.Println("Error converting user ID:", err)
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		fmt.Println("Error:", err)
 		return
 	}
 
@@ -94,4 +92,31 @@ func UpdateUserProfile(w http.ResponseWriter, r *http.Request, userIDStr string)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	w.Write(responseJSON)
+}
+
+func UpdateUserBio(w http.ResponseWriter, r *http.Request, userID int) {
+	// Parse form data from the request body
+	// Parse form data from the request body
+	var bio models.Bio
+	err := json.NewDecoder(r.Body).Decode(&bio)
+	if err != nil {
+		http.Error(w, "Failed to parse request body", http.StatusBadRequest)
+		return
+	}
+
+	// Set the UserID in the bio struct
+	bio.UserID = userID
+
+	// Update the bio in the database
+	err = bio.UpdateBio(userID) // Adjust this according to your db package and instance
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to update bio: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	//fmt.Printf("Updated bio for user %d: %+v\n", userID, bio)
+
+	// Respond to the client
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Bio updated successfully"))
 }

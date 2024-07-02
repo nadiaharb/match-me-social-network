@@ -42,7 +42,7 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
                 formData.append('profilePic', profilePic);
             }
             
-            const response =await axios.put(`${GO_SERVER}/api/users/${userId}`, formData, {
+            const response =await axios.put(`${GO_SERVER}/api/users/${userId}/profile`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data'
                 }
@@ -73,6 +73,7 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
                     <input type="file" onChange={handleProfilePicChange} />
                 </div>
                 <button type="submit">Update</button>
+                <button type="button" onClick={onClose}>Cancel</button>
             </form>
         </Modal>
     );

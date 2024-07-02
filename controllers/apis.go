@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"match-me-web/db"
 	"match-me-web/models"
-	"match-me-web/services"
 )
 
 /*
@@ -154,17 +153,17 @@ func FetchConnections(userID int) ([]models.Connection, error) {
 	return connections, nil
 }
 
-func FetchUserBio(userID int) (map[string]interface{}, error) {
+func FetchUserBio(userID int) (models.Bio, error) {
 	// Query to check if user exists
 	userExistsQuery := `SELECT COUNT(1) FROM users WHERE id = $1`
 	var userExists int
 	err := db.DB.QueryRow(userExistsQuery, userID).Scan(&userExists)
 	if err != nil {
-		return nil, fmt.Errorf("failed to check if user exists: %v", err)
+		return models.Bio{}, fmt.Errorf("failed to check if user exists: %v", err)
 	}
 
 	if userExists == 0 {
-		return nil, fmt.Errorf("user not found for user ID %d", userID)
+		return models.Bio{}, fmt.Errorf("user not found for user ID %d", userID)
 	}
 	query := `
         SELECT 
@@ -202,13 +201,9 @@ func FetchUserBio(userID int) (map[string]interface{}, error) {
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, nil
+			return models.Bio{}, nil
 		}
-		return nil, fmt.Errorf("failed to fetch bio for user ID %d: %v", userID, err)
+		return models.Bio{}, fmt.Errorf("failed to fetch bio for user ID %d: %v", userID, err)
 	}
-
-	// Create a map to hold non-empty fields
-	bioMap := services.CreateNonEmptyBioMap(bio)
-
-	return bioMap, nil
+	return bio, nil
 }
