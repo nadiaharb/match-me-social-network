@@ -3,10 +3,7 @@ import axios from 'axios';
 import { useParams } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
 import { useNavigate } from 'react-router-dom';
-
-
-
-const GO_SERVER = process.env.REACT_APP_BACKEND_SERVER
+import { GO_SERVER } from '../config';
 
 const User = () => {
     const [user, setUser] = useState(null);

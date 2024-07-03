@@ -10,6 +10,8 @@ import User from './components/User';
 import Recs from './components/Recs'
 import Cons from './components/Cons'
 import UpdateBio from './components/UpdateBio';
+
+
 function App() {
   return (
     <div className="App">
@@ -26,7 +28,7 @@ function App() {
           <Route path="/connections/:userId" element={<Cons />} />
           <Route path="/users/:userId" element={<User />} />
           <Route path="/updatebio/:userId" element={<UpdateBio />} />
-          
+
         </Routes>
       </Router>
     </div>

@@ -2,20 +2,20 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useParams, useNavigate } from 'react-router-dom';
 
-const GO_SERVER = 'http://localhost:8080'; // Replace with your actual server URL
+import { GO_SERVER } from '../config';
 
 const UpdateBio = () => {
     const [formData, setFormData] = useState({});
     const [isLoading, setIsLoading] = useState(true);
     const { userId } = useParams();
-    const navigate=useNavigate()
+    const navigate = useNavigate()
     useEffect(() => {
         const fetchBioFields = async () => {
             try {
                 // Fetch bio data from the server
                 const response = await axios.get(`${GO_SERVER}/api/users/${userId}/fullbio`);
                 const bioData = response.data;
-               
+
                 // Initialize formData with fetched bio data
                 setFormData(bioData);
                 setIsLoading(false);
@@ -37,21 +37,21 @@ const UpdateBio = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-         // Count the number of filled fields
-         const filledFieldsCount = Object.keys(formData).filter(key => {
+        // Count the number of filled fields
+        const filledFieldsCount = Object.keys(formData).filter(key => {
             const value = formData[key];
-            if (value !== null && value!=='') {
-              //  console.log(`${key}: ${value}`);
-                return true; 
+            if (value !== null && value !== '') {
+                //  console.log(`${key}: ${value}`);
+                return true;
             }
-            return false; 
+            return false;
         }).length;
-           //console.log(filledFieldsCount)
-         // Check if at least 5 fields are filled
-         if (filledFieldsCount < 6) {
-             alert('Please fill at least 5 fields so we can match u better');
-             return; // Prevent form submission if condition not met
-         }
+        //console.log(filledFieldsCount)
+        // Check if at least 5 fields are filled
+        if (filledFieldsCount < 6) {
+            alert('Please fill at least 5 fields so we can match u better');
+            return; // Prevent form submission if condition not met
+        }
         try {
 
             // Send updated bio data to the server
@@ -88,7 +88,7 @@ const UpdateBio = () => {
                 ))}
                 <button type="submit">Update Bio</button>
                 <button type="button" onClick={handleCancel}>Cancel</button>
-                
+
             </form>
         </div>
     );

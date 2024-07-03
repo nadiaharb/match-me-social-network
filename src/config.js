@@ -1,0 +1,4 @@
+const GO_SERVER = process.env.REACT_APP_BACKEND_SERVER;
+const REACT_SERVER = process.env.REACT_APP_REACT_SERVER;
+
+export { GO_SERVER, REACT_SERVER };
