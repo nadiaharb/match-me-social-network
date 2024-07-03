@@ -6,6 +6,7 @@ import (
 	"log"
 	"match-me-web/controllers"
 	"match-me-web/db"
+	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
 	"os"
@@ -13,7 +14,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-//var jwtKey = []byte("your_secret_key")
+//var jwtKey = []byte(os.Getenv("JWT_SECRET_KEY"))
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -42,30 +43,30 @@ func main() {
 	}
 
 	// Initialize logger
-	logger := log.New(os.Stdout, "INFO: ", log.Ldate|log.Ltime|log.Lshortfile)
+	//logger := log.New(os.Stdout, "INFO: ", log.Ldate|log.Ltime|log.Lshortfile)
 
 	// Fetch database connection string from environment
 	dataSourceName := os.Getenv("MATCHER_DB")
 	// Check if database connection string is empty
 	if dataSourceName == "" {
-		logger.Println("MATCHER_DB environment variable is not set")
+		internal.Logger.Println("MATCHER_DB environment variable is not set")
 		os.Exit(1)
 	}
 
 	// Connect to PostgreSQL database as superuser (postgres)
 	mainDb, err := sql.Open("postgres", dataSourceName+"postgres?sslmode=disable")
 	if err != nil {
-		logger.Fatalf("Failed to connect to the database: %v", err)
+		internal.Logger.Fatalf("Failed to connect to the database: %v", err)
 	}
 	defer mainDb.Close()
 	//set up db
-	err = db.InitDb(logger, mainDb, dataSourceName)
+	err = db.InitDb(internal.Logger, mainDb, dataSourceName)
 	if err != nil {
-		logger.Fatalf("Database setup failed: %v", err)
+		internal.Logger.Fatalf("Database setup failed: %v", err)
 	}
 	err = db.CreateTables()
 	if err != nil {
-		logger.Fatalf("Database setup failed: %v", err)
+		internal.Logger.Fatalf("Database setup failed: %v", err)
 	}
 	defer db.DB.Close()
 	//start Server
@@ -110,8 +111,8 @@ func startServer() {
 	//mux.HandleFunc("/connections", controllers.GetMeConnections)
 	//test functionality
 	mux.HandleFunc("/add-user", AddUser)
-	log.Printf("Starting server...")
-	log.Print(http.ListenAndServe(":8080", corsMux))
+	internal.Logger.Print("Starting server...")
+	internal.Logger.Print(http.ListenAndServe(os.Getenv("GO_SERVER_PORT"), corsMux))
 }
 
 // test function
