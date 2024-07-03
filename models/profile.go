@@ -40,6 +40,20 @@ type Connection struct {
 	ConnectedUser *User `json:"connected_user"`
 }
 
+type Outgoing_Requests struct {
+	UserID        int     `json:"user_id"`
+	ReceiversIDs  []int   `json:"receivers_ids"`
+	User          *User   `json:"user"`
+	ReceivedUsers []*User `json:"received_users"`
+}
+
+type Incoming_Requests struct {
+	UserID      int     `json:"user_id"`
+	SendersIDs  []int   `json:"senders_ids"`
+	User        *User   `json:"user"`
+	SenderUsers []*User `json:"sender_users"`
+}
+
 type Bio struct {
 	UserID                       int
 	FullName                     *string

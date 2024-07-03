@@ -96,7 +96,7 @@ const User = () => {
                             <h2>Bio</h2>
                             {Object.entries(bio).map(([key, value]) => (
                                 <div key={key}>
-                                    <strong>{key}:</strong> {value !== null ? value : 'N/A'}
+                                     <strong>{key.replace(/_/g, ' ')}:</strong> {value !== null ? value : 'N/A'}
                                 </div>
                             ))}
                             {currentUserId === userId && (

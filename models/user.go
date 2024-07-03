@@ -1,8 +1,14 @@
 package models
 
 import (
+	"bytes"
+	"database/sql"
 	"fmt"
 	"match-me-web/db"
+	"strconv"
+	"strings"
+
+	"github.com/lib/pq"
 )
 
 func (user *User) AddUser() error {
@@ -168,14 +174,253 @@ func (user User) AddRecommendation(recommendationID int) error {
 }
 
 // should be MODIFIED????
-func (user User) AddConnection(connectionID int) error {
+func (user User) AddConnection(userID, connectionID int) error {
 	query := `
-        INSERT INTO user_connections (user_id, connection_id)
+        INSERT INTO connections (user_id, connection_id)
         VALUES ($1, $2)
     `
-	_, err := db.DB.Exec(query, user.ID, connectionID)
+	_, err := db.DB.Exec(query, userID, connectionID)
 	if err != nil {
 		return fmt.Errorf("error adding connection to user: %v", err)
 	}
 	return nil
+}
+
+func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
+	// Check if userID is equal to receiverID
+	if userID == receiverID {
+		return fmt.Errorf("error adding outgoing request: user cannot send a request to themselves")
+	}
+
+	// Check if receiverID is already in the array
+	existingReceiversQuery := `
+        SELECT receivers FROM outgoing_requests WHERE user_id = $1
+    `
+	var receivers []int
+	err := db.DB.QueryRow(existingReceiversQuery, userID).Scan(pq.Array(&receivers))
+	if err != nil && err != sql.ErrNoRows {
+		return fmt.Errorf("error checking existing receivers: %v", err)
+	}
+
+	for _, id := range receivers {
+		if id == receiverID {
+			return fmt.Errorf("receiver %d already exists in outgoing requests", receiverID)
+		}
+	}
+
+	query := `
+        INSERT INTO outgoing_requests (user_id, receivers)
+        VALUES ($1, ARRAY[$2])
+        ON CONFLICT (user_id)
+        DO UPDATE SET receivers = array_append(outgoing_requests.receivers, $2)
+    `
+	_, err = db.DB.Exec(query, userID, receiverID)
+	if err != nil {
+		return fmt.Errorf("error adding outgoing request: %v", err)
+	}
+	err = user.AddIncomingRequest(receiverID, userID)
+	if err != nil {
+		return fmt.Errorf("error adding corresponding incoming request: %v", err)
+	}
+
+	return nil
+}
+
+func (user *User) AddIncomingRequest(userID int, senderID int) error {
+	// Check if userID is equal to senderID
+	if userID == senderID {
+		return fmt.Errorf("error adding incoming request: user cannot send a request to themselves")
+	}
+
+	// Check if senderID is already in the array
+	existingSendersQuery := `
+        SELECT senders FROM incoming_requests WHERE user_id = $1
+    `
+	var senders []int
+	err := db.DB.QueryRow(existingSendersQuery, userID).Scan(pq.Array(&senders))
+	if err != nil && err != sql.ErrNoRows {
+		return fmt.Errorf("error checking existing senders: %v", err)
+	}
+
+	for _, id := range senders {
+		if id == senderID {
+			return fmt.Errorf("sender %d already exists in incoming requests", senderID)
+		}
+	}
+
+	query := `
+        INSERT INTO incoming_requests (user_id, senders)
+        VALUES ($1, ARRAY[$2])
+        ON CONFLICT (user_id)
+        DO UPDATE SET senders = array_append(incoming_requests.senders_ids, $2)
+    `
+	_, err = db.DB.Exec(query, userID, senderID)
+	if err != nil {
+		return fmt.Errorf("error adding incoming request: %v", err)
+	}
+
+	err = user.AddOutgoingRequest(senderID, userID)
+	if err != nil {
+		return fmt.Errorf("error adding corresponding incoming request: %v", err)
+	}
+	return nil
+}
+
+func (user *User) DeleteIncomingRequest(userID int, senderID int) error {
+
+	existingRequestQuery := `
+        SELECT senders
+        FROM incoming_requests
+        WHERE user_id = $1
+    `
+
+	var sendersArray string
+
+	err := db.DB.QueryRow(existingRequestQuery, userID).Scan(&sendersArray)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("incoming request not found for userID %d", userID)
+		}
+		return fmt.Errorf("error checking existing incoming request: %v", err)
+	}
+
+	senders, err := ParseIntArray(sendersArray)
+	if err != nil {
+		return fmt.Errorf("error parsing senders array: %v", err)
+	}
+
+	indexToDelete := -1
+	for i, id := range senders {
+		if id == senderID {
+			indexToDelete = i
+			break
+		}
+	}
+
+	// If senderID is not found in senders array, return error
+	if indexToDelete == -1 {
+		return fmt.Errorf("sender %d not found in incoming requests for userID %d", senderID, userID)
+	}
+
+	// Remove senderID from senders array
+	senders = append(senders[:indexToDelete], senders[indexToDelete+1:]...)
+
+	// Convert senders slice back to PostgreSQL array format
+	sendersArray = FormatIntArray(senders)
+
+	// Update the incoming request with the modified senders array
+	updateQuery := `
+        UPDATE incoming_requests
+        SET senders = $1
+        WHERE user_id = $2
+    `
+
+	_, err = db.DB.Exec(updateQuery, sendersArray, userID)
+	if err != nil {
+		return fmt.Errorf("error updating incoming request: %v", err)
+	}
+
+	// Also delete the corresponding outgoing request
+	err = user.DeleteOutgoingRequest(senderID, userID)
+	if err != nil {
+		return fmt.Errorf("error deleting corresponding outgoing request: %v", err)
+	}
+
+	return nil
+}
+
+func (user *User) DeleteOutgoingRequest(userID int, receiverID int) error {
+	// Check if the outgoing request exists
+	existingRequestQuery := `
+        SELECT receivers
+        FROM outgoing_requests
+        WHERE user_id = $1
+    `
+
+	var receiversArray string
+
+	err := db.DB.QueryRow(existingRequestQuery, userID).Scan(&receiversArray)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("outgoing request not found for userID %d", userID)
+		}
+		return fmt.Errorf("error checking existing outgoing request: %v", err)
+	}
+
+	receivers, err := ParseIntArray(receiversArray)
+	if err != nil {
+		return fmt.Errorf("error parsing receivers array: %v", err)
+	}
+
+	// Find index of receiverID in receivers array
+	indexToDelete := -1
+	for i, id := range receivers {
+		if id == receiverID {
+			indexToDelete = i
+			break
+		}
+	}
+
+	if indexToDelete == -1 {
+		return fmt.Errorf("receiver %d not found in outgoing requests for userID %d", receiverID, userID)
+	}
+
+	receivers = append(receivers[:indexToDelete], receivers[indexToDelete+1:]...)
+
+	receiversArray = FormatIntArray(receivers)
+
+	updateQuery := `
+        UPDATE outgoing_requests
+        SET receivers = $1
+        WHERE user_id = $2
+    `
+
+	_, err = db.DB.Exec(updateQuery, receiversArray, userID)
+	if err != nil {
+		return fmt.Errorf("error updating outgoing request: %v", err)
+	}
+
+	/*
+		err = user.DeleteIncomingRequest(receiverID, userID)
+		if err != nil {
+			return fmt.Errorf("error deleting corresponding incoming request: %v", err)
+		}
+	*/
+	return nil
+}
+
+// parse PSQL integer array into  slice of integers
+func ParseIntArray(arrStr string) ([]int, error) {
+	var result []int
+
+	// Remove curly braces and split by comma
+	arrStr = strings.Trim(arrStr, "{}")
+	if arrStr == "" {
+		return result, nil
+	}
+
+	arr := strings.Split(arrStr, ",")
+	for _, str := range arr {
+		num, err := strconv.Atoi(strings.TrimSpace(str))
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, num)
+	}
+
+	return result, nil
+}
+
+// format  slice of ints into PSQL integer array format
+func FormatIntArray(arr []int) string {
+	var buf bytes.Buffer
+	buf.WriteString("{")
+	for i, num := range arr {
+		if i > 0 {
+			buf.WriteString(",")
+		}
+		buf.WriteString(strconv.Itoa(num))
+	}
+	buf.WriteString("}")
+	return buf.String()
 }

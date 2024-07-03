@@ -90,6 +90,8 @@ func startServer() {
 	mux.HandleFunc("/api/users/{id}/bio", controllers.UserHandler)
 	mux.HandleFunc("/api/users/", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/recommendations", controllers.UserHandler)
+	mux.HandleFunc("/api/users/{id}/incominglist", controllers.UserHandler)
+	mux.HandleFunc("/api/users/{id}/outgoinglist", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/fullrecs", controllers.UserHandler) //use to get whole recommmended users info, not only ids
 	mux.HandleFunc("/api/users/{id}/fullcons", controllers.UserHandler) //use to get whole connected users info, not only ids
 	mux.HandleFunc("/api/users/{id}/fullbio", controllers.UserHandler)  //use to get whole user bio with all fields(even if fields empty)
@@ -111,7 +113,7 @@ func startServer() {
 	//mux.HandleFunc("/connections", controllers.GetMeConnections)
 	//test functionality
 	mux.HandleFunc("/add-user", AddUser)
-	internal.Logger.Print("Starting server...")
+	internal.Logger.Print("Starting server...", os.Getenv("GO_SERVER_PORT"))
 	internal.Logger.Print(http.ListenAndServe(os.Getenv("GO_SERVER_PORT"), corsMux))
 }
 

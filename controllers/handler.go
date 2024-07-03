@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"match-me-web/services"
 	"net/http"
 	"strings"
@@ -48,6 +49,11 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 			case "fullbio":
 
 				GetFullUserBio(w, r, userID)
+			case "incominglist":
+
+				GetIncomingList(w, r, userID)
+			case "outgoinglist":
+				GetOutgoingList(w, r, userID)
 			default:
 				http.NotFound(w, r)
 			}
@@ -63,6 +69,7 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 				GetMeRecommendations(w, r)
 			case "connections":
 				GetMeConnections(w, r)
+
 			}
 		} else {
 			http.NotFound(w, r)
@@ -80,6 +87,11 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 				UpdateUserProfile(w, r, parts[3])
 			case "bio":
 				UpdateUserBio(w, r, userID)
+			case "incominglist":
+				HandleAcceptRequest(w, r, userID)
+			case "outgoinglist":
+				log.Println("outgoing list")
+				HandleOutgoingRequest(w, r, userID)
 			}
 
 		}
@@ -432,6 +444,54 @@ func GetFullCons(w http.ResponseWriter, r *http.Request, userID int) {
 
 	// Convert full recommendations to JSON
 	jsonData, err := json.Marshal(fullCons)
+	if err != nil {
+		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+}
+
+func GetIncomingList(w http.ResponseWriter, r *http.Request, userID int) {
+	incoming_requests, err := FetchIncomingRequests(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// Convert full recommendations to JSON
+	jsonData, err := json.Marshal(incoming_requests)
+	if err != nil {
+		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+}
+
+func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
+	outgoing_requests, err := FetchOutgoingRequests(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// Convert full recommendations to JSON
+	jsonData, err := json.Marshal(outgoing_requests)
 	if err != nil {
 		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
 		return

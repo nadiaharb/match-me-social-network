@@ -10,7 +10,8 @@ import User from './components/User';
 import Recs from './components/Recs'
 import Cons from './components/Cons'
 import UpdateBio from './components/UpdateBio';
-
+import IncomingRequests from './components/IncomingRequests'
+import OutgoingRequests from './components/OutgoingRequests'
 
 function App() {
   return (
@@ -26,6 +27,8 @@ function App() {
           <Route path="/allusers" element={<AllUsers />} />
           <Route path="/recommendations" element={<Recs />} />
           <Route path="/connections/:userId" element={<Cons />} />
+          <Route path="/incoming_requests/:userId" element={<IncomingRequests />} />
+          <Route path="/outgoing_requests/:userId" element={<OutgoingRequests />} />
           <Route path="/users/:userId" element={<User />} />
           <Route path="/updatebio/:userId" element={<UpdateBio />} />
 

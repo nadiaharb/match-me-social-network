@@ -120,3 +120,89 @@ func UpdateUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Bio updated successfully"))
 }
+
+func HandleAcceptRequest(w http.ResponseWriter, r *http.Request, userID int) {
+	// Parse incoming JSON payload
+	var payload map[string]interface{}
+	err := json.NewDecoder(r.Body).Decode(&payload)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error parsing request body: %v", err)
+		return
+	}
+
+	acceptedUserID, ok := payload["acceptedUserId"].(float64)
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: acceptedUserId is missing or invalid")
+		return
+	}
+	action, ok := payload["action"].(string)
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Invalid action type")
+		return
+	}
+	acceptedUser, err := FetchUser(int(acceptedUserID))
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+
+	user, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	if action == "accept" {
+		user.AddConnection(userID, int(acceptedUserID))
+		acceptedUser.AddConnection(int(acceptedUserID), userID)
+	}
+
+	user.DeleteIncomingRequest(userID, int(acceptedUserID))
+
+	// Send response indicating success
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Data accepted successfully for userID: %.0f", acceptedUserID)
+}
+
+func HandleOutgoingRequest(w http.ResponseWriter, r *http.Request, userID int) {
+	//userIdToDelete
+	// Parse incoming JSON payload
+	var payload map[string]interface{}
+	err := json.NewDecoder(r.Body).Decode(&payload)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error parsing request body: %v", err)
+		return
+	}
+
+	userIdToDeleteID, ok := payload["userIdToDelete"].(float64)
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: acceptedUserId is missing or invalid")
+		return
+	}
+
+	deleteUser, err := FetchUser(int(userIdToDeleteID))
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+
+	user, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+
+	user.DeleteOutgoingRequest(userID, int(userIdToDeleteID))
+	deleteUser.DeleteIncomingRequest(int(userIdToDeleteID), userID)
+	// Send response indicating success
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Data accepted successfully for userID: %.0f", userIdToDeleteID)
+}

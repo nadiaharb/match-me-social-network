@@ -32,6 +32,20 @@ func CreateTables() error {
             FOREIGN KEY (connection_id) REFERENCES users(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id, connection_id)
         );`,
+		`CREATE TABLE IF NOT EXISTS outgoing_requests (
+    user_id INT,
+    receivers INT[]  DEFAULT '{}',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id)
+);`,
+
+		`CREATE TABLE IF NOT EXISTS incoming_requests (
+    user_id INT,
+    senders INT[]  DEFAULT '{}',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id)
+);`,
+
 		`CREATE TABLE IF NOT EXISTS chat_messages (
             id SERIAL PRIMARY KEY,
             sender_id INT REFERENCES users(id) ON DELETE CASCADE,

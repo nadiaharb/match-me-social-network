@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"match-me-web/db"
 	"match-me-web/models"
+	"strconv"
+	"strings"
 )
 
 /*
@@ -206,4 +208,152 @@ func FetchUserBio(userID int) (models.Bio, error) {
 		return models.Bio{}, fmt.Errorf("failed to fetch bio for user ID %d: %v", userID, err)
 	}
 	return bio, nil
+}
+
+func FetchIncomingRequests(userID int) (models.Incoming_Requests, error) {
+
+	// Query to fetch connections for the user from the database
+	query := `
+        SELECT senders
+        FROM incoming_requests
+        WHERE user_id = $1
+    `
+
+	var incomingRequests models.Incoming_Requests
+	incomingRequests.UserID = userID
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return models.Incoming_Requests{}, fmt.Errorf("failed to fetch connections for user ID %d: %v", userID, err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var sendersArray sql.NullString
+		err := rows.Scan(&sendersArray)
+		if err != nil {
+			return models.Incoming_Requests{}, fmt.Errorf("error scanning row: %v", err)
+		}
+
+		if sendersArray.Valid {
+			// Extract sender IDs from the PostgreSQL array string representation
+			sendersStr := sendersArray.String
+
+			// Check if the string representation is "{{} true}"
+			if sendersStr == "{}" {
+				incomingRequests.SendersIDs = nil // Treat as empty slice or null
+			} else {
+				// Process normal array representation
+				sendersStr = strings.TrimPrefix(sendersStr, "{")
+				sendersStr = strings.TrimSuffix(sendersStr, "}")
+				senderIDs := strings.Split(sendersStr, ",")
+				for _, idStr := range senderIDs {
+					id, err := strconv.Atoi(strings.TrimSpace(idStr))
+					if err != nil {
+						return models.Incoming_Requests{}, fmt.Errorf("error converting sender ID to int: %v", err)
+					}
+					incomingRequests.SendersIDs = append(incomingRequests.SendersIDs, id)
+				}
+			}
+		} else {
+			incomingRequests.SendersIDs = nil // Treat as empty slice or null
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return models.Incoming_Requests{}, fmt.Errorf("error iterating over rows: %v", err)
+	}
+
+	// Fetch the main user (receiver)
+	user, err := FetchUser(userID)
+	if err != nil {
+		return models.Incoming_Requests{}, fmt.Errorf("error fetching user with ID %d: %v", userID, err)
+	}
+	incomingRequests.User = &user
+
+	// Fetch sender users
+	incomingRequests.SenderUsers = make([]*models.User, 0, len(incomingRequests.SendersIDs))
+	for _, senderID := range incomingRequests.SendersIDs {
+		sender, err := FetchUser(senderID)
+		if err != nil {
+			return models.Incoming_Requests{}, fmt.Errorf("error fetching sender with ID %d: %v", senderID, err)
+		}
+		incomingRequests.SenderUsers = append(incomingRequests.SenderUsers, &sender)
+	}
+
+	return incomingRequests, nil
+}
+
+func FetchOutgoingRequests(userID int) (models.Outgoing_Requests, error) {
+	// Query to fetch connections for the user from the database
+	query := `
+        SELECT receivers
+        FROM outgoing_requests
+        WHERE user_id = $1
+    `
+
+	var outgoingRequests models.Outgoing_Requests
+	outgoingRequests.UserID = userID
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return models.Outgoing_Requests{}, fmt.Errorf("failed to fetch connections for user ID %d: %v", userID, err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var receiversArray sql.NullString
+		err := rows.Scan(&receiversArray)
+		if err != nil {
+			return models.Outgoing_Requests{}, fmt.Errorf("error scanning row: %v", err)
+		}
+
+		if receiversArray.Valid {
+			// Extract receiver IDs from the PostgreSQL array string representation
+			receiversStr := receiversArray.String
+
+			// Check if the string representation is "{{} true}"
+			if receiversStr == "{}" {
+				outgoingRequests.ReceiversIDs = nil // Treat as empty slice or null
+			} else {
+				// Process normal array representation
+				receiversStr = strings.TrimPrefix(receiversStr, "{")
+				receiversStr = strings.TrimSuffix(receiversStr, "}")
+				receiverIDs := strings.Split(receiversStr, ",")
+				for _, idStr := range receiverIDs {
+					id, err := strconv.Atoi(strings.TrimSpace(idStr))
+					if err != nil {
+						return models.Outgoing_Requests{}, fmt.Errorf("error converting receiver ID to int: %v", err)
+					}
+					outgoingRequests.ReceiversIDs = append(outgoingRequests.ReceiversIDs, id)
+				}
+			}
+		} else {
+			outgoingRequests.ReceiversIDs = nil // Treat as empty slice or null
+		}
+
+	}
+
+	if err := rows.Err(); err != nil {
+		return models.Outgoing_Requests{}, fmt.Errorf("error iterating over rows: %v", err)
+	}
+
+	// Fetch the main user (receiver)
+	user, err := FetchUser(userID)
+	if err != nil {
+		return models.Outgoing_Requests{}, fmt.Errorf("error fetching user with ID %d: %v", userID, err)
+	}
+	outgoingRequests.User = &user
+
+	// Fetch sender users
+	outgoingRequests.ReceivedUsers = make([]*models.User, 0, len(outgoingRequests.ReceiversIDs))
+	for _, receiverID := range outgoingRequests.ReceiversIDs {
+		receiver, err := FetchUser(receiverID)
+		if err != nil {
+			return models.Outgoing_Requests{}, fmt.Errorf("error fetching receiver with ID %d: %v", receiverID, err)
+		}
+		outgoingRequests.ReceivedUsers = append(outgoingRequests.ReceivedUsers, &receiver)
+	}
+
+	return outgoingRequests, nil
 }
