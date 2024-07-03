@@ -1,4 +1,4 @@
-import React,{useState,useEffect} from "react";
+import React, { useState, useEffect } from "react";
 import axios from 'axios';
 import { useParams } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
@@ -6,7 +6,8 @@ import { useNavigate } from 'react-router-dom';
 
 
 
-const GO_SERVER="http://localhost:8080"
+const GO_SERVER = process.env.REACT_APP_BACKEND_SERVER
+
 const User = () => {
     const [user, setUser] = useState(null);
     const [about, setAbout] = useState(null);
@@ -49,16 +50,16 @@ const User = () => {
 
         fetchUserData();
     }, [userId]);
-    
+
     const handleUpdateBio = () => {
-        
+
         navigate(`/updatebio/${userId}`);
 
     };
-    
+
 
     const handleUpdateProfile = () => {
-        
+
         setIsModalOpen(true);
     };
 
@@ -83,9 +84,9 @@ const User = () => {
                                         onClose={handleCloseModal}
                                         existingName={user.name}
                                         existingAboutMe={about.about_me}
-                                         existingProfilePic={user.profile_picture}
-                                         onProfileUpdate={handleProfileUpdate}
-                                        
+                                        existingProfilePic={user.profile_picture}
+                                        onProfileUpdate={handleProfileUpdate}
+
                                     />
                                 </>
                             )}
@@ -101,12 +102,12 @@ const User = () => {
                                     <strong>{key}:</strong> {value !== null ? value : 'N/A'}
                                 </div>
                             ))}
-                             {currentUserId === userId && (
-                                    
-                                            <button onClick={handleUpdateBio}>Update Your Bio</button>
-                                            
-                                        
-                                    )}
+                            {currentUserId === userId && (
+
+                                <button onClick={handleUpdateBio}>Update Your Bio</button>
+
+
+                            )}
                         </div>
                     ) : (
                         <p>The  bio information hasn't been added yet.</p>
