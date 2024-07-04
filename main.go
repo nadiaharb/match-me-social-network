@@ -82,13 +82,15 @@ func startServer() {
 	// Serve static files from the public directory
 	mux.Handle("/public/", http.StripPrefix("/public/", http.FileServer(http.Dir("./public"))))
 
-	// Handle AJAX requests
+	// Unprotected routes!
 	mux.HandleFunc("/api/login", controllers.Login)
 	mux.HandleFunc("/api/register", controllers.Register)
+	mux.HandleFunc("/api/validate-token", controllers.ValidateToken)
+
 	mux.HandleFunc("/api/users/{id}/profile", controllers.UserHandler)
-	mux.HandleFunc("/api/users", controllers.UserHandler)
+	//mux.HandleFunc("/api/users", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/bio", controllers.UserHandler)
-	mux.HandleFunc("/api/users/", controllers.UserHandler)
+	//mux.HandleFunc("/api/users/", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/recommendations", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/incominglist", controllers.UserHandler)
 	mux.HandleFunc("/api/users/{id}/outgoinglist", controllers.UserHandler)
@@ -102,10 +104,12 @@ func startServer() {
 	mux.HandleFunc("/me/recommendations", controllers.UserHandler)
 	mux.HandleFunc("/me/connections", controllers.UserHandler)
 
-	// Apply JWT middleware to protected routes
+	// Apply JWT middleware to protected routes!!
 	// These need to be tested with React itself to actually properly emulate JWT interactivity.
 	//mux.HandleFunc("/", controllers.MainPageHandler)
-	//mux.HandleFunc("/users/", controllers.JwtMiddleware(controllers.UserHandler))
+	// This works
+	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
+	// This doesn't work yet
 	//mux.HandleFunc("/me", controllers.JwtMiddleware(controllers.GetMe))
 	//mux.HandleFunc("/me/profile", controllers.JwtMiddleware(controllers.GetMeProfile))
 	//mux.HandleFunc("/me/bio", controllers.JwtMiddleware(controllers.GetMeBio))

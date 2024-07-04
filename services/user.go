@@ -5,6 +5,7 @@ import (
 	"io"
 	"log"
 	"match-me-web/db"
+	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
 	"os"
@@ -213,9 +214,13 @@ func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 	return bioMap
 }
 
+// Is there any reason we need this instead of strconv.Atoi?
+// err handling? or ?
 func ConvertToInt(value string, w http.ResponseWriter) (int, error) {
+
 	userID, err := strconv.Atoi(value)
 	if err != nil {
+		internal.Logger.Printf("Error: %v\nInvalid user ID: %v", err, userID)
 		http.Error(w, "Invalid user ID", http.StatusBadRequest)
 		return 0, err
 	}

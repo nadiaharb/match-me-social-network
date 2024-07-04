@@ -8,6 +8,7 @@ import (
 	"net/http"
 )
 
+// Consider making this an env var
 const (
 	// Define max memory limit for handling file uploads (in bytes)
 	maxMemory = 10 * 1024 * 1024 // 10 MB

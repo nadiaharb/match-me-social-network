@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
 	"strings"
@@ -28,7 +29,7 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 		} else if len(parts) == 5 {
 			userID, err := services.ConvertToInt(parts[3], w)
 			if err != nil {
-				fmt.Println("Error:", err)
+				internal.Logger.Println("Error:", err)
 				return
 			}
 			switch parts[4] {
@@ -41,16 +42,12 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 			case "connections":
 				GetConnections(w, r, userID)
 			case "fullrecs":
-
 				GetFullRecs(w, r, userID)
 			case "fullcons":
-
 				GetFullCons(w, r, userID)
 			case "fullbio":
-
 				GetFullUserBio(w, r, userID)
 			case "incominglist":
-
 				GetIncomingList(w, r, userID)
 			case "outgoinglist":
 				GetOutgoingList(w, r, userID)
@@ -83,7 +80,6 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			switch parts[4] {
 			case "profile":
-
 				UpdateUserProfile(w, r, parts[3])
 			case "bio":
 				UpdateUserBio(w, r, userID)
@@ -147,7 +143,7 @@ func GetUser(w http.ResponseWriter, r *http.Request, id string) {
 	// Create a response struct with only necessary fields
 	response := struct {
 		ID             int    `json:"id"`
-		NAME           string `json:"name"`
+		NAME           string `json:"name"` // Is there any reason NAME is capitalized instead of using Name?
 		ProfilePicture string `json:"profile_picture"`
 	}{
 		ID:             user.ID,
@@ -316,11 +312,16 @@ func GetFullUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 }
 
 // /me/ME functionality needs the logic to check user authorization
+// We just reroute to GetUser and extract ID from ctx
 func GetMe(w http.ResponseWriter, r *http.Request) {
-	//ADD logic to get authorized user
-	//userID := r.Header.Get("UserID")
-	userIDStr := "1"
-	GetUser(w, r, userIDStr)
+	userID, ok := r.Context().Value(userCtx).(int)
+	internal.Logger.Printf("Ctx values: %v", userID)
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	GetUser(w, r, string(userID))
 }
 
 func GetMeProfile(w http.ResponseWriter, r *http.Request) {
