@@ -235,6 +235,39 @@ func (user User) DeleteConnection(userID, connectionID int) error {
 	return nil
 }
 
+func (user User) DeleteRecommendation(userID, recommendationID int) error {
+	// Check if connection exists
+	existingConnectionQuery := `
+        SELECT COUNT(*)
+        FROM recommendations
+        WHERE user_id = $1 AND recommendation_id = $2
+    `
+
+	var count int
+	err := db.DB.QueryRow(existingConnectionQuery, userID, recommendationID).Scan(&count)
+	if err != nil {
+		return fmt.Errorf("error checking existing connection: %v", err)
+	}
+
+	// If count is 0, connection does not exist
+	if count == 0 {
+		return fmt.Errorf("recommendation does not exist for user %d", user.ID)
+	}
+
+	// Delete the rec
+	deleteQuery := `
+        DELETE FROM recommendations
+        WHERE user_id = $1 AND recommendation_id = $2
+    `
+
+	_, err = db.DB.Exec(deleteQuery, userID, recommendationID)
+	if err != nil {
+		return fmt.Errorf("error deleting recommendation: %v", err)
+	}
+
+	return nil
+}
+
 func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
 
 	// Check if userID is equal to receiverID
@@ -517,4 +550,117 @@ func FormatIntArray(arr []int) string {
 	}
 	buf.WriteString("}")
 	return buf.String()
+}
+
+func (user *User) AddToBlackListReq(userID int, blacklistedID int) error {
+
+	if userID == blacklistedID {
+		return fmt.Errorf("error adding to black list: user cannot send a request to themselves")
+	}
+
+	existingReceiversQuery := `
+        SELECT blacklisted FROM black_list WHERE user_id = $1
+    `
+	var black_listed []int
+	rows, err := db.DB.Query(existingReceiversQuery, userID)
+	if err != nil {
+		log.Fatal("Error querying database: ", err)
+	}
+	defer rows.Close()
+
+	// Iterate through rows
+	for rows.Next() {
+		var blackListedArray pq.Int64Array
+		if err := rows.Scan(&blackListedArray); err != nil {
+			log.Fatal("Error scanning row: ", err)
+		}
+
+		black_listed = make([]int, len(blackListedArray))
+		for i, v := range blackListedArray {
+			black_listed[i] = int(v)
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Fatal("Error iterating through rows: ", err)
+	}
+	for _, id := range black_listed {
+		if id == blacklistedID {
+			return fmt.Errorf("receiver %d already exists in black list", blacklistedID)
+		}
+	}
+	query := `
+    INSERT INTO black_list (user_id, blacklisted)
+        VALUES ($1, ARRAY[$2::integer])
+        ON CONFLICT (user_id)
+        DO UPDATE SET blacklisted = array_append(black_list.blacklisted, $2::integer)
+`
+
+	_, err = db.DB.Exec(query, userID, blacklistedID)
+	fmt.Println(err, userID, blacklistedID)
+	if err != nil {
+		return fmt.Errorf("error adding to black list: %v", err)
+	}
+
+	//Add the corresponding back
+	err = user.AddToBlackListReq(blacklistedID, userID)
+	if err != nil {
+		return fmt.Errorf("error adding to black list: %v", err)
+	}
+
+	return nil
+}
+
+func (user *User) DeleteFromBlackList(userID int, blacklistedID int) error {
+	// Check if the outgoing request exists
+	existingRequestQuery := `
+        SELECT blacklisted
+        FROM black_list
+        WHERE user_id = $1
+    `
+
+	var blackListedArray string
+
+	err := db.DB.QueryRow(existingRequestQuery, userID).Scan(&blackListedArray)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("black list not found for userID %d", userID)
+		}
+		return fmt.Errorf("error checking existing black list: %v", err)
+	}
+
+	receivers, err := ParseIntArray(blackListedArray)
+	if err != nil {
+		return fmt.Errorf("error parsing receivers array: %v", err)
+	}
+
+	// Find index of receiverID in receivers array
+	indexToDelete := -1
+	for i, id := range receivers {
+		if id == blacklistedID {
+			indexToDelete = i
+			break
+		}
+	}
+
+	if indexToDelete == -1 {
+		return fmt.Errorf("receiver %d not found in black list requests for userID %d", blacklistedID, userID)
+	}
+
+	receivers = append(receivers[:indexToDelete], receivers[indexToDelete+1:]...)
+
+	blackListedArray = FormatIntArray(receivers)
+
+	updateQuery := `
+        UPDATE black_list
+        SET blacklisted = $1
+        WHERE user_id = $2
+    `
+
+	_, err = db.DB.Exec(updateQuery, blackListedArray, userID)
+	if err != nil {
+		return fmt.Errorf("error updating black list: %v", err)
+	}
+
+	return nil
 }

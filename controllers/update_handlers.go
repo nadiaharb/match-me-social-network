@@ -282,3 +282,97 @@ func HandleConnectionRequest(w http.ResponseWriter, r *http.Request, userID int)
 	receiver.DeleteConnection(receiver.ID, sender.ID)
 
 }
+func HandleRecommendationRequest(w http.ResponseWriter, r *http.Request, userID int) {
+	var payload map[string]interface{}
+	err := json.NewDecoder(r.Body).Decode(&payload)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error parsing request body: %v", err)
+		return
+	}
+	recommendedUserId, ok := payload["recommendedUserId"].(float64)
+
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: rec user is missing or invalid")
+		return
+	}
+
+	action, ok := payload["action"].(string)
+
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: action  is missing or invalid")
+		return
+	}
+	sender, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	receiver, err := FetchUser(int(recommendedUserId))
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	if action == "delete" {
+		sender.DeleteRecommendation(sender.ID, receiver.ID)
+		receiver.DeleteRecommendation(receiver.ID, sender.ID)
+		sender.AddToBlackListReq(sender.ID, receiver.ID)
+		receiver.AddToBlackListReq(receiver.ID, sender.ID)
+	}
+	if action == "add" {
+		fmt.Println("add to rec")
+	}
+
+}
+
+func HandleBlacklistRequest(w http.ResponseWriter, r *http.Request, userID int) {
+	// Parse incoming JSON payload
+	var payload map[string]interface{}
+	err := json.NewDecoder(r.Body).Decode(&payload)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error parsing request body: %v", err)
+		return
+	}
+
+	blacklistedUserID, ok := payload["blacklistedUserId"].(float64)
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: blacklistedUserId is missing or invalid")
+		return
+	}
+	action, ok := payload["action"].(string)
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Invalid action type")
+		return
+	}
+	blacklistedUser, err := FetchUser(int(blacklistedUserID))
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+
+	user, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	if action == "add" {
+		user.AddToBlackListReq(userID, int(blacklistedUserID))
+		blacklistedUser.AddToBlackListReq(int(blacklistedUserID), userID)
+
+	} else if action == "delete" {
+		fmt.Println("DElete from blacklist")
+	}
+
+	// Send response indicating success
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Data accepted successfully for userID: %.0f", blacklistedUserID)
+}

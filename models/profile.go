@@ -54,6 +54,13 @@ type Incoming_Requests struct {
 	SenderUsers []*User `json:"sender_users"`
 }
 
+type Black_List struct {
+	UserID           int     `json:"user_id"`
+	BlackListedIDs   []int   `json:"blacklisted_ids"`
+	User             *User   `json:"user"`
+	BlackListedUsers []*User `json:"blacklisted_users"`
+}
+
 type Bio struct {
 	UserID                       int
 	FullName                     *string

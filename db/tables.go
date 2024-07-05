@@ -45,6 +45,12 @@ func CreateTables() error {
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     PRIMARY KEY (user_id)
 );`,
+		`CREATE TABLE IF NOT EXISTS black_list (
+    user_id INT,
+    blacklisted INT[]  DEFAULT '{}',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id)
+);`,
 
 		`CREATE TABLE IF NOT EXISTS chat_messages (
             id SERIAL PRIMARY KEY,

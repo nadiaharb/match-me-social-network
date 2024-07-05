@@ -359,3 +359,77 @@ func FetchOutgoingRequests(userID int) (models.Outgoing_Requests, error) {
 
 	return outgoingRequests, nil
 }
+
+func FetchBlackList(userID int) (models.Black_List, error) {
+	// Query to fetch connections for the user from the database
+	query := `
+SELECT blacklisted
+FROM black_list
+WHERE user_id = $1
+`
+
+	var blackList models.Black_List
+	blackList.UserID = userID
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return models.Black_List{}, fmt.Errorf("failed to fetch blacklist for user ID %d: %v", userID, err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var blacklistedArray sql.NullString
+		err := rows.Scan(&blacklistedArray)
+		if err != nil {
+			return models.Black_List{}, fmt.Errorf("error scanning row: %v", err)
+		}
+
+		if blacklistedArray.Valid {
+			// Extract receiver IDs from the PostgreSQL array string representation
+			blacklistedStr := blacklistedArray.String
+
+			// Check if the string representation is "{{} true}"
+			if blacklistedStr == "{}" {
+				blackList.BlackListedIDs = nil // Treat as empty slice or null
+			} else {
+				// Process normal array representation
+				blacklistedStr = strings.TrimPrefix(blacklistedStr, "{")
+				blacklistedStr = strings.TrimSuffix(blacklistedStr, "}")
+				blacklistedIDs := strings.Split(blacklistedStr, ",")
+				for _, idStr := range blacklistedIDs {
+					id, err := strconv.Atoi(strings.TrimSpace(idStr))
+					if err != nil {
+						return models.Black_List{}, fmt.Errorf("error converting  ID to int: %v", err)
+					}
+					blackList.BlackListedIDs = append(blackList.BlackListedIDs, id)
+				}
+			}
+		} else {
+			blackList.BlackListedIDs = nil // Treat as empty slice or null
+		}
+
+	}
+
+	if err := rows.Err(); err != nil {
+		return models.Black_List{}, fmt.Errorf("error iterating over rows: %v", err)
+	}
+
+	// Fetch the main user (receiver)
+	user, err := FetchUser(userID)
+	if err != nil {
+		return models.Black_List{}, fmt.Errorf("error fetching user with ID %d: %v", userID, err)
+	}
+	blackList.User = &user
+
+	// Fetch sender users
+	blackList.BlackListedUsers = make([]*models.User, 0, len(blackList.BlackListedIDs))
+	for _, receiverID := range blackList.BlackListedIDs {
+		receiver, err := FetchUser(receiverID)
+		if err != nil {
+			return models.Black_List{}, fmt.Errorf("error fetching receiver with ID %d: %v", receiverID, err)
+		}
+		blackList.BlackListedUsers = append(blackList.BlackListedUsers, &receiver)
+	}
+
+	return blackList, nil
+}

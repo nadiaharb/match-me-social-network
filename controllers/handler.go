@@ -51,6 +51,9 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 				GetIncomingList(w, r, userID)
 			case "outgoinglist":
 				GetOutgoingList(w, r, userID)
+			case "blacklist":
+				fmt.Println("get BL")
+				GetBlacklist(w, r, userID)
 			default:
 				http.NotFound(w, r)
 			}
@@ -92,6 +95,10 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 				HandleIncomingFriendRequest(w, r, userID)
 			case "connections":
 				HandleConnectionRequest(w, r, userID)
+			case "blacklist":
+				fmt.Println("Put BLACKLIST")
+			case "recommendations":
+				HandleRecommendationRequest(w, r, userID)
 			}
 
 		}
@@ -500,6 +507,29 @@ func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
 	jsonData, err := json.Marshal(outgoing_requests)
 	if err != nil {
 		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+}
+
+func GetBlacklist(w http.ResponseWriter, r *http.Request, userID int) {
+	blacklist, err := FetchBlackList(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	jsonData, err := json.Marshal(blacklist)
+	if err != nil {
+		http.Error(w, "Failed to marshal blacklist to JSON", http.StatusInternalServerError)
 		return
 	}
 
