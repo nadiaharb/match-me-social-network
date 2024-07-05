@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
+	"match-me-web/internal"
 	"match-me-web/models"
 	"match-me-web/services"
 	"net/http"
@@ -206,4 +207,78 @@ func HandleOutgoingRequest(w http.ResponseWriter, r *http.Request, userID int) {
 	// Send response indicating success
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, "Data accepted successfully for userID: %.0f", userIdToDeleteID)
+}
+
+func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID int) {
+	var payload map[string]interface{}
+	err := json.NewDecoder(r.Body).Decode(&payload)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error parsing request body: %v", err)
+		return
+	}
+
+	senderIdStr, ok := payload["sender"].(string)
+
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: sender is missing or invalid")
+		return
+	}
+
+	senderId, err := services.ConvertToInt(senderIdStr, w)
+	if err != nil {
+		internal.Logger.Println("Error:", err)
+		return
+	}
+
+	receiver, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	sender, err := FetchUser(senderId)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+
+	sender.AddOutgoingRequest(sender.ID, receiver.ID)
+}
+
+func HandleConnectionRequest(w http.ResponseWriter, r *http.Request, userID int) {
+	var payload map[string]interface{}
+	err := json.NewDecoder(r.Body).Decode(&payload)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error parsing request body: %v", err)
+		return
+	}
+
+	receiverId, ok := payload["receiverId"].(float64)
+
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: receiver is missing or invalid")
+		return
+	}
+
+	sender, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	receiver, err := FetchUser(int(receiverId))
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+
+	sender.DeleteConnection(sender.ID, receiver.ID)
+	receiver.DeleteConnection(receiver.ID, sender.ID)
+
 }

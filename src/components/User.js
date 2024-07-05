@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import axios from 'axios';
 import { useParams } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
@@ -13,7 +13,8 @@ const User = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const { userId } = useParams();
     const navigate = useNavigate();
-
+    const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+    const [incomingReqs, setIncomingReqs]=useState(null)
     const handleCloseModal = () => {
         setIsModalOpen(false);
     };
@@ -21,7 +22,7 @@ const User = () => {
         setUser(updatedUser);
         setAbout({ about_me: updatedUser.aboutMe });
     };
-
+    
     useEffect(() => {
         const fetchUserData = async () => {
             try {
@@ -40,6 +41,9 @@ const User = () => {
                 // Fetch bio data
                 const bioResponse = await axios.get(`${GO_SERVER}/api/users/${userId}/bio`);
                 setBio(bioResponse.data);
+                const incomingRequestsResponse= await axios.get(`${GO_SERVER}/api/users/${userId}/incominglist`)
+                 setIncomingReqs(incomingRequestsResponse.data)
+                 //console.log(incomingRequestsResponse.data)
             } catch (error) {
                 console.error('Error fetching user data:', error);
             }
@@ -59,11 +63,53 @@ const User = () => {
 
         setIsModalOpen(true);
     };
+    const handleSendRequest= async ()=>{
+       
+        try{
+        const response= await axios.put(`${GO_SERVER}/api/users/${userId}/incomingreq`,{
+           sender: currentUserId,
+           receiver: userId
+
+        })
+         // Update incoming requests after sending the request
+         const updatedIncomingRequestsResponse = await axios.get(`${GO_SERVER}/api/users/${userId}/incominglist`);
+         setIncomingReqs(updatedIncomingRequestsResponse.data);
+        setShowSuccessMessage(true); // Display success message
+        setTimeout(() => {
+            setShowSuccessMessage(false); // Remove success message after 5 seconds
+        }, 5000);
+        
+        }catch (error){
+            console.error('Error sending request:', error);
+        }
+    }
+    const getRequestStatusMessage = useMemo(() => {
+        //console.log(incomingReqs); // This should log once on initial render
+
+        return (user) => {
+            
+            if(incomingReqs!==null && incomingReqs.senders_ids!=null){
+                console.log(incomingReqs)
+                if ( incomingReqs.senders_ids.includes(parseInt(currentUserId))) {
+                    return <span style={{ color: 'red' }}>Your request to {user.name} is pending</span>;
+                }
+            }
+            
+            return (
+                <button onClick={handleSendRequest}>Send request</button>
+            );
+        };
+    }, [incomingReqs, currentUserId]);
 
     return (
         <div>
             {user ? (
                 <div>
+                     {showSuccessMessage && (
+                <div style={{ color: 'red', fontWeight: 'bold', padding: '10px', marginBottom: '10px', border: '1px solid red', borderRadius: '5px' }}>
+                    Request sent successfully!
+                </div>
+            )}
                     <h1>User Profile</h1>
                     <div>ID: {user.id}</div>
                     <div>Name: {user.name}</div>
@@ -72,21 +118,23 @@ const User = () => {
                         <div>
                             <h2>About</h2>
                             <div>{about.about_me}</div>
-                            {currentUserId === userId && (
-                                <>
-                                    <button onClick={handleUpdateProfile}>Update Your Profile</button>
-                                    <UpdateProfileModal
-                                        userId={userId}
-                                        isOpen={isModalOpen}
-                                        onClose={handleCloseModal}
-                                        existingName={user.name}
-                                        existingAboutMe={about.about_me}
-                                        existingProfilePic={user.profile_picture}
-                                        onProfileUpdate={handleProfileUpdate}
-
-                                    />
-                                </>
-                            )}
+                            {currentUserId === userId ? (
+                            <>
+                                <button onClick={handleUpdateProfile}>Update Your Profile</button>
+                                <UpdateProfileModal
+                                    userId={userId}
+                                    isOpen={isModalOpen}
+                                    onClose={handleCloseModal}
+                                    existingName={user.name}
+                                    existingAboutMe={about.about_me}
+                                    existingProfilePic={user.profile_picture}
+                                    onProfileUpdate={handleProfileUpdate}
+                                />
+                            </>
+                        ) : (
+                            
+                            getRequestStatusMessage(user)
+                        )}
                         </div>
                     ) : (
                         <p>Loading about...</p>

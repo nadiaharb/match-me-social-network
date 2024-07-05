@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	_ "github.com/lib/pq"
 )
@@ -258,4 +259,24 @@ func HandleFileUpload(r *http.Request, userIDStr string) (string, error) {
 	}
 
 	return profilePicPath, nil
+}
+
+func ExtractErrorMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+
+	// Convert the error to a string
+	errStr := err.Error()
+
+	// Split the string using the colon as the delimiter
+	parts := strings.SplitN(errStr, ":", 2)
+
+	// Check if there are at least two parts
+	if len(parts) < 2 {
+		return errStr // Return the whole error if there's no colon
+	}
+
+	// Return the part after the colon, trimmed of leading and trailing spaces
+	return strings.TrimSpace(parts[1])
 }

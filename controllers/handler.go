@@ -3,7 +3,6 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
@@ -20,6 +19,7 @@ func MainPageHandler(w http.ResponseWriter, r *http.Request) {
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/users/")
 	parts := strings.Split(path, "/")
+
 	switch r.Method {
 	case http.MethodGet:
 		if len(parts) == 3 && parts[2] == "users" {
@@ -86,8 +86,12 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 			case "incominglist":
 				HandleAcceptRequest(w, r, userID)
 			case "outgoinglist":
-				log.Println("outgoing list")
+
 				HandleOutgoingRequest(w, r, userID)
+			case "incomingreq":
+				HandleIncomingFriendRequest(w, r, userID)
+			case "connections":
+				HandleConnectionRequest(w, r, userID)
 			}
 
 		}
@@ -418,7 +422,8 @@ func GetFullRecs(w http.ResponseWriter, r *http.Request, userID int) {
 func GetFullCons(w http.ResponseWriter, r *http.Request, userID int) {
 	connections, err := FetchConnections(userID)
 	if err != nil {
-		if err.Error() == "User not found" {
+		errorMessage := services.ExtractErrorMessage(err)
+		if errorMessage == "user not found" {
 			http.Error(w, err.Error(), http.StatusNotFound)
 		} else {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

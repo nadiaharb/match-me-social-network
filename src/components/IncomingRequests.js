@@ -13,11 +13,11 @@ const IncomingRequests =()=>{
         const fetchUserData=(async()=>{
            try{
             // Simulating current user ID from headers
-        const currentUserIdFromHeader = "3";
+        const currentUserIdFromHeader = "1";
         setCurrentUserId(currentUserIdFromHeader)
             const response= await axios.get(`${GO_SERVER}/api/users/${userId}/incominglist`)
             setIncomingReqs(response.data)
-            console.log(response.data)   
+           // console.log(response.data)   
         }catch (error){
             console.error('Error fetching user recommendations data:', error);
            }

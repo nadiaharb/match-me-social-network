@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"fmt"
+	"log"
 	"match-me-web/db"
 	"strconv"
 	"strings"
@@ -149,7 +150,7 @@ func (user User) AddRecommendation(recommendationID int) error {
 
 	query := `
         SELECT COUNT(*)
-        FROM user_recommendations
+        FROM recommendations
         WHERE user_id = $1 AND recommendation_id = $2
     `
 	var count int
@@ -163,7 +164,7 @@ func (user User) AddRecommendation(recommendationID int) error {
 	}
 
 	insertQuery := `
-        INSERT INTO user_recommendations (user_id, recommendation_id)
+        INSERT INTO recommendations (user_id, recommendation_id)
         VALUES ($1, $2)
     `
 	_, err = db.DB.Exec(insertQuery, user.ID, recommendationID)
@@ -175,18 +176,67 @@ func (user User) AddRecommendation(recommendationID int) error {
 
 // should be MODIFIED????
 func (user User) AddConnection(userID, connectionID int) error {
+	existingConnectionQuery := `
+        SELECT COUNT(*)
+        FROM connections
+        WHERE user_id = $1 AND connection_id = $2
+    `
+
+	var count int
+	err := db.DB.QueryRow(existingConnectionQuery, userID, connectionID).Scan(&count)
+	if err != nil {
+		return fmt.Errorf("error checking existing connection: %v", err)
+	}
+
+	if count > 0 {
+		return fmt.Errorf("connection already exists for user %d", user.ID)
+	}
 	query := `
         INSERT INTO connections (user_id, connection_id)
         VALUES ($1, $2)
     `
-	_, err := db.DB.Exec(query, userID, connectionID)
+	_, err = db.DB.Exec(query, userID, connectionID)
 	if err != nil {
 		return fmt.Errorf("error adding connection to user: %v", err)
 	}
 	return nil
 }
 
+func (user User) DeleteConnection(userID, connectionID int) error {
+	// Check if connection exists
+	existingConnectionQuery := `
+        SELECT COUNT(*)
+        FROM connections
+        WHERE user_id = $1 AND connection_id = $2
+    `
+
+	var count int
+	err := db.DB.QueryRow(existingConnectionQuery, userID, connectionID).Scan(&count)
+	if err != nil {
+		return fmt.Errorf("error checking existing connection: %v", err)
+	}
+
+	// If count is 0, connection does not exist
+	if count == 0 {
+		return fmt.Errorf("connection does not exist for user %d", user.ID)
+	}
+
+	// Delete the connection
+	deleteQuery := `
+        DELETE FROM connections
+        WHERE user_id = $1 AND connection_id = $2
+    `
+
+	_, err = db.DB.Exec(deleteQuery, userID, connectionID)
+	if err != nil {
+		return fmt.Errorf("error deleting connection: %v", err)
+	}
+
+	return nil
+}
+
 func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
+
 	// Check if userID is equal to receiverID
 	if userID == receiverID {
 		return fmt.Errorf("error adding outgoing request: user cannot send a request to themselves")
@@ -197,27 +247,51 @@ func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
         SELECT receivers FROM outgoing_requests WHERE user_id = $1
     `
 	var receivers []int
-	err := db.DB.QueryRow(existingReceiversQuery, userID).Scan(pq.Array(&receivers))
-	if err != nil && err != sql.ErrNoRows {
-		return fmt.Errorf("error checking existing receivers: %v", err)
+
+	// Execute query and scan results
+	rows, err := db.DB.Query(existingReceiversQuery, userID)
+	if err != nil {
+		log.Fatal("Error querying database: ", err)
+	}
+	defer rows.Close()
+
+	// Iterate through rows
+	for rows.Next() {
+		var receiversArray pq.Int64Array
+		if err := rows.Scan(&receiversArray); err != nil {
+			log.Fatal("Error scanning row: ", err)
+		}
+
+		receivers = make([]int, len(receiversArray))
+		for i, v := range receiversArray {
+			receivers[i] = int(v)
+		}
 	}
 
+	if err := rows.Err(); err != nil {
+		log.Fatal("Error iterating through rows: ", err)
+	}
 	for _, id := range receivers {
 		if id == receiverID {
 			return fmt.Errorf("receiver %d already exists in outgoing requests", receiverID)
 		}
 	}
 
+	// Insert or update the outgoing request
 	query := `
-        INSERT INTO outgoing_requests (user_id, receivers)
-        VALUES ($1, ARRAY[$2])
+    INSERT INTO outgoing_requests (user_id, receivers)
+        VALUES ($1, ARRAY[$2::integer])
         ON CONFLICT (user_id)
-        DO UPDATE SET receivers = array_append(outgoing_requests.receivers, $2)
-    `
+        DO UPDATE SET receivers = array_append(outgoing_requests.receivers, $2::integer)
+`
+
 	_, err = db.DB.Exec(query, userID, receiverID)
+	fmt.Println(err, userID, receiverID)
 	if err != nil {
 		return fmt.Errorf("error adding outgoing request: %v", err)
 	}
+
+	// Add the corresponding incoming request
 	err = user.AddIncomingRequest(receiverID, userID)
 	if err != nil {
 		return fmt.Errorf("error adding corresponding incoming request: %v", err)
@@ -237,9 +311,28 @@ func (user *User) AddIncomingRequest(userID int, senderID int) error {
         SELECT senders FROM incoming_requests WHERE user_id = $1
     `
 	var senders []int
-	err := db.DB.QueryRow(existingSendersQuery, userID).Scan(pq.Array(&senders))
-	if err != nil && err != sql.ErrNoRows {
-		return fmt.Errorf("error checking existing senders: %v", err)
+	rows, err := db.DB.Query(existingSendersQuery, userID)
+	if err != nil {
+		log.Fatal("Error querying database: ", err)
+	}
+	defer rows.Close()
+	// Iterate through rows
+	for rows.Next() {
+		var sendersArray pq.Int64Array // Use pq.Int64Array for integer arrays
+		if err := rows.Scan(&sendersArray); err != nil {
+			log.Fatal("Error scanning row: ", err)
+		}
+
+		// Convert pq.Int64Array to []int
+		senders = make([]int, len(sendersArray))
+		for i, v := range sendersArray {
+			senders[i] = int(v)
+		}
+	}
+
+	// Check for errors during iteration
+	if err := rows.Err(); err != nil {
+		log.Fatal("Error iterating through rows: ", err)
 	}
 
 	for _, id := range senders {
@@ -249,12 +342,13 @@ func (user *User) AddIncomingRequest(userID int, senderID int) error {
 	}
 
 	query := `
-        INSERT INTO incoming_requests (user_id, senders)
-        VALUES ($1, ARRAY[$2])
+           INSERT INTO incoming_requests (user_id, senders)
+        VALUES ($1, ARRAY[$2::integer])
         ON CONFLICT (user_id)
-        DO UPDATE SET senders = array_append(incoming_requests.senders_ids, $2)
+        DO UPDATE SET senders = array_append(incoming_requests.senders, $2::integer)
     `
 	_, err = db.DB.Exec(query, userID, senderID)
+
 	if err != nil {
 		return fmt.Errorf("error adding incoming request: %v", err)
 	}

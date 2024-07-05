@@ -76,7 +76,6 @@ func FetchUser(userID int) (models.User, error) {
 		}
 		return user, fmt.Errorf("failed to fetch user: %v", err)
 	}
-
 	return user, nil
 }
 
@@ -127,7 +126,10 @@ func FetchConnections(userID int) ([]models.Connection, error) {
         FROM connections
         WHERE user_id = $1
     `
-
+	user, err := FetchUser(userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch connections for user ID %d: %v", user.ID, err)
+	}
 	rows, err := db.DB.Query(query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch connections for user ID %d: %v", userID, err)
