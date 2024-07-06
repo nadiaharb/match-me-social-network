@@ -119,6 +119,7 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 }
 
 // /api/connections
+
 func FetchConnections(userID int) ([]models.Connection, error) {
 	// Query to fetch connections for the user from the database
 	query := `

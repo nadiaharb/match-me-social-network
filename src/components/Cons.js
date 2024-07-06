@@ -3,56 +3,87 @@ import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
 
-
 const Cons = () => {
-  const [currentUserId, setCurrentUserId] = useState(null)
-  const [userConnections, setUserConnections] = useState(null)
+  const [currentUserId, setCurrentUserId] = useState("1"); // Assuming "1" as current user ID
+  const [userConnections, setUserConnections] = useState([]);
   const { userId } = useParams();
+
   useEffect(() => {
-    const fetchUserData = (async () => {
+    const fetchUserData = async () => {
       try {
-        // Simulating current user ID from headers
-        const currentUserIdFromHeader = "1";
-        setCurrentUserId(currentUserIdFromHeader)
-        const response = await axios.get(`${GO_SERVER}/api/users/${userId}/fullcons`)
-        setUserConnections(response.data)
+        // Fetch user connections
+        const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
+        const { connected_users_ids } = responseRecs.data;
 
+        // Function to fetch user details
+        const fetchUserDetails = async (userId) => {
+          try {
+            const [userResponse, profileResponse] = await Promise.all([
+              axios.get(`${GO_SERVER}/api/users/${userId}`),
+              axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
+              // axios.get(`${GO_SERVER}/api/users/${userId}/bio`) // do we need bio on this page?
+            ]);
+
+            return {
+              user: userResponse.data,
+              profile: profileResponse.data,
+              // bio: bioResponse.data // Uncomment if needed
+            };
+          } catch (error) {
+            console.error(`Error fetching data for user ID ${userId}:`, error);
+            return null;
+          }
+        };
+
+   
+        const connectedUsersData = await Promise.all(
+          connected_users_ids.map(fetchUserDetails)
+        );
+
+        
+        const validConnectedUsersData = connectedUsersData.filter(userData => userData !== null);
+
+        
+        setUserConnections(validConnectedUsersData);
       } catch (error) {
-        console.error('Error fetching user recommendations data:', error);
-
+        console.error('Error fetching user connections data:', error);
       }
-    })
-    fetchUserData()
-  }, [userId])
+    };
+
+    fetchUserData();
+  }, [userId]); // Add userId to the dependency array if needed
+
   const handleDeleteConnection = async (connectedUserId) => {
     try {
-      const response = await axios.put(`${GO_SERVER}/api/users/${userId}/connections`, {
+      await axios.put(`${GO_SERVER}/api/users/${userId}/connections`, {
         action: "delete",
         senderId: currentUserId,
         receiverId: connectedUserId
-      })
-      const updatedConnections = await axios.get(`${GO_SERVER}/api/users/${userId}/fullcons`)
-      setUserConnections(updatedConnections.data)
+      });
 
+     
+      const updatedConnections = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
+      setUserConnections(updatedConnections.data);
     } catch (error) {
-      console.error('Error sending request:', error);
+      console.error('Error deleting connection:', error);
     }
-  }
+  };
+
   return (
     <div>
       <h1>Connections</h1>
-      {userConnections ? (
+      {userConnections.length > 0 ? (
         <ul>
           {userConnections.map((item, index) => (
-            <li key={item.connected_user.ID}>
-              <div><a href={`${REACT_SERVER}/users/${item.connected_user.ID}`} rel="noopener noreferrer">
-                ID: {item.connected_user.ID}
+            <li key={item.user.id}>
+              <div><a href={`${REACT_SERVER}/users/${item.user.id}`} rel="noopener noreferrer">
+                ID: {item.user.id}
               </a></div>
-              <div>Name: {item.connected_user.Name}</div>
-              <div>Profile Picture: <img src={`${GO_SERVER}${item.connected_user.ProfilePicture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
-              <div>About Me: {item.connected_user.AboutMe}</div>
+              <div>Name: {item.user.name}</div>
+              <div>Profile Picture: <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
+              <div>About Me: {item.profile.about_me}</div>
               {currentUserId === userId ? (
-                <button onClick={() => handleDeleteConnection(item.connected_user.ID)}>Remove Connection</button>
+                <button onClick={() => handleDeleteConnection(item.user.id)}>Remove Connection</button>
               ) : (
                 <p></p>
               )}
@@ -60,11 +91,11 @@ const Cons = () => {
           ))}
         </ul>
       ) : (
-        <p>U dont have any connections</p>
+        <p>You don't have any connections</p>
       )}
-
     </div>
-  )
-}
+  );
+};
 
-export default Cons
+export default Cons;
+

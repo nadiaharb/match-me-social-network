@@ -23,6 +23,7 @@ const AuthProvider = ({ children }) => {
                     method: 'GET',
                     credentials: 'include', // This ensures cookies are sent with the request
                 });
+                console.log(response)
                 if (response.ok) {
                     const data = await response.json();
                     console.log(`UserID data: ${data.ID}`)

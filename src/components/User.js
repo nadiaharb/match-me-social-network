@@ -29,21 +29,25 @@ const User = () => {
                 // Simulating current user ID from headers
                 const currentUserIdFromHeader = "1";
                 setCurrentUserId(currentUserIdFromHeader);
-
-                // Fetch user data
-                const response = await axios.get(`${GO_SERVER}/api/users/${userId}`);
-                setUser(response.data);
-
-                // Fetch about me data
-                const aboutResponse = await axios.get(`${GO_SERVER}/api/users/${userId}/profile`);
-                setAbout(aboutResponse.data);
-
-                // Fetch bio data
-                const bioResponse = await axios.get(`${GO_SERVER}/api/users/${userId}/bio`);
-                setBio(bioResponse.data);
-                const incomingRequestsResponse= await axios.get(`${GO_SERVER}/api/users/${userId}/incominglist`)
-                 setIncomingReqs(incomingRequestsResponse.data)
-                 //console.log(incomingRequestsResponse.data)
+        
+                
+                const fetchData = async (url, setState) => {
+                    try {
+                        const response = await axios.get(url);
+                        setState(response.data);
+                    } catch (error) {
+                        console.error(`Error fetching data from ${url}:`, error);
+                    }
+                };
+        
+               
+                const userRequest = fetchData(`${GO_SERVER}/api/users/${userId}`, setUser);
+                const aboutRequest = fetchData(`${GO_SERVER}/api/users/${userId}/profile`, setAbout);
+                const bioRequest = fetchData(`${GO_SERVER}/api/users/${userId}/bio`, setBio);
+                const incomingRequestsRequest = fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, setIncomingReqs);
+        
+                
+                await Promise.all([userRequest, aboutRequest, bioRequest, incomingRequestsRequest]);
             } catch (error) {
                 console.error('Error fetching user data:', error);
             }

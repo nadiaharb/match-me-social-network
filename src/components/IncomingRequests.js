@@ -13,7 +13,7 @@ const IncomingRequests =()=>{
         const fetchUserData=(async()=>{
            try{
             // Simulating current user ID from headers
-        const currentUserIdFromHeader = "1";
+        const currentUserIdFromHeader = "3";
         setCurrentUserId(currentUserIdFromHeader)
             const response= await axios.get(`${GO_SERVER}/api/users/${userId}/incominglist`)
             setIncomingReqs(response.data)

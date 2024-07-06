@@ -20,7 +20,6 @@ func MainPageHandler(w http.ResponseWriter, r *http.Request) {
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/users/")
 	parts := strings.Split(path, "/")
-
 	switch r.Method {
 	case http.MethodGet:
 		if len(parts) == 3 && parts[2] == "users" {
@@ -38,16 +37,13 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 				GetUserProfile(w, r, userID)
 			case "bio":
 				GetUserBio(w, r, userID)
-			/*case "recommendations":
-			GetRecommendations(w, r, userID)
-			*/
+			case "recommendations":
+				GetRecommendations(w, r, userID)
+
 			// There is no /users/recommendations route stated in the spec.
 			case "connections":
 				GetConnections(w, r, userID)
-			case "fullrecs":
-				GetFullRecs(w, r, userID)
-			case "fullcons":
-				GetFullCons(w, r, userID)
+
 			case "fullbio":
 				GetFullUserBio(w, r, userID)
 			case "incominglist":
@@ -220,15 +216,17 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 	w.Write(jsonResponse)
 }
 
-// Should be working but needs testing
-func GetRecommendations(w http.ResponseWriter, r *http.Request) {
-	claims, ok := r.Context().Value(userCtx).(*models.Claims)
-	if !ok {
-		internal.Logger.Printf("Invalid context: %v", w)
-		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
-		return
-	}
-	recommendations, err := FetchRecommendations(claims.UserID)
+// should be modified //should work without userID arg/ At the moment getting error from claims
+func GetRecommendations(w http.ResponseWriter, r *http.Request, userID int) {
+	/*
+		claims, ok := r.Context().Value(userCtx).(*models.Claims)
+		if !ok {
+			internal.Logger.Printf("Invalid context: %v", w)
+			http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
+			return
+		}
+	*/
+	recommendations, err := FetchRecommendations(userID)
 	if err != nil {
 		if err.Error() == "User not found" {
 			http.Error(w, err.Error(), http.StatusNotFound)
@@ -237,9 +235,17 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	internal.Logger.Printf("Recommendations fetched: %v", recommendations)
-	// Convert recommendations slice to JSON
-	jsonResponse, err := json.Marshal(recommendations)
+
+	response := map[string]interface{}{
+		"user_id":               userID, //claims.UserID,
+		"recommended_users_ids": []int{},
+	}
+
+	for _, rec := range recommendations {
+		response["recommended_users_ids"] = append(response["recommended_users_ids"].([]int), rec.RecommendationID)
+	}
+
+	jsonResponse, err := json.Marshal(response)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to marshal recommendations to JSON: %v", err), http.StatusInternalServerError)
 		return
@@ -262,8 +268,18 @@ func GetConnections(w http.ResponseWriter, r *http.Request, userID int) {
 		return
 	}
 
-	// Convert connections slice to JSON
-	jsonResponse, err := json.Marshal(connections)
+	// Aggregate the connections
+	response := map[string]interface{}{
+		"user_id":             userID,
+		"connected_users_ids": []int{},
+	}
+
+	for _, connection := range connections {
+		response["connected_users_ids"] = append(response["connected_users_ids"].([]int), connection.ConnectionID)
+	}
+
+	// Convert response map to JSON
+	jsonResponse, err := json.Marshal(response)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
 		return
@@ -400,17 +416,88 @@ func GetMeBio(w http.ResponseWriter, r *http.Request) {
 
 // ?
 func GetMeConnections(w http.ResponseWriter, r *http.Request) {
-	//userID := r.Header.Get("UserID")
-	userIDStr := "1"
-	userID, err := services.ConvertToInt(userIDStr, w)
-
-	if err != nil {
-		fmt.Println("Error:", err)
+	claims, ok := r.Context().Value(userCtx).(*models.Claims)
+	if !ok {
+		internal.Logger.Printf("Invalid context: %v", w)
+		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
 		return
 	}
-	GetConnections(w, r, userID)
+
+	GetConnections(w, r, claims.UserID)
 }
 
+func GetIncomingList(w http.ResponseWriter, r *http.Request, userID int) {
+	incoming_requests, err := FetchIncomingRequests(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// Convert full recommendations to JSON
+	jsonData, err := json.Marshal(incoming_requests)
+	if err != nil {
+		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+}
+
+func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
+	outgoing_requests, err := FetchOutgoingRequests(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// Convert full recommendations to JSON
+	jsonData, err := json.Marshal(outgoing_requests)
+	if err != nil {
+		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+}
+
+func GetBlacklist(w http.ResponseWriter, r *http.Request, userID int) {
+	blacklist, err := FetchBlackList(userID)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	jsonData, err := json.Marshal(blacklist)
+	if err != nil {
+		http.Error(w, "Failed to marshal blacklist to JSON", http.StatusInternalServerError)
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+}
+
+/*
 // get full info of recommended users
 func GetFullRecs(w http.ResponseWriter, r *http.Request, userID int) {
 	recommendations, err := FetchRecommendations(userID)
@@ -496,73 +583,5 @@ func GetFullCons(w http.ResponseWriter, r *http.Request, userID int) {
 	w.Write(jsonData)
 }
 
-func GetIncomingList(w http.ResponseWriter, r *http.Request, userID int) {
-	incoming_requests, err := FetchIncomingRequests(userID)
-	if err != nil {
-		if err.Error() == "User not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-		return
-	}
 
-	// Convert full recommendations to JSON
-	jsonData, err := json.Marshal(incoming_requests)
-	if err != nil {
-		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
-		return
-	}
-
-	// Set content type and send response
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(jsonData)
-}
-
-func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
-	outgoing_requests, err := FetchOutgoingRequests(userID)
-	if err != nil {
-		if err.Error() == "User not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-		return
-	}
-
-	// Convert full recommendations to JSON
-	jsonData, err := json.Marshal(outgoing_requests)
-	if err != nil {
-		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
-		return
-	}
-
-	// Set content type and send response
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(jsonData)
-}
-
-func GetBlacklist(w http.ResponseWriter, r *http.Request, userID int) {
-	blacklist, err := FetchBlackList(userID)
-	if err != nil {
-		if err.Error() == "User not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-		return
-	}
-
-	jsonData, err := json.Marshal(blacklist)
-	if err != nil {
-		http.Error(w, "Failed to marshal blacklist to JSON", http.StatusInternalServerError)
-		return
-	}
-
-	// Set content type and send response
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(jsonData)
-}
+*/
