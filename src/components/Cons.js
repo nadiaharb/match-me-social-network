@@ -1,57 +1,56 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+//import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
-
+import axios from "../axiosConfig"
 const Cons = () => {
   const [currentUserId, setCurrentUserId] = useState("1"); // Assuming "1" as current user ID
   const [userConnections, setUserConnections] = useState([]);
   const { userId } = useParams();
 
   useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        // Fetch user connections
-        const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
-        const { connected_users_ids } = responseRecs.data;
+    if (userId) { // Ensure userId is not null or undefined
+      const fetchUserData = async () => {
+        try {
+          // Fetch user connections
+          const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
+          const { connected_users_ids } = responseRecs.data;
 
-        // Function to fetch user details
-        const fetchUserDetails = async (userId) => {
-          try {
-            const [userResponse, profileResponse] = await Promise.all([
-              axios.get(`${GO_SERVER}/api/users/${userId}`),
-              axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
-              // axios.get(`${GO_SERVER}/api/users/${userId}/bio`) // do we need bio on this page?
-            ]);
+          // Function to fetch user details
+          const fetchUserDetails = async (userId) => {
+            try {
+              const [userResponse, profileResponse] = await Promise.all([
+                axios.get(`${GO_SERVER}/api/users/${userId}`),
+                axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
+                // axios.get(`${GO_SERVER}/api/users/${userId}/bio`) // do we need bio on this page?
+              ]);
 
-            return {
-              user: userResponse.data,
-              profile: profileResponse.data,
-              // bio: bioResponse.data // Uncomment if needed
-            };
-          } catch (error) {
-            console.error(`Error fetching data for user ID ${userId}:`, error);
-            return null;
-          }
-        };
+              return {
+                user: userResponse.data,
+                profile: profileResponse.data,
+                // bio: bioResponse.data // Uncomment if needed
+              };
+            } catch (error) {
+              console.error(`Error fetching data for user ID ${userId}:`, error);
+              return null;
+            }
+          };
 
-   
-        const connectedUsersData = await Promise.all(
-          connected_users_ids.map(fetchUserDetails)
-        );
+          const connectedUsersData = await Promise.all(
+            connected_users_ids.map(fetchUserDetails)
+          );
 
-        
-        const validConnectedUsersData = connectedUsersData.filter(userData => userData !== null);
+          const validConnectedUsersData = connectedUsersData.filter(userData => userData !== null);
 
-        
-        setUserConnections(validConnectedUsersData);
-      } catch (error) {
-        console.error('Error fetching user connections data:', error);
-      }
-    };
+          setUserConnections(validConnectedUsersData);
+        } catch (error) {
+          console.error('Error fetching user connections data:', error);
+        }
+      };
 
-    fetchUserData();
-  }, [userId]); // Add userId to the dependency array if needed
+      fetchUserData();
+    }
+  }, [userId]); // Only run effect if userId changes
 
   const handleDeleteConnection = async (connectedUserId) => {
     try {
@@ -61,7 +60,6 @@ const Cons = () => {
         receiverId: connectedUserId
       });
 
-     
       const updatedConnections = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
       setUserConnections(updatedConnections.data);
     } catch (error) {
@@ -96,6 +94,7 @@ const Cons = () => {
     </div>
   );
 };
+
 
 export default Cons;
 

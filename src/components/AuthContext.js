@@ -6,6 +6,7 @@ import { GO_SERVER } from '../config';
 const AuthContext = createContext();
 
 const AuthProvider = ({ children }) => {
+   
     // Auth state by default is false
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [userID, setUserID] = useState(null);  // Add this line

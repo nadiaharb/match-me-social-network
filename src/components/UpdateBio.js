@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+//import axios from 'axios';
+import axios from "../axiosConfig"
 import { useParams, useNavigate } from 'react-router-dom';
 
 import { GO_SERVER } from '../config';

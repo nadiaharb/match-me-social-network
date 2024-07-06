@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
-import axios from 'axios';
+//import axios from 'axios';
+import axios from "../axiosConfig"
 import { useParams } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
 import { useNavigate } from 'react-router-dom';
