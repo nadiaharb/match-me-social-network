@@ -1,6 +1,7 @@
 import React, { useState,useEffect } from 'react';
 import Modal from 'react-modal';
-import axios from 'axios';
+//import axios from 'axios';
+import axios from "../axiosConfig"
 const GO_SERVER="http://localhost:8080"
 
 

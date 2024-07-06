@@ -1,6 +1,6 @@
 import React, { useContext, useEffect } from 'react';
 import '../css/app.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate,Link } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 
@@ -42,10 +42,10 @@ function Home() {
             <div className="placeholder-content">
                 <h2>Your Dashboard</h2>
                 <ul>
-                    <li>View your profile</li>
-                    <li>Browse matches</li>
+                <li><Link to={`/users/${userID}`}>View your profile</Link></li>
+                    <li><Link to={`/recommendations`}>Browse matches</Link></li>
                     <li>Check your messages</li>
-                    <li>Update your preferences</li>
+                    <li><Link to={`/updatebio/${userID}`}>Update your preferences</Link></li>
                 </ul>
             </div>
             <button onClick={handleLogout} className="logout-button">Logout</button>
