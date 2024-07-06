@@ -109,8 +109,8 @@ func startServer() {
 	mux.HandleFunc("/me/profile", controllers.JwtMiddleware(controllers.GetMeProfile))
 	mux.HandleFunc("/me/bio", controllers.JwtMiddleware(controllers.GetMeBio))
 
-	//mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.GetRecommendations)) //will be used
-	mux.HandleFunc("/connections", controllers.GetMeConnections) //getting invalid context
+	mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.GetRecommendations)) //will be used
+	mux.HandleFunc("/connections", controllers.JwtMiddleware(controllers.GetMeConnections))       //getting invalid context
 	//test functionality
 	mux.HandleFunc("/add-user", AddUser)
 	internal.Logger.Print("Starting server...", os.Getenv("GO_SERVER_PORT"))

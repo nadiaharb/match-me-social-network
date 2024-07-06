@@ -38,7 +38,7 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 			case "bio":
 				GetUserBio(w, r, userID)
 			case "recommendations":
-				GetRecommendations(w, r, userID)
+				//(w, r, userID)
 
 			// There is no /users/recommendations route stated in the spec.
 			case "connections":
@@ -217,16 +217,16 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 }
 
 // should be modified //should work without userID arg/ At the moment getting error from claims
-func GetRecommendations(w http.ResponseWriter, r *http.Request, userID int) {
-	/*
-		claims, ok := r.Context().Value(userCtx).(*models.Claims)
-		if !ok {
-			internal.Logger.Printf("Invalid context: %v", w)
-			http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
-			return
-		}
-	*/
-	recommendations, err := FetchRecommendations(userID)
+func GetRecommendations(w http.ResponseWriter, r *http.Request) {
+
+	claims, ok := r.Context().Value(userCtx).(*models.Claims)
+	if !ok {
+		internal.Logger.Printf("Invalid context: %v", w)
+		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
+		return
+	}
+
+	recommendations, err := FetchRecommendations(claims.UserID)
 	if err != nil {
 		if err.Error() == "User not found" {
 			http.Error(w, err.Error(), http.StatusNotFound)
@@ -237,7 +237,7 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request, userID int) {
 	}
 
 	response := map[string]interface{}{
-		"user_id":               userID, //claims.UserID,
+		"user_id":               claims.UserID,
 		"recommended_users_ids": []int{},
 	}
 
@@ -418,7 +418,7 @@ func GetMeBio(w http.ResponseWriter, r *http.Request) {
 func GetMeConnections(w http.ResponseWriter, r *http.Request) {
 	claims, ok := r.Context().Value(userCtx).(*models.Claims)
 	if !ok {
-		internal.Logger.Printf("Invalid context: %v", w)
+		//internal.Logger.Printf("Invalid context: %v", w)
 		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
 		return
 	}

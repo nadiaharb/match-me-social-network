@@ -14,9 +14,10 @@ const Recs = () => {
                 // Simulating current user ID from headers
                 const currentUserIdFromHeader = "1";
                 setCurrentUserId(currentUserIdFromHeader);
+                console.log(currentUserId)
 
                 // Fetch recommendations
-                const responseRecs = await axios.get(`${GO_SERVER}/api/users/${currentUserIdFromHeader}/recommendations`);
+                const responseRecs = await axios.get(`${GO_SERVER}/recommendations`);
                 const { recommended_users_ids } = responseRecs.data;
                 
 
