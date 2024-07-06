@@ -366,8 +366,14 @@ func GetUserbyID(w http.ResponseWriter, r *http.Request, id int) {
 }
 
 func GetMe(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(userCtx).(*models.Claims)
+	if !ok {
+		internal.Logger.Printf("Invalid context: %v", w)
+		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
+		return
+	}
 	// We pass in the context value, use the correct type reference to make sure the ctx is of correct type and get the UserID field to perform the query
-	GetUserbyID(w, r, r.Context().Value(userCtx).(*models.Claims).UserID)
+	GetUserbyID(w, r, claims.UserID)
 }
 
 func GetMeProfile(w http.ResponseWriter, r *http.Request) {

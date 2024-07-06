@@ -7,7 +7,7 @@ const AllUsers = () => {
     const [users, setUsers] = useState([]);
     console.log()
     useEffect(() => {
-
+        // This is triggering errors fetching users now since I played with main.go routes.!!
         axios.get(`${GO_SERVER}/api/users`)
             .then(response => {
                 setUsers(response.data);

@@ -21,8 +21,8 @@ function App() {
       </header>
       <Router>
         <Routes>
-          <Route path="/login" component={Login} />
-          <Route path="/home" component={Home} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/home" element={<Home />} />
           <Route path="/" element={<Login />} />
           <Route path="/allusers" element={<AllUsers />} />
           <Route path="/recommendations" element={<Recs />} />
