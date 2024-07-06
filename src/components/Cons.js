@@ -24,17 +24,17 @@ const Cons = () => {
     })
     fetchUserData()
   }, [userId])
-  const handleDeleteConnection= async(connectedUserId)=>{
-    try{
-      const response= await axios.put(`${GO_SERVER}/api/users/${userId}/connections`,{
+  const handleDeleteConnection = async (connectedUserId) => {
+    try {
+      const response = await axios.put(`${GO_SERVER}/api/users/${userId}/connections`, {
         action: "delete",
         senderId: currentUserId,
         receiverId: connectedUserId
       })
-    const updatedConnections=await axios.get(`${GO_SERVER}/api/users/${userId}/fullcons`)
-     setUserConnections(updatedConnections.data)
+      const updatedConnections = await axios.get(`${GO_SERVER}/api/users/${userId}/fullcons`)
+      setUserConnections(updatedConnections.data)
 
-    }catch (error){
+    } catch (error) {
       console.error('Error sending request:', error);
     }
   }
@@ -52,7 +52,7 @@ const Cons = () => {
               <div>Profile Picture: <img src={`${GO_SERVER}${item.connected_user.ProfilePicture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
               <div>About Me: {item.connected_user.AboutMe}</div>
               {currentUserId === userId ? (
-               <button onClick={() => handleDeleteConnection(item.connected_user.ID)}>Remove Connection</button>
+                <button onClick={() => handleDeleteConnection(item.connected_user.ID)}>Remove Connection</button>
               ) : (
                 <p></p>
               )}

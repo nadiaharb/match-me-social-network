@@ -4,6 +4,8 @@ import "github.com/golang-jwt/jwt/v4"
 
 // Chat implementation should be Real-Time
 
+// Given the spec details, AboutMe needs to be a specific struct contained within User
+// Bio also needs to be a specific struct contained within user
 type User struct {
 	ID             int
 	Name           string

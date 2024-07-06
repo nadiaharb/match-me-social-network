@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"match-me-web/internal"
+	"match-me-web/models"
 	"match-me-web/services"
 	"net/http"
 	"strings"
@@ -37,8 +38,10 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 				GetUserProfile(w, r, userID)
 			case "bio":
 				GetUserBio(w, r, userID)
-			case "recommendations":
-				GetRecommendations(w, r, userID)
+			/*case "recommendations":
+			GetRecommendations(w, r, userID)
+			*/
+			// There is no /users/recommendations route stated in the spec.
 			case "connections":
 				GetConnections(w, r, userID)
 			case "fullrecs":
@@ -65,8 +68,10 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 				GetMeProfile(w, r)
 			case "bio":
 				GetMeBio(w, r)
-			case "recommendations":
-				GetMeRecommendations(w, r)
+			/*case "recommendations":
+			GetMeRecommendations(w, r)
+			*/ // There is also no /me/recommendations stated in the spec? Since current recommendations handler already takes specific user id and gets the recommendations of
+			// Specified user, this is already working and there is no need for these redundancies.
 			case "connections":
 				GetMeConnections(w, r)
 
@@ -136,6 +141,8 @@ func GetUser(w http.ResponseWriter, r *http.Request, id string) {
 		}
 	*/
 	//add logic to check if user logged Or we can use middleware
+	// Can't we just convert to int in the main UserHandler before we do operations here?
+	// Seems very redundant otherwise
 	userID, err := services.ConvertToInt(id, w)
 	if err != nil {
 		fmt.Println("Error:", err)
@@ -152,6 +159,7 @@ func GetUser(w http.ResponseWriter, r *http.Request, id string) {
 	}
 
 	// Create a response struct with only necessary fields
+	// Could use User struct here instead, no?
 	response := struct {
 		ID             int    `json:"id"`
 		NAME           string `json:"name"` // Is there any reason NAME is capitalized instead of using Name?
@@ -212,8 +220,15 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 	w.Write(jsonResponse)
 }
 
-func GetRecommendations(w http.ResponseWriter, r *http.Request, userID int) {
-	recommendations, err := FetchRecommendations(userID)
+// Should be working but needs testing
+func GetRecommendations(w http.ResponseWriter, r *http.Request) {
+	claims, ok := r.Context().Value(userCtx).(*models.Claims)
+	if !ok {
+		internal.Logger.Printf("Invalid context: %v", w)
+		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
+		return
+	}
+	recommendations, err := FetchRecommendations(claims.UserID)
 	if err != nil {
 		if err.Error() == "User not found" {
 			http.Error(w, err.Error(), http.StatusNotFound)
@@ -222,7 +237,7 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request, userID int) {
 		}
 		return
 	}
-
+	internal.Logger.Printf("Recommendations fetched: %v", recommendations)
 	// Convert recommendations slice to JSON
 	jsonResponse, err := json.Marshal(recommendations)
 	if err != nil {
@@ -261,9 +276,6 @@ func GetConnections(w http.ResponseWriter, r *http.Request, userID int) {
 }
 
 func GetUserBio(w http.ResponseWriter, r *http.Request, userID int) {
-
-	//userID := r.Header.Get("UserID")
-
 	bio, err := FetchUserBio(userID)
 	if err != nil {
 		if err.Error() == "User not found" {
@@ -324,53 +336,63 @@ func GetFullUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 
 // /me/ME functionality needs the logic to check user authorization
 // We just reroute to GetUser and extract ID from ctx
-func GetMe(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(userCtx).(int)
-	internal.Logger.Printf("Ctx values: %v", userID)
-	if !ok {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+
+// Since ctx values are retained as int IDs, I cannot use the original GetUser as this scrambles the data.
+// Would need a specific JSON method or some other way to ensure 490 is not converted to ASCI and in turn via rune conversion to the letter Q for example
+func GetUserbyID(w http.ResponseWriter, r *http.Request, id int) {
+	user, err := FetchUser(id)
+	if err != nil {
+		if err.Error() == "User not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
 		return
 	}
 
-	GetUser(w, r, string(userID))
+	// Convert response to JSON
+	jsonResponse, err := json.Marshal(user)
+	if err != nil {
+		internal.Logger.Printf("Failed to marshal %v to JSON", user)
+		http.Error(w, fmt.Sprintf("Failed to marshal user to JSON: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	// Set content-type and write response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonResponse)
+
+}
+
+func GetMe(w http.ResponseWriter, r *http.Request) {
+	// We pass in the context value, use the correct type reference to make sure the ctx is of correct type and get the UserID field to perform the query
+	GetUserbyID(w, r, r.Context().Value(userCtx).(*models.Claims).UserID)
 }
 
 func GetMeProfile(w http.ResponseWriter, r *http.Request) {
-	//userIDStr := r.Header.Get("UserID")
-	userIDStr := "1"
-	userID, err := services.ConvertToInt(userIDStr, w)
-
-	if err != nil {
-		fmt.Println("Error:", err)
+	// Attempt to retrieve and type assert the context value
+	claims, ok := r.Context().Value(userCtx).(*models.Claims)
+	if !ok {
+		internal.Logger.Printf("Invalid context: %v", w)
+		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
 		return
 	}
-	GetUserProfile(w, r, userID)
+	// Call GetUserProfile with the retrieved UserID
+	GetUserProfile(w, r, claims.UserID)
 }
 
 func GetMeBio(w http.ResponseWriter, r *http.Request) {
-	//userID := r.Header.Get("UserID")
-	userIDStr := "1"
-	userID, err := services.ConvertToInt(userIDStr, w)
-
-	if err != nil {
-		fmt.Println("Error:", err)
+	claims, ok := r.Context().Value(userCtx).(*models.Claims)
+	if !ok {
+		internal.Logger.Printf("Invalid context: %v", w)
+		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)
 		return
 	}
-	GetUserBio(w, r, userID)
+	GetUserBio(w, r, claims.UserID)
 }
 
-func GetMeRecommendations(w http.ResponseWriter, r *http.Request) {
-	//userID := r.Header.Get("UserID")
-	userIDStr := "1"
-	userID, err := services.ConvertToInt(userIDStr, w)
-
-	if err != nil {
-		fmt.Println("Error:", err)
-		return
-	}
-	GetRecommendations(w, r, userID)
-}
-
+// ?
 func GetMeConnections(w http.ResponseWriter, r *http.Request) {
 	//userID := r.Header.Get("UserID")
 	userIDStr := "1"

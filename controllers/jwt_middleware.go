@@ -2,7 +2,6 @@ package controllers
 
 import (
 	"context"
-	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
 
@@ -50,8 +49,8 @@ func JwtMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		// Put the user ID in the context
+		// We have loaded in *models.Claims for ref
 		ctx := context.WithValue(r.Context(), userCtx, claims)
-		internal.Logger.Printf("ID to be loaded in: %v", claims.UserID)
 
 		// Call the next handler with the new context
 		next.ServeHTTP(w, r.WithContext(ctx))

@@ -112,7 +112,7 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 		return nil, fmt.Errorf("error iterating over recommendation rows: %v", err)
 	}
 	if len(recommendations) > 10 {
-		//ADd functionality to return best matched
+		//Add functionality to return best matches
 		recommendations = recommendations[:10]
 	}
 	return recommendations, nil
