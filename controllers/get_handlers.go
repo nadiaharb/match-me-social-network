@@ -271,7 +271,7 @@ func GetMe(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	GetUserbyID(w, r, userID)
+	GetUser(w, r, userID)
 }
 
 func GetMeProfile(w http.ResponseWriter, r *http.Request) {

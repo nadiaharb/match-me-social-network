@@ -12,6 +12,7 @@ import Cons from './components/Cons'
 import UpdateBio from './components/UpdateBio';
 import IncomingRequests from './components/IncomingRequests'
 import OutgoingRequests from './components/OutgoingRequests'
+import Blacklist from './components/Blacklist';
 
 function App() {
   return (
@@ -27,11 +28,19 @@ function App() {
           <Route path="/allusers" element={<AllUsers />} />
           <Route path="/recommendations" element={<Recs />} />
           <Route path="/connections/:userId" element={<Cons />} />
+          <Route path="/connections" element={<Cons />} />
+          <Route path="/users/:userId" element={<User />} />
+          <Route path="/me" element={<User/>} />
+          <Route path="/updatebio" element={<UpdateBio />} />
+          <Route path="/incoming_requests" element={<IncomingRequests />} />
+          <Route path="/outgoing_requests" element={<OutgoingRequests />} />
+          <Route path="/blacklist" element={<Blacklist />} />
+    
+
+
+
           <Route path="/incoming_requests/:userId" element={<IncomingRequests />} />
           <Route path="/outgoing_requests/:userId" element={<OutgoingRequests />} />
-          <Route path="/users/:userId" element={<User />} />
-          <Route path="/updatebio/:userId" element={<UpdateBio />} />
-
         </Routes>
       </Router>
     </div>

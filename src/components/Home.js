@@ -42,10 +42,14 @@ function Home() {
             <div className="placeholder-content">
                 <h2>Your Dashboard</h2>
                 <ul>
-                <li><Link to={`/users/${userID}`}>View your profile</Link></li>
+                <li><Link to={`/me`}>View your profile</Link></li>
                     <li><Link to={`/recommendations`}>Browse matches</Link></li>
                     <li>Check your messages</li>
-                    <li><Link to={`/updatebio/${userID}`}>Update your preferences</Link></li>
+                    <li><Link to={`/updatebio`}>Update your preferences</Link></li>
+                    <li><Link to={`/incoming_requests`}>Received Requests</Link></li>
+                    <li><Link to={`/outgoing_requests`}>Sent Requests</Link></li>
+                    <li><Link to={`/connections`}>Connections</Link></li>
+                    <li><Link to={`/blacklist`}>Blacklist</Link></li>
                 </ul>
             </div>
             <button onClick={handleLogout} className="logout-button">Logout</button>

@@ -365,11 +365,15 @@ func HandleBlacklistRequest(w http.ResponseWriter, r *http.Request, userID int) 
 		return
 	}
 	if action == "add" {
+		//should be added to both black lists?????
 		user.AddToBlackListReq(userID, int(blacklistedUserID))
 		blacklistedUser.AddToBlackListReq(int(blacklistedUserID), userID)
 
 	} else if action == "delete" {
-		fmt.Println("DElete from blacklist")
+		//if one user want to remove someone from black list but the other will not remove ???? how to handle
+
+		user.DeleteFromBlackList(userID, int(blacklistedUserID))
+		blacklistedUser.DeleteFromBlackList(int(blacklistedUserID), userID)
 	}
 
 	// Send response indicating success

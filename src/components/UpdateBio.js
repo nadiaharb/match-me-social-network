@@ -8,7 +8,7 @@ import { GO_SERVER } from '../config';
 const UpdateBio = () => {
     const [formData, setFormData] = useState({});
     const [isLoading, setIsLoading] = useState(true);
-    const { userId } = useParams();
+    const  userId  = "1" ///should be set to data.UserID once it fixed
     const navigate = useNavigate()
     useEffect(() => {
         const fetchBioFields = async () => {
@@ -58,7 +58,7 @@ const UpdateBio = () => {
             // Send updated bio data to the server
             await axios.put(`${GO_SERVER}/api/users/${userId}/bio`, formData);
             //alert('Bio updated successfully');
-            navigate(`/users/${userId}`); // Redirect to the user's page
+            navigate(`/me`); // Redirect to the user's page
         } catch (error) {
             console.error('Error updating bio:', error);
             alert('Failed to update bio');

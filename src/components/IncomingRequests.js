@@ -6,16 +6,14 @@ import { REACT_SERVER, GO_SERVER } from '../config';
 import AcceptRequest from '../utils/incomingListUtils';
 
 const IncomingRequests =()=>{
-    const [currentUserId, setCurrentUserId]=useState(null)
-    const { userId }=useParams()
+    const [currentUserId, setCurrentUserId]="1" //should be logged user
+    const { userId: paramUserId } = useParams();
     const [incomingReqs, setIncomingReqs]=useState(null)
-
+    // If userId is not present in URL, set it to a default value
+    const userId = paramUserId || currentUserId;
     useEffect (()=>{
         const fetchUserData=(async()=>{
            try{
-            // Simulating current user ID from headers
-        const currentUserIdFromHeader = "2";
-        setCurrentUserId(currentUserIdFromHeader)
             const response= await axios.get(`${GO_SERVER}/api/users/${userId}/incominglist`)
             setIncomingReqs(response.data)
            // console.log(response.data)   

@@ -6,8 +6,8 @@ import axios from "../axiosConfig"
 const Cons = () => {
   const [currentUserId, setCurrentUserId] = useState("1"); // Assuming "1" as current user ID
   const [userConnections, setUserConnections] = useState([]);
-  const { userId } = useParams();
-
+  const { userId: paramUserId } = useParams();
+  const userId = paramUserId || currentUserId;
   useEffect(() => {
     if (userId) { // Ensure userId is not null or undefined
       const fetchUserData = async () => {
@@ -89,7 +89,7 @@ const Cons = () => {
           ))}
         </ul>
       ) : (
-        <p>You don't have any connections</p>
+        <p>No connections found</p>
       )}
     </div>
   );

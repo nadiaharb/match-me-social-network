@@ -28,7 +28,7 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 
 func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	switch {
-	case len(parts) == 1 && parts[0] == "": //IS IT CORRECT?
+	case len(parts) == 4 && parts[3] == "": //IS IT CORRECT?
 		GetAllUsers(w, r)
 	case len(parts) == 2 && parts[1] == "me":
 		GetMe(w, r)
@@ -94,6 +94,8 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		HandleConnectionRequest(w, r, userID)
 	case "recommendations":
 		HandleRecommendationRequest(w, r, userID)
+	case "blacklist":
+		HandleBlacklistRequest(w, r, userID)
 	default:
 		http.NotFound(w, r)
 	}

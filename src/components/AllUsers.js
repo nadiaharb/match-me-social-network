@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import axios from 'axios';
+import axios from "../axiosConfig"
 
 import { REACT_SERVER, GO_SERVER } from '../config';
 
@@ -8,7 +8,7 @@ const AllUsers = () => {
     console.log()
     useEffect(() => {
         // This is triggering errors fetching users now since I played with main.go routes.!!
-        axios.get(`${GO_SERVER}/api/users`)
+        axios.get(`${GO_SERVER}/api/users/`)
             .then(response => {
                 setUsers(response.data);
 

@@ -87,8 +87,8 @@ func startServer() {
 	mux.HandleFunc("/api/register", controllers.Register)
 	mux.HandleFunc("/api/validate-token", controllers.ValidateToken)
 
-	mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
+	mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/{id}/profile", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/{id}/bio", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/{id}/incomingreq", controllers.JwtMiddleware(controllers.UserHandler)) //put
