@@ -4,8 +4,10 @@ import './css/index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { AuthProvider } from './components/AuthContext';
+import Modal from 'react-modal';
 // We are serving the App wrapped in AuthProvider
-
+Modal.setAppElement('#root');
+// I hope this is correct.
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <AuthProvider>

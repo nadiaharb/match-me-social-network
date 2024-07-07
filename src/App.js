@@ -24,23 +24,24 @@ function App() {
       <Router>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Login />} />
           <Route path="/home" element={
             <ProtectedRoute>
               <Home />
             </ProtectedRoute>
           } />
-          <Route path="/" element={<Login />} />
+
           <Route path="/allusers" element={<AllUsers />} />
           <Route path="/recommendations" element={<Recs />} />
           <Route path="/connections/:userId" element={<Cons />} />
           <Route path="/connections" element={<Cons />} />
           <Route path="/users/:userId" element={<User />} />
-          <Route path="/me" element={<User/>} />
+          <Route path="/me" element={<User />} />
           <Route path="/updatebio" element={<UpdateBio />} />
           <Route path="/incoming_requests" element={<IncomingRequests />} />
           <Route path="/outgoing_requests" element={<OutgoingRequests />} />
           <Route path="/blacklist" element={<Blacklist />} />
-    
+
 
 
 
