@@ -1,27 +1,21 @@
-import React, { useContext, useEffect } from 'react';
+import React, { useContext } from 'react';
 import '../css/app.css';
-import { useNavigate,Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 
 function Home() {
-    const { isAuthenticated, setAuth, userID } = useContext(AuthContext);
+    const { setAuthState, authState } = useContext(AuthContext);
     const navigate = useNavigate();
 
-    useEffect(() => {
-        if (!isAuthenticated) {
-            navigate('/login');
-        }
-    }, [isAuthenticated, navigate]);
-
-    const handleLogout = async () => {
+    const handleLogout = async () => { // This is placeholder logic!
         try {
             const response = await fetch(`${GO_SERVER}/api/logout`, {
                 method: 'POST',
                 credentials: 'include',
             });
             if (response.ok) {
-                setAuth(false);
+                setAuthState(false, null, false);
                 navigate('/login');
             } else {
                 console.error('Logout failed');
@@ -30,22 +24,17 @@ function Home() {
             console.error('Error during logout:', error);
         }
     };
-
-    if (!isAuthenticated) {
-        return null; // or a loading spinner
-    }
-
     return (
         <div className="home-container">
             <h1>Welcome to Match Me!</h1>
-            <p>You've successfully logged in, User ID: {userID}</p>
+            <p>You've successfully logged in, User ID: {authState.userID}</p>
             <div className="placeholder-content">
                 <h2>Your Dashboard</h2>
                 <ul>
-                <li><Link to={`/users/${userID}`}>View your profile</Link></li>
+                    <li><Link to={`/users/${authState.userID}`}>View your profile</Link></li>
                     <li><Link to={`/recommendations`}>Browse matches</Link></li>
                     <li>Check your messages</li>
-                    <li><Link to={`/updatebio/${userID}`}>Update your preferences</Link></li>
+                    <li><Link to={`/updatebio/${authState.userID}`}>Update your preferences</Link></li>
                 </ul>
             </div>
             <button onClick={handleLogout} className="logout-button">Logout</button>

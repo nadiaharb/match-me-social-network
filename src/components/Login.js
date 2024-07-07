@@ -1,22 +1,32 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import '../css/login.css';  // We'll add some styles for this component
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
+import { GO_SERVER } from '../config';
+
 
 function Login() {
     const [isLogin, setIsLogin] = useState(true);
     const [password, setPassword] = useState('');
     const [email, setEmail] = useState('');
     const [error, setError] = useState('');
-    const { setAuth } = useContext(AuthContext);
+    const { setAuthState, authState } = useContext(AuthContext);
     const navigate = useNavigate();
+
+    useEffect(() => {
+        // Auto-redirect to login screen if valid token detected.
+        if (authState.isAuthenticated) {
+            navigate('/home')
+        }
+        console.log(`Auth state in Login:${authState.isAuthenticated}`);
+    }, [authState, navigate]);
 
     const handleSubmit = async (event) => {
         event.preventDefault();
         setError('');
         try {
             const endpoint = isLogin ? 'login' : 'register';
-            const response = await fetch(`http://localhost:8080/api/${endpoint}`, {
+            const response = await fetch(GO_SERVER + `/api/${endpoint}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
@@ -24,14 +34,20 @@ function Login() {
             });
             console.log(response.ok)
             if (response.ok) {
+                const data = await response.json()
                 if (isLogin) {
-                    setAuth(true);
+                    console.log("Login succesful!")
+                    console.log("UserID: ", data.userID)
+                    setAuthState({
+                        isAuthenticated: true,
+                        userID: data.userID,
+                        isLoading: false
+                    });
                     navigate('/home');
                 } else {
                     setIsLogin(true);
                 }
             } else {
-                console.log(response.body)
                 const data = await response.json();
                 setError(data.error || `${isLogin ? 'Login' : 'Registration'} failed`);
             }

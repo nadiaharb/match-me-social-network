@@ -58,7 +58,10 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	})
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"token": token})
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"token":  token,
+		"userID": user.ID,
+	})
 }
 
 // /api/register
@@ -122,20 +125,27 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"token": token})
 }
 
+// /api/validate-token
 func ValidateToken(w http.ResponseWriter, r *http.Request) {
-	var requestBody struct {
-		Token string `json:"token"`
-	}
-	err := json.NewDecoder(r.Body).Decode(&requestBody)
+	internal.Logger.Print("Validate Token called!")
+	// Get the token from the cookie
+	cookie, err := r.Cookie("token")
 	if err != nil {
-		http.Error(w, "Invalid request", http.StatusBadRequest)
+		if err == http.ErrNoCookie {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
 
-	token, err := jwt.ParseWithClaims(requestBody.Token, &models.Claims{}, func(token *jwt.Token) (interface{}, error) {
-		internal.Logger.Printf("Parsed with claims??")
+	tokenStr := cookie.Value
+
+	// Parse the JWT token
+	token, err := jwt.ParseWithClaims(tokenStr, &models.Claims{}, func(token *jwt.Token) (interface{}, error) {
 		return jwtKey, nil
 	})
+	internal.Logger.Print("JWT parsed")
 
 	if err != nil {
 		if err == jwt.ErrSignatureInvalid {
@@ -147,9 +157,25 @@ func ValidateToken(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !token.Valid {
+		internal.Logger.Print("Token invalid")
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
+	// Extract the claims
+	claims, ok := token.Claims.(*models.Claims)
+	internal.Logger.Print("Claims extracted")
+	if !ok {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Respond with the user ID
+	response := map[string]interface{}{
+		"userID": claims.UserID,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
 }

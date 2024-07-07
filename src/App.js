@@ -1,9 +1,10 @@
 import './css/app.css';
-import Login from './components/Login';
+
 import React from 'react';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // This looks disgusting but apparently this DOM router handles navigation between diff pages/cmpnts
-import PrivateRoute from './components/PrivateRoute';
+import Login from './components/Login';
+import ProtectedRoute from './components/ProtectedRoute';
 import Home from './components/Home';  // Example of a protected component
 import AllUsers from './components/AllUsers';
 import User from './components/User';
@@ -22,7 +23,11 @@ function App() {
       <Router>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/home" element={<Home />} />
+          <Route path="/home" element={
+            <ProtectedRoute>
+              <Home />
+            </ProtectedRoute>
+          } />
           <Route path="/" element={<Login />} />
           <Route path="/allusers" element={<AllUsers />} />
           <Route path="/recommendations" element={<Recs />} />
