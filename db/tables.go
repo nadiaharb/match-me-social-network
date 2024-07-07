@@ -51,18 +51,36 @@ func CreateTables() error {
             PRIMARY KEY (user_id)
         );`,
 		`CREATE TABLE IF NOT EXISTS location (
-    user_id INT,
-    approximate_location VARCHAR(100),
-    chosen_location VARCHAR(100),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    PRIMARY KEY (user_id)
-);`,
+            user_id INT,
+            approximate_location VARCHAR(100),
+            chosen_location VARCHAR(100),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            PRIMARY KEY (user_id)
+        );`,
+		`CREATE TABLE IF NOT EXISTS chat_sessions (
+            id SERIAL PRIMARY KEY,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_message_id INT,
+            FOREIGN KEY (last_message_id) REFERENCES chat_messages(id) ON DELETE SET NULL
+        );`,
+		`CREATE TABLE IF NOT EXISTS unread_messages (
+            user_id INT NOT NULL,
+            chat_session_id INT NOT NULL,
+            count INT NOT NULL DEFAULT 0,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (chat_session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE,
+            PRIMARY KEY (user_id, chat_session_id)
+        );`,
 		`CREATE TABLE IF NOT EXISTS chat_messages (
             id SERIAL PRIMARY KEY,
             sender_id INT REFERENCES users(id) ON DELETE CASCADE,
             receiver_id INT REFERENCES users(id) ON DELETE CASCADE,
             message TEXT NOT NULL,
-            timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            chat_session_id INT NOT NULL,
+            read BOOLEAN NOT NULL DEFAULT FALSE,
+            FOREIGN KEY (chat_session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE,
         );`,
 		`CREATE TABLE IF NOT EXISTS bio (
             user_id INT PRIMARY KEY,

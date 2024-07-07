@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 //import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
 import axios from "../axiosConfig"
+import { AuthContext } from './AuthContext';
+
+
 const Cons = () => {
+  const { authState } = useContext(AuthContext);
   const [currentUserId, setCurrentUserId] = useState("1"); // Assuming "1" as current user ID
   const [userConnections, setUserConnections] = useState([]);
   const { userId: paramUserId } = useParams();
