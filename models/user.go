@@ -53,6 +53,7 @@ func (user User) DeleteUser() error {
 }
 
 // Should probably be refactored into separate functions.
+// ?? What should be refactored into separate functions?
 // update bio, about me or profile pic
 func (user *User) UpdateUser(userID int, name, aboutMe, profilePicture string) error {
 	query := `
@@ -141,9 +142,6 @@ func (bio *Bio) UpdateBio(userID int) error {
 
 	return nil
 }
-
-// Idk, don't these guys need some sort of check to see if any
-// recommendations/connections already exist?
 
 // should be MODIFIED????
 func (user User) AddRecommendation(recommendationID int) error {
@@ -516,42 +514,6 @@ func (user *User) DeleteOutgoingRequest(userID int, receiverID int) error {
 	return nil
 }
 
-// parse PSQL integer array into  slice of integers
-func ParseIntArray(arrStr string) ([]int, error) {
-	var result []int
-
-	// Remove curly braces and split by comma
-	arrStr = strings.Trim(arrStr, "{}")
-	if arrStr == "" {
-		return result, nil
-	}
-
-	arr := strings.Split(arrStr, ",")
-	for _, str := range arr {
-		num, err := strconv.Atoi(strings.TrimSpace(str))
-		if err != nil {
-			return nil, err
-		}
-		result = append(result, num)
-	}
-
-	return result, nil
-}
-
-// format  slice of ints into PSQL integer array format
-func FormatIntArray(arr []int) string {
-	var buf bytes.Buffer
-	buf.WriteString("{")
-	for i, num := range arr {
-		if i > 0 {
-			buf.WriteString(",")
-		}
-		buf.WriteString(strconv.Itoa(num))
-	}
-	buf.WriteString("}")
-	return buf.String()
-}
-
 func (user *User) AddToBlackListReq(userID int, blacklistedID int) error {
 
 	if userID == blacklistedID {
@@ -662,5 +624,63 @@ func (user *User) DeleteFromBlackList(userID int, blacklistedID int) error {
 		return fmt.Errorf("error updating black list: %v", err)
 	}
 
+	return nil
+}
+
+//Helpers
+
+// parse PSQL integer array into  slice of integers
+func ParseIntArray(arrStr string) ([]int, error) {
+	var result []int
+
+	// Remove curly braces and split by comma
+	arrStr = strings.Trim(arrStr, "{}")
+	if arrStr == "" {
+		return result, nil
+	}
+
+	arr := strings.Split(arrStr, ",")
+	for _, str := range arr {
+		num, err := strconv.Atoi(strings.TrimSpace(str))
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, num)
+	}
+
+	return result, nil
+}
+
+// format  slice of ints into PSQL integer array format
+func FormatIntArray(arr []int) string {
+	var buf bytes.Buffer
+	buf.WriteString("{")
+	for i, num := range arr {
+		if i > 0 {
+			buf.WriteString(",")
+		}
+		buf.WriteString(strconv.Itoa(num))
+	}
+	buf.WriteString("}")
+	return buf.String()
+}
+
+// InsertLocation inserts a new location into the database
+func InsertLocation(location *Location) error {
+	query := `INSERT INTO location (user_id, approximate_location, chosen_location) VALUES ($1, $2, $3)`
+	_, err := db.DB.Exec(query, location.UserID, location.ApproximateLocation, location.ChosenLocation)
+	if err != nil {
+		return fmt.Errorf("failed to insert location: %v", err)
+	}
+	return nil
+}
+
+// UpdateLocation updates an existing location in the database
+func UpdateLocation(location *Location) error {
+	query := `UPDATE location SET approximate_location = $2, chosen_location = $3 WHERE user_id = $1`
+	_, err := db.DB.Exec(query, location.UserID, location.ApproximateLocation, location.ChosenLocation)
+	if err != nil {
+		return fmt.Errorf("failed to update location: %v", err)
+	}
 	return nil
 }

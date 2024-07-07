@@ -50,6 +50,13 @@ func CreateTables() error {
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id)
         );`,
+		`CREATE TABLE IF NOT EXISTS location (
+    user_id INT,
+    approximate_location VARCHAR(100),
+    chosen_location VARCHAR(100),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id)
+);`,
 		`CREATE TABLE IF NOT EXISTS chat_messages (
             id SERIAL PRIMARY KEY,
             sender_id INT REFERENCES users(id) ON DELETE CASCADE,

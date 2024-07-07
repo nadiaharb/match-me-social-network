@@ -115,3 +115,9 @@ type Bio struct {
 	MorningOrNight               *string
 	SocialMediaHandles           *string
 }
+
+type Location struct {
+	UserID              int    `json:"user_id"`
+	ApproximateLocation string `json:"approximate_location"`
+	ChosenLocation      string `json:"chosen_location"`
+}

@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
+	"match-me-web/db"
 	"match-me-web/internal"
 	"match-me-web/models"
 	"match-me-web/services"
@@ -365,14 +366,47 @@ func HandleBlacklistRequest(w http.ResponseWriter, r *http.Request, userID int) 
 		return
 	}
 	if action == "add" {
+		//should be added to both black lists?????
 		user.AddToBlackListReq(userID, int(blacklistedUserID))
 		blacklistedUser.AddToBlackListReq(int(blacklistedUserID), userID)
 
 	} else if action == "delete" {
-		fmt.Println("DElete from blacklist")
+		//if one user want to remove someone from black list but the other will not remove ???? how to handle
+
+		user.DeleteFromBlackList(userID, int(blacklistedUserID))
+		blacklistedUser.DeleteFromBlackList(int(blacklistedUserID), userID)
 	}
 
 	// Send response indicating success
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, "Data accepted successfully for userID: %.0f", blacklistedUserID)
+}
+
+func UpdateUserLocation(w http.ResponseWriter, r *http.Request) {
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
+
+	type LocationPayload struct {
+		ApproximateLocation string `json:"approximate_location"`
+		ChosenLocation      string `json:"chosen_location"`
+	}
+
+	var payload LocationPayload
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, fmt.Sprintf("Failed to decode JSON: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	query := `UPDATE location SET approximate_location = $2, chosen_location = $3 WHERE user_id = $1`
+	_, err = db.DB.Exec(query, userID, payload.ApproximateLocation, payload.ChosenLocation)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to update location: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, `{"message": "Location updated successfully"}`)
 }

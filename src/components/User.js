@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useContext } from "react";
 //import axios from 'axios';
 import axios from "../axiosConfig"
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
 import { useNavigate } from 'react-router-dom';
 import { GO_SERVER } from '../config';
@@ -10,12 +10,14 @@ const User = () => {
     const [user, setUser] = useState(null);
     const [about, setAbout] = useState(null);
     const [bio, setBio] = useState(null);
-    const [currentUserId, setCurrentUserId] = useState(null);
+    const [currentUserId, setCurrentUserId] = "1"//should be logged user
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const { userId } = useParams();
+    const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
     const [showSuccessMessage, setShowSuccessMessage] = useState(false);
     const [incomingReqs, setIncomingReqs]=useState(null)
+    // If userId is not present in URL, set it to a default value
+    const userId = paramUserId || currentUserId;
     const handleCloseModal = () => {
         setIsModalOpen(false);
     };
@@ -27,11 +29,8 @@ const User = () => {
     useEffect(() => {
         const fetchUserData = async () => {
             try {
-                // Simulating current user ID from headers
-                const currentUserIdFromHeader = "1";
-                setCurrentUserId(currentUserIdFromHeader);
-        
-                
+                const isCurrentUser = !userId || userId === currentUserId.toString();
+                const baseURL = isCurrentUser ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
                 const fetchData = async (url, setState) => {
                     try {
                         const response = await axios.get(url);
@@ -40,15 +39,14 @@ const User = () => {
                         console.error(`Error fetching data from ${url}:`, error);
                     }
                 };
-        
-               
-                const userRequest = fetchData(`${GO_SERVER}/api/users/${userId}`, setUser);
-                const aboutRequest = fetchData(`${GO_SERVER}/api/users/${userId}/profile`, setAbout);
-                const bioRequest = fetchData(`${GO_SERVER}/api/users/${userId}/bio`, setBio);
+
+                const userRequest = fetchData(`${baseURL}`, setUser);
+                const aboutRequest = fetchData(`${baseURL}/profile`, setAbout);
+                const bioRequest = fetchData(`${baseURL}/bio`, setBio);
+                //Cant use currentUserId????????
                 const incomingRequestsRequest = fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, setIncomingReqs);
-        
-                
                 await Promise.all([userRequest, aboutRequest, bioRequest, incomingRequestsRequest]);
+                
             } catch (error) {
                 console.error('Error fetching user data:', error);
             }
@@ -59,7 +57,7 @@ const User = () => {
 
     const handleUpdateBio = () => {
 
-        navigate(`/updatebio/${userId}`);
+        navigate(`/updatebio`);
 
     };
 
@@ -116,6 +114,8 @@ const User = () => {
                 </div>
             )}
                     <h1>User Profile</h1>
+                    <div>Current: {currentUserId}</div>
+                    <div>userID: {userId}</div>
                     <div>ID: {user.id}</div>
                     <div>Name: {user.name}</div>
                     <div>Profile Picture: <img src={`${GO_SERVER}${user.profile_picture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
@@ -135,10 +135,13 @@ const User = () => {
                                     existingProfilePic={user.profile_picture}
                                     onProfileUpdate={handleProfileUpdate}
                                 />
+                                <li><Link to={`/connections`}>Connections</Link></li>
                             </>
                         ) : (
-                            
-                            getRequestStatusMessage(user)
+                            <>
+                            <li><Link to={`/connections/${userId}`}>Connections</Link></li>
+                            {getRequestStatusMessage(user)}
+                        </>
                         )}
                         </div>
                     ) : (
@@ -155,6 +158,7 @@ const User = () => {
                             {currentUserId === userId && (
 
                                 <button onClick={handleUpdateBio}>Update Your Bio</button>
+                                
 
 
                             )}
