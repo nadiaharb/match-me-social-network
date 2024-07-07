@@ -20,6 +20,7 @@ const (
 	uploadDirectory = "./public/static/profile_pics"
 )
 
+// What is this used For?
 // canViewProfile checks if a profile can be viewed by the requesting user.
 func canViewProfile(requestingUserID, profileUserID string) bool {
 	if requestingUserID == profileUserID {
@@ -217,6 +218,7 @@ func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 
 // Is there any reason we need this instead of strconv.Atoi?
 // err handling? or ?
+// Not really/ U can delete it and use Atoi instead
 func ConvertToInt(value string, w http.ResponseWriter) (int, error) {
 
 	userID, err := strconv.Atoi(value)
@@ -265,18 +267,12 @@ func ExtractErrorMessage(err error) string {
 	if err == nil {
 		return ""
 	}
-
-	// Convert the error to a string
 	errStr := err.Error()
-
-	// Split the string using the colon as the delimiter
 	parts := strings.SplitN(errStr, ":", 2)
 
-	// Check if there are at least two parts
 	if len(parts) < 2 {
-		return errStr // Return the whole error if there's no colon
+		return errStr
 	}
 
-	// Return the part after the colon, trimmed of leading and trailing spaces
 	return strings.TrimSpace(parts[1])
 }
