@@ -434,3 +434,34 @@ WHERE user_id = $1
 
 	return blackList, nil
 }
+
+func FetchUserLocation(userID int) (*models.Location, error) {
+	var location models.Location
+	query := `SELECT user_id, approximate_location, chosen_location FROM location WHERE user_id = $1`
+	err := db.DB.QueryRow(query, userID).Scan(&location.UserID, &location.ApproximateLocation, &location.ChosenLocation)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			// No location found, insert
+			approximateLocation := ""
+			location = models.Location{
+				UserID:              userID,
+				ApproximateLocation: approximateLocation,
+				ChosenLocation:      approximateLocation, // Initially set chosen location to approximate location
+			}
+			err = models.InsertLocation(&location)
+			if err != nil {
+				return nil, fmt.Errorf("failed to insert new location: %v", err)
+			}
+		} else {
+			return nil, fmt.Errorf("failed to fetch location: %v", err)
+		}
+	} else if location.ChosenLocation == "" {
+		// If chosen_location is empty, set it to approximate_location
+		location.ChosenLocation = location.ApproximateLocation
+		err = models.UpdateLocation(&location)
+		if err != nil {
+			return nil, fmt.Errorf("failed to update chosen location: %v", err)
+		}
+	}
+	return &location, nil
+}

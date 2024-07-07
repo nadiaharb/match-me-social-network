@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
@@ -60,6 +61,9 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 			GetOutgoingList(w, r, userID)
 		case "blacklist":
 			GetBlacklist(w, r, userID)
+		case "location":
+			fmt.Println("location get")
+			GetUserLocation(w, r, userID)
 		default:
 			http.NotFound(w, r)
 		}
@@ -96,6 +100,8 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		HandleRecommendationRequest(w, r, userID)
 	case "blacklist":
 		HandleBlacklistRequest(w, r, userID)
+	case "location":
+		fmt.Println("location put")
 	default:
 		http.NotFound(w, r)
 	}

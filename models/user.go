@@ -664,3 +664,23 @@ func FormatIntArray(arr []int) string {
 	buf.WriteString("}")
 	return buf.String()
 }
+
+// InsertLocation inserts a new location into the database
+func InsertLocation(location *Location) error {
+	query := `INSERT INTO location (user_id, approximate_location, chosen_location) VALUES ($1, $2, $3)`
+	_, err := db.DB.Exec(query, location.UserID, location.ApproximateLocation, location.ChosenLocation)
+	if err != nil {
+		return fmt.Errorf("failed to insert location: %v", err)
+	}
+	return nil
+}
+
+// UpdateLocation updates an existing location in the database
+func UpdateLocation(location *Location) error {
+	query := `UPDATE location SET approximate_location = $2, chosen_location = $3 WHERE user_id = $1`
+	_, err := db.DB.Exec(query, location.UserID, location.ApproximateLocation, location.ChosenLocation)
+	if err != nil {
+		return fmt.Errorf("failed to update location: %v", err)
+	}
+	return nil
+}

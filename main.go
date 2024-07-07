@@ -91,6 +91,7 @@ func startServer() {
 	mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/{id}/profile", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/{id}/bio", controllers.JwtMiddleware(controllers.UserHandler))
+	mux.HandleFunc("/api/users/{id}/location", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/{id}/incomingreq", controllers.JwtMiddleware(controllers.UserHandler)) //put
 	mux.HandleFunc("/api/users/{id}/incominglist", controllers.JwtMiddleware(controllers.UserHandler))
 	mux.HandleFunc("/api/users/{id}/outgoinglist", controllers.JwtMiddleware(controllers.UserHandler))

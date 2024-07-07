@@ -233,13 +233,38 @@ func GetFullUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 	w.Write(jsonResponse)
 }
 
+func GetUserLocation(w http.ResponseWriter, r *http.Request, userID int) {
+	location, err := FetchUserLocation(userID)
+	if err != nil {
+		if err.Error() == "user not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+	fmt.Println(location)
+	// Convert response to JSON
+	jsonResponse, err := json.Marshal(location)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to marshal location to JSON: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	// Set content-type and write response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonResponse)
+}
+
 // /me/ME functionality needs the logic to check user authorization
 // We just reroute to GetUser and extract ID from ctx
 
 // Since ctx values are retained as int IDs, I cannot use the original GetUser as this scrambles the data.
 
 // Would need a specific JSON method or some other way to ensure 490 is not converted to ASCI and in turn via rune conversion to the letter Q for example
-// HM, dont understand what previous comment means
+// HM, dont understand what previous comment means/This
+// IS this function used even
 func GetUserbyID(w http.ResponseWriter, r *http.Request, id int) {
 	user, err := FetchUser(id)
 	if err != nil {
