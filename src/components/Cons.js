@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 //import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
@@ -8,12 +9,14 @@ import { AuthContext } from './AuthContext';
 
 const Cons = () => {
   const { authState } = useContext(AuthContext);
-  const [currentUserId, setCurrentUserId] = useState(authState.userID); // Assuming "1" as current user ID
   const [userConnections, setUserConnections] = useState([]);
   const { userId: paramUserId } = useParams();
-  const userId = paramUserId || currentUserId;
+  const userId = paramUserId || authState.userID;
+  const navigate = useNavigate();
+
   useEffect(() => {
-    if (userId) { // Ensure userId is not null or undefined
+    console.log(`AuthState: ${authState.isLoading} ${authState.userID}`)
+    if (!authState.isLoading && authState.userID !== null) { // Ensure userId is not null or undefined
       const fetchUserData = async () => {
         try {
           // Fetch user connections
@@ -54,13 +57,13 @@ const Cons = () => {
 
       fetchUserData();
     }
-  }, [userId]); // Only run effect if userId changes
+  }, [userId, authState.isLoading]); // Only run effect if userId changes
 
   const handleDeleteConnection = async (connectedUserId) => {
     try {
       await axios.put(`${GO_SERVER}/api/users/${userId}/connections`, {
         action: "delete",
-        senderId: currentUserId,
+        senderId: authState.userID,
         receiverId: connectedUserId
       });
 
@@ -68,6 +71,23 @@ const Cons = () => {
       setUserConnections(updatedConnections.data);
     } catch (error) {
       console.error('Error deleting connection:', error);
+    }
+  };
+
+  const startChat = async (connectedUserId) => {
+    try {
+      const response = await axios.post(`${GO_SERVER}/api/chat/sessions`, {
+        user1Id: authState.userID,
+        user2Id: connectedUserId
+      });
+
+      if (response.data && response.data.sessionId) {
+        navigate(`/chat/${response.data.sessionId}`);
+      } else {
+        console.error('Failed to create chat session');
+      }
+    } catch (error) {
+      console.error('Error starting chat:', error);
     }
   };
 
@@ -84,8 +104,13 @@ const Cons = () => {
               <div>Name: {item.user.name}</div>
               <div>Profile Picture: <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
               <div>About Me: {item.profile.about_me}</div>
-              {currentUserId === userId ? (
+              {authState.userID === userId ? (
                 <button onClick={() => handleDeleteConnection(item.user.id)}>Remove Connection</button>
+              ) : (
+                <p></p>
+              )}
+              {authState.userID === userId ? (
+                <button onClick={() => startChat(item.user.id)}>Start Chatting</button>
               ) : (
                 <p></p>
               )}

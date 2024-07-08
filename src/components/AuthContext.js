@@ -25,7 +25,7 @@ export const AuthProvider = ({ children }) => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log("Response is OK")
+                console.log("Auth Response is OK")
                 setAuthState({
                     isAuthenticated: true,
                     userID: data.userID,
@@ -50,11 +50,15 @@ export const AuthProvider = ({ children }) => {
 
     // This side-effect is triggered when the component mounts. In otherwords, each time AuthContext wrapper is parsed (each navigation), we set authentication if cookie is valid
     useEffect(() => {
-        console.log("Checking Auth..")
-        checkAuth();
+        const fetchAuth = async () => {
+            await checkAuth();
+
+        };
+
+        fetchAuth();
+        console.log('Auth state:', authState); // Debug log
     }, []);
 
-    console.log('Auth state:', authState); // Debug log
     /*const getCookie = (name) => {
         const value = `; ${document.cookie}`;
         const parts = value.split(`; ${name}=`);

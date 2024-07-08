@@ -14,3 +14,4 @@ TO-DO:
 
 Thoughts:
 apis.go should probably be renamed and moved to services layer to better align with MVCS principles since this is more or less the layer that handles API base logic.
+Consider migrating /home contents as a dashboard partially? Idk? bad/good idea?

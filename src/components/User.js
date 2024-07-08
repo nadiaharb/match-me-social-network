@@ -81,8 +81,8 @@ const User = () => {
             console.log(`Receiver: ${userId}`);
 
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
-                sender: authState.userID,
-                receiver: userId
+                sender: parseInt(authState.userID, 10),
+                receiver: parseInt(userId, 10),
             });
 
             const updatedIncomingRequestsResponse = await axios.get(

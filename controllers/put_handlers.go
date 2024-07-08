@@ -126,6 +126,7 @@ func UpdateUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 
 func HandleAcceptRequest(w http.ResponseWriter, r *http.Request, userID int) {
 	// Parse incoming JSON payload
+	internal.Logger.Printf("Accept Request called!")
 	var payload map[string]interface{}
 	err := json.NewDecoder(r.Body).Decode(&payload)
 	if err != nil {
@@ -215,8 +216,8 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 	internal.Logger.Print("Entered handleincomingfriendreq handler")
 
 	var payload struct {
-		Sender   string `json:"sender"`
-		Receiver string `json:"receiver"`
+		Sender   int `json:"sender"`
+		Receiver int `json:"receiver"`
 	}
 
 	err := json.NewDecoder(r.Body).Decode(&payload)
@@ -226,39 +227,28 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 		return
 	}
 
-	if payload.Sender == "" {
+	if payload.Sender == 0 {
 		w.WriteHeader(http.StatusBadRequest)
-		fmt.Fprintf(w, "Error: sender is missing or invalid")
-		return
-	}
-
-	senderId, err := services.ConvertToInt(payload.Sender, w)
-	if err != nil {
-		internal.Logger.Println("Error converting sender ID:", err)
-		return
-	}
-
-	receiverId, err := services.ConvertToInt(payload.Receiver, w)
-	if err != nil {
-		internal.Logger.Println("Error converting receiver ID:", err)
+		internal.Logger.Printf("%v Error: Sender likely invalid", w)
 		return
 	}
 
 	// Ensure the receiver ID from the payload matches the userID from the route
-	if receiverId != userID {
+	internal.Logger.Printf("UserID input: %v ; Payload.Receiver: %v", userID, payload.Receiver)
+	if payload.Sender != userID {
 		w.WriteHeader(http.StatusBadRequest)
-		fmt.Fprintf(w, "Error: receiver ID mismatch")
+		internal.Logger.Printf("Error: Sender ID mismatch: %v ", w)
 		return
 	}
 
-	receiver, err := FetchUser(userID)
+	receiver, err := FetchUser(payload.Receiver)
 	if err != nil {
 		internal.Logger.Println("Error fetching receiver:", err)
 		http.Error(w, "Failed to fetch receiver", http.StatusInternalServerError)
 		return
 	}
 
-	sender, err := FetchUser(senderId)
+	sender, err := FetchUser(payload.Sender)
 	if err != nil {
 		internal.Logger.Println("Error fetching sender:", err)
 		http.Error(w, "Failed to fetch sender", http.StatusInternalServerError)

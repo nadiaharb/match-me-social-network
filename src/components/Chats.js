@@ -5,6 +5,7 @@ import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 
 // Placeholder for displaying all of users' active chats
+
 const Chats = () => {
 
 }

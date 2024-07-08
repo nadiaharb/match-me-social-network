@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"match-me-web/db"
+	"match-me-web/internal"
 	"strconv"
 	"strings"
 
@@ -278,7 +279,6 @@ func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
         SELECT receivers FROM outgoing_requests WHERE user_id = $1
     `
 	var receivers []int
-
 	// Execute query and scan results
 	rows, err := db.DB.Query(existingReceiversQuery, userID)
 	if err != nil {
@@ -303,6 +303,7 @@ func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
 		log.Fatal("Error iterating through rows: ", err)
 	}
 	for _, id := range receivers {
+		//internal.Logger.Print(receiver, id)
 		if id == receiverID {
 			return fmt.Errorf("receiver %d already exists in outgoing requests", receiverID)
 		}
@@ -317,7 +318,7 @@ func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
 `
 
 	_, err = db.DB.Exec(query, userID, receiverID)
-	fmt.Println(err, userID, receiverID)
+	internal.Logger.Println(err, userID, receiverID)
 	if err != nil {
 		return fmt.Errorf("error adding outgoing request: %v", err)
 	}
