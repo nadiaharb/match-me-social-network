@@ -80,7 +80,7 @@ func CreateTables() error {
             timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             chat_session_id INT NOT NULL,
             read BOOLEAN NOT NULL DEFAULT FALSE,
-            FOREIGN KEY (chat_session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE,
+            FOREIGN KEY (chat_session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE
         );`,
 		`CREATE TABLE IF NOT EXISTS bio (
             user_id INT PRIMARY KEY,
