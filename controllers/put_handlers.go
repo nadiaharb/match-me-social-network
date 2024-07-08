@@ -210,8 +210,15 @@ func HandleOutgoingRequest(w http.ResponseWriter, r *http.Request, userID int) {
 	fmt.Fprintf(w, "Data accepted successfully for userID: %.0f", userIdToDeleteID)
 }
 
+// Refactored for clarity and legibility.
 func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID int) {
-	var payload map[string]interface{}
+	internal.Logger.Print("Entered handleincomingfriendreq handler")
+
+	var payload struct {
+		Sender   string `json:"sender"`
+		Receiver string `json:"receiver"`
+	}
+
 	err := json.NewDecoder(r.Body).Decode(&payload)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
@@ -219,39 +226,60 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 		return
 	}
 
-	senderIdStr, ok := payload["sender"].(string)
-
-	if !ok {
+	if payload.Sender == "" {
 		w.WriteHeader(http.StatusBadRequest)
 		fmt.Fprintf(w, "Error: sender is missing or invalid")
 		return
 	}
 
-	senderId, err := services.ConvertToInt(senderIdStr, w)
+	senderId, err := services.ConvertToInt(payload.Sender, w)
 	if err != nil {
-		internal.Logger.Println("Error:", err)
+		internal.Logger.Println("Error converting sender ID:", err)
+		return
+	}
+
+	receiverId, err := services.ConvertToInt(payload.Receiver, w)
+	if err != nil {
+		internal.Logger.Println("Error converting receiver ID:", err)
+		return
+	}
+
+	// Ensure the receiver ID from the payload matches the userID from the route
+	if receiverId != userID {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, "Error: receiver ID mismatch")
 		return
 	}
 
 	receiver, err := FetchUser(userID)
 	if err != nil {
-		fmt.Println("Error fetching user:", err)
-		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
-		return
-	}
-	sender, err := FetchUser(senderId)
-	if err != nil {
-		fmt.Println("Error fetching user:", err)
-		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		internal.Logger.Println("Error fetching receiver:", err)
+		http.Error(w, "Failed to fetch receiver", http.StatusInternalServerError)
 		return
 	}
 
-	sender.AddOutgoingRequest(sender.ID, receiver.ID)
+	sender, err := FetchUser(senderId)
+	if err != nil {
+		internal.Logger.Println("Error fetching sender:", err)
+		http.Error(w, "Failed to fetch sender", http.StatusInternalServerError)
+		return
+	}
+
+	err = sender.AddOutgoingRequest(sender.ID, receiver.ID)
+	if err != nil {
+		internal.Logger.Println("Error adding outgoing request:", err)
+		http.Error(w, "Failed to add outgoing request", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Friend request sent successfully")
 }
 
 func HandleConnectionRequest(w http.ResponseWriter, r *http.Request, userID int) {
 	var payload map[string]interface{}
 	err := json.NewDecoder(r.Body).Decode(&payload)
+	internal.Logger.Printf("Payload: %v", err)
 	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		fmt.Fprintf(w, "Error parsing request body: %v", err)

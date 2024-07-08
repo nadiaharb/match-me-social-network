@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	"fmt"
 	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
@@ -15,8 +14,13 @@ func MainPageHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UserHandler(w http.ResponseWriter, r *http.Request) {
-	path := strings.TrimPrefix(r.URL.Path, "/users/")
+	// Properly trims API now from params.
+	// Consider removing /api/ from routes as /api/ does not have any purpose so far
+	path := strings.TrimPrefix(r.URL.Path, "/api/")
 	parts := strings.Split(path, "/")
+	internal.Logger.Printf("Received routing request @ UserHandler: %v", r.URL.Path)
+	internal.Logger.Printf("Received routing request @ UserHandler after TRIM: %v", path)
+	internal.Logger.Printf("Parts after /-split: %v", parts[:])
 	switch r.Method {
 	case http.MethodGet:
 		handleGetRequest(w, r, parts)
@@ -29,24 +33,27 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 
 func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	switch {
-	case len(parts) == 4 && parts[3] == "": //IS IT CORRECT?
+	// This route should not exist btw
+	case len(parts) == 1 && parts[0] == "users":
 		GetAllUsers(w, r)
-	case len(parts) == 2 && parts[1] == "me":
-		GetMe(w, r)
-	case len(parts) == 4:
-		userID, err := services.ConvertToInt(parts[3], w)
+	// No route requires all users. Individual users should not see all users.
+	case len(parts) == 2 && parts[0] == "users":
+		userID, err := services.ConvertToInt(parts[1], w)
 		if err != nil {
 			internal.Logger.Println("Error:", err)
 			return
 		}
 		GetUser(w, r, userID)
-	case len(parts) == 5:
-		userID, err := services.ConvertToInt(parts[3], w)
+	case len(parts) == 1 && parts[0] == "me":
+		GetMe(w, r)
+
+	case len(parts) == 3:
+		userID, err := services.ConvertToInt(parts[1], w)
 		if err != nil {
 			internal.Logger.Println("Error:", err)
 			return
 		}
-		switch parts[4] {
+		switch parts[2] {
 		case "profile":
 			GetUserProfile(w, r, userID)
 		case "bio":
@@ -62,7 +69,7 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		case "blacklist":
 			GetBlacklist(w, r, userID)
 		case "location":
-			fmt.Println("location get")
+			internal.Logger.Print("Location GET request!")
 			GetUserLocation(w, r, userID)
 		default:
 			http.NotFound(w, r)
@@ -73,19 +80,19 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 }
 
 func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
-	if len(parts) != 5 {
+	if len(parts) != 3 {
 		http.NotFound(w, r)
 		return
 	}
-	userID, err := services.ConvertToInt(parts[3], w)
+	userID, err := services.ConvertToInt(parts[1], w)
 	if err != nil {
 		internal.Logger.Println("Error:", err)
 		return
 	}
 
-	switch parts[4] {
+	switch parts[2] {
 	case "profile":
-		UpdateUserProfile(w, r, parts[3])
+		UpdateUserProfile(w, r, parts[1])
 	case "bio":
 		UpdateUserBio(w, r, userID)
 	case "incominglist":
@@ -101,7 +108,7 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	case "blacklist":
 		HandleBlacklistRequest(w, r, userID)
 	case "location":
-		fmt.Println("location put")
+		internal.Logger.Println("Location PUT request!")
 	default:
 		http.NotFound(w, r)
 	}

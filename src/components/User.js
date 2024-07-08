@@ -77,13 +77,32 @@ const User = () => {
 
     const handleSendRequest = async () => {
         try {
-            await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
-                sender: authState.userID,
-                receiver: userId
+            console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
+            console.log(`Receiver: ${userId}`);
+
+            const response = await fetch(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    // Include any necessary headers like Authorization if you're using JWT
+                },
+                body: JSON.stringify({
+                    sender: authState.userID,
+                    receiver: userId
+                })
             });
 
-            const updatedIncomingRequestsResponse = await axios.get(`${GO_SERVER}/api/users/${authState.userID}/incominglist`);
-            setIncomingReqs(updatedIncomingRequestsResponse.data);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const updatedIncomingRequestsResponse = await fetch(`${GO_SERVER}/api/users/${authState.userID}/incominglist`);
+            if (!updatedIncomingRequestsResponse.ok) {
+                throw new Error(`HTTP error! status: ${updatedIncomingRequestsResponse.status}`);
+            }
+            const updatedIncomingRequests = await updatedIncomingRequestsResponse.json();
+
+            setIncomingReqs(updatedIncomingRequests);
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));

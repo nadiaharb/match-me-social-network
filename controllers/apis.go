@@ -119,7 +119,6 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 }
 
 // /api/connections
-
 func FetchConnections(userID int) ([]models.Connection, error) {
 	// Query to fetch connections for the user from the database
 	query := `
@@ -364,10 +363,10 @@ func FetchOutgoingRequests(userID int) (models.Outgoing_Requests, error) {
 func FetchBlackList(userID int) (models.Black_List, error) {
 	// Query to fetch connections for the user from the database
 	query := `
-SELECT blacklisted
-FROM black_list
-WHERE user_id = $1
-`
+		SELECT blacklisted
+		FROM black_list
+		WHERE user_id = $1
+		`
 
 	var blackList models.Black_List
 	blackList.UserID = userID
