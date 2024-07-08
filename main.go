@@ -99,18 +99,18 @@ func startServer() {
 	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
 	// Shouldn't the above handler actually theoretically handle all of the below cases?
 	/*
-		mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))
-		mux.HandleFunc("/api/users/{id}/profile", controllers.JwtMiddleware(controllers.UserHandler))
-		mux.HandleFunc("/api/users/{id}/bio", controllers.JwtMiddleware(controllers.UserHandler))
-		mux.HandleFunc("/api/users/{id}/location", controllers.JwtMiddleware(controllers.UserHandler))
-	*/
-	mux.HandleFunc("/api/users/{id}/incomingreq", controllers.JwtMiddleware(controllers.UserHandler)) //put
+			mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))
+			mux.HandleFunc("/api/users/{id}/profile", controllers.JwtMiddleware(controllers.UserHandler))
+			mux.HandleFunc("/api/users/{id}/bio", controllers.JwtMiddleware(controllers.UserHandler))
+			mux.HandleFunc("/api/users/{id}/location", controllers.JwtMiddleware(controllers.UserHandler))
 
-	mux.HandleFunc("/api/users/{id}/incominglist", controllers.JwtMiddleware(controllers.UserHandler))
-	/*mux.HandleFunc("/api/users/{id}/outgoinglist", controllers.JwtMiddleware(controllers.UserHandler))
-	// Connections route for requesting other users connections
-	mux.HandleFunc("/api/users/{id}/connections", controllers.JwtMiddleware(controllers.UserHandler))
-	mux.HandleFunc("/api/users/{id}/blacklist", controllers.JwtMiddleware(controllers.UserHandler))
+			mux.HandleFunc("/api/users/{id}/incomingreq", controllers.JwtMiddleware(controllers.UserHandler)) //put
+
+		mux.HandleFunc("/api/users/{id}/incominglist", controllers.JwtMiddleware(controllers.UserHandler))
+		/*mux.HandleFunc("/api/users/{id}/outgoinglist", controllers.JwtMiddleware(controllers.UserHandler))
+		// Connections route for requesting other users connections
+		mux.HandleFunc("/api/users/{id}/connections", controllers.JwtMiddleware(controllers.UserHandler))
+		mux.HandleFunc("/api/users/{id}/blacklist", controllers.JwtMiddleware(controllers.UserHandler))
 	*/
 	// Apply JWT middleware to protected routes!!
 	// These need to be tested with React itself to actually properly emulate JWT interactivity.

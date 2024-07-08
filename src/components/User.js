@@ -80,35 +80,35 @@ const User = () => {
             console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
             console.log(`Receiver: ${userId}`);
 
-            const response = await fetch(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    // Include any necessary headers like Authorization if you're using JWT
-                },
-                body: JSON.stringify({
-                    sender: authState.userID,
-                    receiver: userId
-                })
+            await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
+                sender: authState.userID,
+                receiver: userId
             });
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            const updatedIncomingRequestsResponse = await axios.get(
+                `${GO_SERVER}/api/users/${authState.userID}/incominglist`
+            );
 
-            const updatedIncomingRequestsResponse = await fetch(`${GO_SERVER}/api/users/${authState.userID}/incominglist`);
-            if (!updatedIncomingRequestsResponse.ok) {
-                throw new Error(`HTTP error! status: ${updatedIncomingRequestsResponse.status}`);
-            }
-            const updatedIncomingRequests = await updatedIncomingRequestsResponse.json();
-
-            setIncomingReqs(updatedIncomingRequests);
+            setIncomingReqs(updatedIncomingRequestsResponse.data);
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));
             }, 5000);
         } catch (error) {
             console.error('Error sending request:', error);
+            if (error.response) {
+                // The request was made and the server responded with a status code
+                // that falls out of the range of 2xx
+                console.error('Error data:', error.response.data);
+                console.error('Error status:', error.response.status);
+                console.error('Error headers:', error.response.headers);
+            } else if (error.request) {
+                // The request was made but no response was received
+                console.error('Error request:', error.request);
+            } else {
+                // Something happened in setting up the request that triggered an Error
+                console.error('Error message:', error.message);
+            }
         }
     };
 
@@ -140,8 +140,7 @@ const User = () => {
                         </div>
                     )}
                     <h1>User Profile</h1>
-                    <div>Users' ID: {authState.userID}</div>
-                    <div>User Data: { }</div>
+                    <div>Users' ID: {user.id}</div>
                     <div>Name: {user.name}</div>
                     <div>
                         Profile Picture:
