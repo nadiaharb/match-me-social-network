@@ -6,8 +6,8 @@ const ProtectedRoute = ({ children }) => {
     const authState = useContext(AuthContext);
     const [delayedRender, setDelayedRender] = useState(false);
 
-    useEffect(() => {
-        const timer = setTimeout(() => setDelayedRender(true), 1000);
+    useEffect(() => { // Not 100% certain that this delayed render is necessary, it would be better to make sure that ID is always valid when logged in pre-render
+        const timer = setTimeout(() => setDelayedRender(true), 500);
         return () => clearTimeout(timer);
     }, []);
     const location = useLocation();

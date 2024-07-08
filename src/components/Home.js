@@ -15,7 +15,11 @@ function Home() {
                 credentials: 'include',
             });
             if (response.ok) {
-                setAuthState(false, null, false);
+                setAuthState({
+                    isAuthenticated: false,
+                    userID: null,
+                    isLoading: false
+                });
                 navigate('/login');
             } else {
                 console.error('Logout failed');

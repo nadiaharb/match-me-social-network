@@ -8,3 +8,6 @@ TO BE FIXED:
 3.warning.js:34 Warning: react-modal: App element is not defined. Please use `Modal.setAppElement(el)` or set `appElement={el}`. This is needed so screen readers don't see main content when modal is opened. It is not recommended, but you can opt-out by setting `ariaHideApp={false}`.
 4. ALLUSERS route doesnt work
 
+TO-DO:
+1. Lets make sure we display a minimal dashboard with user data as per spec via accessing user.id from JWT
+2. Real-Time Chat making sure backend is used that data exchange is secure

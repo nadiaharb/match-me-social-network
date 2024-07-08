@@ -8,7 +8,7 @@ import { AuthContext } from './AuthContext';
 
 const Cons = () => {
   const { authState } = useContext(AuthContext);
-  const [currentUserId, setCurrentUserId] = useState("1"); // Assuming "1" as current user ID
+  const [currentUserId, setCurrentUserId] = useState(authState.userID); // Assuming "1" as current user ID
   const [userConnections, setUserConnections] = useState([]);
   const { userId: paramUserId } = useParams();
   const userId = paramUserId || currentUserId;

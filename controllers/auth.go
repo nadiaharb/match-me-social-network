@@ -125,6 +125,28 @@ func Register(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"token": token})
 }
 
+// /api/logout
+// No real conditional checks here, this is just used for clearing the existing token basically
+func Logout(w http.ResponseWriter, r *http.Request) {
+	internal.Logger.Printf("Logout called!")
+
+	// Clear the token cookie by setting it with an expiration date in the past
+	http.SetCookie(w, &http.Cookie{
+		Name:     "token",
+		Value:    "",
+		Expires:  time.Now().Add(-1 * time.Hour), // Set expiration in the past to delete the cookie
+		HttpOnly: true,
+		Secure:   true, // Set to true in production
+		Path:     "/",  // Ensure the cookie is available on all paths
+	})
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"message": "Successfully logged out",
+	})
+}
+
 // /api/validate-token
 func ValidateToken(w http.ResponseWriter, r *http.Request) {
 	internal.Logger.Print("Validate Token called!")

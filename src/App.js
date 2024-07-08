@@ -10,6 +10,7 @@ import AllUsers from './components/AllUsers';
 import User from './components/User';
 import Recs from './components/Recs'
 import Cons from './components/Cons'
+import Chats from './components/Chats'
 import UpdateBio from './components/UpdateBio';
 import IncomingRequests from './components/IncomingRequests'
 import OutgoingRequests from './components/OutgoingRequests'
@@ -30,7 +31,11 @@ function App() {
               <Home />
             </ProtectedRoute>
           } />
-
+          <Route path="/chats" element={
+            <ProtectedRoute>
+              <Chats />
+            </ProtectedRoute>
+          } />
           <Route path="/allusers" element={<AllUsers />} />
           <Route path="/recommendations" element={<Recs />} />
           <Route path="/connections/:userId" element={<Cons />} />
