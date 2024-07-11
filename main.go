@@ -69,6 +69,10 @@ func main() {
 		internal.Logger.Fatalf("Database setup failed: %v", err)
 	}
 	defer db.DB.Close()
+	//TEST LOCATIONS
+	//locations.IsWithinRadius(59.3261331, 27.4192555, 59.3796931, 28.179075, 70)
+	//controllers.CompareUsersLocations(2)
+
 	//start Server
 	startServer()
 }
@@ -95,6 +99,7 @@ func startServer() {
 	mux.HandleFunc("/recommendations", controllers.JwtMiddleware(controllers.GetRecommendations))
 	mux.HandleFunc("/connections", controllers.JwtMiddleware(controllers.GetMeConnections))
 	mux.HandleFunc("/blacklist", controllers.JwtMiddleware(controllers.GetMeBlackList))
+	mux.HandleFunc("/me/location", controllers.JwtMiddleware(controllers.GetMeLocation))
 
 	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
 	// Shouldn't the above handler actually theoretically handle all of the below cases?

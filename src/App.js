@@ -15,6 +15,7 @@ import UpdateBio from './components/UpdateBio';
 import IncomingRequests from './components/IncomingRequests'
 import OutgoingRequests from './components/OutgoingRequests'
 import Blacklist from './components/Blacklist';
+import SetLocation from './components/SetLocation';
 
 function App() {
   return (
@@ -42,7 +43,8 @@ function App() {
           <Route path="/connections" element={<Cons />} />
           <Route path="/users/:userId" element={<User />} />
           <Route path="/me" element={<User />} />
-          <Route path="/updatebio" element={<UpdateBio />} />
+          <Route path="/update_bio" element={<UpdateBio />} />
+          <Route path="/set_location" element={<SetLocation />} />
           <Route path="/incoming_requests" element={<IncomingRequests />} />
           <Route path="/outgoing_requests" element={<OutgoingRequests />} />
           <Route path="/blacklist" element={<Blacklist />} />

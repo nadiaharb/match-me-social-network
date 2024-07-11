@@ -117,7 +117,9 @@ type Bio struct {
 }
 
 type Location struct {
-	UserID              int    `json:"user_id"`
-	ApproximateLocation string `json:"approximate_location"`
-	ChosenLocation      string `json:"chosen_location"`
+	UserID    int     `json:"user_id"`
+	Location  string  `json:"location"`
+	Radius    int     `json:"radius"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
 }

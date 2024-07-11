@@ -3,8 +3,9 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
-	"match-me-web/db"
 	"match-me-web/internal"
+	"match-me-web/locations"
+
 	"match-me-web/models"
 	"match-me-web/services"
 	"net/http"
@@ -405,25 +406,22 @@ func UpdateUserLocation(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-
-	type LocationPayload struct {
-		ApproximateLocation string `json:"approximate_location"`
-		ChosenLocation      string `json:"chosen_location"`
+	user, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
 	}
-
-	var payload LocationPayload
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+	var location models.Location
+	if err := json.NewDecoder(r.Body).Decode(&location); err != nil {
 		http.Error(w, fmt.Sprintf("Failed to decode JSON: %v", err), http.StatusBadRequest)
 		return
 	}
-
-	query := `UPDATE location SET approximate_location = $2, chosen_location = $3 WHERE user_id = $1`
-	_, err = db.DB.Exec(query, userID, payload.ApproximateLocation, payload.ChosenLocation)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to update location: %v", err), http.StatusInternalServerError)
-		return
-	}
-
+	//add error handling
+	lat, lng, _ := locations.GetLatLngByCity(location.Location)
+	location.Latitude = lat
+	location.Longitude = lng
+	user.UpdateLocation(location.Location, location.Radius, location.Latitude, location.Longitude)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, `{"message": "Location updated successfully"}`)

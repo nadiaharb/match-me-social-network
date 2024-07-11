@@ -436,31 +436,50 @@ func FetchBlackList(userID int) (models.Black_List, error) {
 
 func FetchUserLocation(userID int) (*models.Location, error) {
 	var location models.Location
-	query := `SELECT user_id, approximate_location, chosen_location FROM location WHERE user_id = $1`
-	err := db.DB.QueryRow(query, userID).Scan(&location.UserID, &location.ApproximateLocation, &location.ChosenLocation)
+	query := `SELECT user_id, location, radius, latitude, longitude FROM location WHERE user_id = $1`
+	err := db.DB.QueryRow(query, userID).Scan(&location.UserID, &location.Location, &location.Radius, &location.Latitude, &location.Longitude)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			// No location found, insert
-			approximateLocation := ""
-			location = models.Location{
-				UserID:              userID,
-				ApproximateLocation: approximateLocation,
-				ChosenLocation:      approximateLocation, // Initially set chosen location to approximate location
-			}
-			err = models.InsertLocation(&location)
-			if err != nil {
-				return nil, fmt.Errorf("failed to insert new location: %v", err)
-			}
-		} else {
-			return nil, fmt.Errorf("failed to fetch location: %v", err)
+			// No location found, return default location object
+			return &models.Location{
+				UserID:    userID,
+				Location:  "",
+				Radius:    0,
+				Latitude:  0.0,
+				Longitude: 0.0,
+			}, nil
 		}
-	} else if location.ChosenLocation == "" {
-		// If chosen_location is empty, set it to approximate_location
-		location.ChosenLocation = location.ApproximateLocation
-		err = models.UpdateLocation(&location)
-		if err != nil {
-			return nil, fmt.Errorf("failed to update chosen location: %v", err)
-		}
+		return nil, fmt.Errorf("failed to fetch location: %v", err)
 	}
 	return &location, nil
+}
+
+func FetchUsersLocationsExcludingID(userID int) ([]models.Location, error) {
+	var locations []models.Location
+
+	query := `
+        SELECT user_id, latitude, longitude, radius
+        FROM location
+        WHERE user_id != $1 AND location != ''
+    `
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch users' locations: %v", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var loc models.Location
+		if err := rows.Scan(&loc.UserID, &loc.Latitude, &loc.Longitude, &loc.Radius); err != nil {
+			return nil, fmt.Errorf("error scanning row: %v", err)
+		}
+		locations = append(locations, loc)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating rows: %v", err)
+	}
+
+	return locations, nil
 }

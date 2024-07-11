@@ -243,7 +243,6 @@ func GetUserLocation(w http.ResponseWriter, r *http.Request, userID int) {
 		}
 		return
 	}
-	fmt.Println(location)
 	// Convert response to JSON
 	jsonResponse, err := json.Marshal(location)
 	if err != nil {
@@ -306,7 +305,13 @@ func GetMeProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	GetUserProfile(w, r, userID)
 }
-
+func GetMeLocation(w http.ResponseWriter, r *http.Request) {
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
+	GetUserLocation(w, r, userID)
+}
 func GetMeBio(w http.ResponseWriter, r *http.Request) {
 	userID, err := GetUserFromContext(w, r)
 	if err != nil {

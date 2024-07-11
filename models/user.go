@@ -666,22 +666,31 @@ func FormatIntArray(arr []int) string {
 	return buf.String()
 }
 
-// InsertLocation inserts a new location into the database
-func InsertLocation(location *Location) error {
-	query := `INSERT INTO location (user_id, approximate_location, chosen_location) VALUES ($1, $2, $3)`
-	_, err := db.DB.Exec(query, location.UserID, location.ApproximateLocation, location.ChosenLocation)
+// UpsertLocation inserts or updates a location record in the database
+func (user *User) UpdateLocation(location string, radius int, latitude, longitude float64) error {
+	// Check if the location exists for the user
+	var existingLocation Location
+	query := `SELECT user_id, location, radius, latitude, longitude FROM location WHERE user_id = $1`
+	err := db.DB.QueryRow(query, user.ID).Scan(&existingLocation.UserID, &existingLocation.Location, &existingLocation.Radius, &existingLocation.Latitude, &existingLocation.Longitude)
 	if err != nil {
-		return fmt.Errorf("failed to insert location: %v", err)
+		if err == sql.ErrNoRows {
+			// No existing location found, insert a new record
+			insertQuery := `INSERT INTO location (user_id, location, radius, latitude, longitude) VALUES ($1, $2, $3, $4, $5)`
+			_, err := db.DB.Exec(insertQuery, user.ID, location, radius, latitude, longitude)
+			if err != nil {
+				return fmt.Errorf("failed to insert location: %v", err)
+			}
+			return nil
+		}
+		return fmt.Errorf("failed to fetch location: %v", err)
 	}
-	return nil
-}
 
-// UpdateLocation updates an existing location in the database
-func UpdateLocation(location *Location) error {
-	query := `UPDATE location SET approximate_location = $2, chosen_location = $3 WHERE user_id = $1`
-	_, err := db.DB.Exec(query, location.UserID, location.ApproximateLocation, location.ChosenLocation)
+	// If existing location found, update the record
+	updateQuery := `UPDATE location SET location = $2, radius = $3, latitude = $4, longitude = $5 WHERE user_id = $1`
+	_, err = db.DB.Exec(updateQuery, user.ID, location, radius, latitude, longitude)
 	if err != nil {
 		return fmt.Errorf("failed to update location: %v", err)
 	}
+
 	return nil
 }

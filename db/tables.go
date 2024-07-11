@@ -52,8 +52,10 @@ func CreateTables() error {
         );`,
 		`CREATE TABLE IF NOT EXISTS location (
             user_id INT,
-            approximate_location VARCHAR(100),
-            chosen_location VARCHAR(100),
+            location VARCHAR(100),
+            radius INT,
+             latitude DOUBLE PRECISION,
+             longitude DOUBLE PRECISION,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id)
         );`,

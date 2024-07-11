@@ -4,13 +4,14 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
-
+import { getUserLocation } from '../utils/getLocation'
 const User = () => {
     const { authState } = useContext(AuthContext);
     const [userProfile, setUserProfile] = useState({
         user: null,
         about: null,
-        bio: null
+        bio: null,
+        location: null
     });
     const [uiState, setUiState] = useState({
         isModalOpen: false,
@@ -37,7 +38,7 @@ const User = () => {
 
     useEffect(() => {
         const fetchUserData = async () => {
-            const baseURL = userId === authState.userID ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
+             const baseURL = userId === authState.userID ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
 
             const fetchData = async (url, setStateKey) => {
                 try {
@@ -56,6 +57,7 @@ const User = () => {
                     fetchData(`${baseURL}`, 'user'),
                     fetchData(`${baseURL}/profile`, 'about'),
                     fetchData(`${baseURL}/bio`, 'bio'),
+                    fetchData(`${baseURL}/location`, 'location'),
                     fetchData(`${GO_SERVER}/api/users/${authState.userID}/incominglist`, 'incomingReqs')
                 ]);
             } catch (error) {
@@ -64,13 +66,57 @@ const User = () => {
         };
         if (authState.userID) {
             fetchUserData();
+            
         }
     }, [authState.userID, paramUserId, userId]);
 
     const handleUpdateBio = () => {
-        navigate(`/updatebio`);
+        navigate(`/update_bio`);
     };
+    const handleSetLocation=()=>{
+        console.log('set location')
+        navigate(`/set_location`)
+    }
+    const handleLocateMe = async () => {
+        try {
+            // Fetch the city name based on user's geolocation
+            const cityName = await getUserLocation();
+    
+            if (cityName) {
+                console.log("Received City Name:", cityName);
+                const userId = authState.userID;
+                const location = cityName;
+                const radius = 10; 
+    
+               
+                
+                await axios.put(`${GO_SERVER}/api/users/${userId}/location`, {
+                    user_id: userId,
+                    location: location,
+                    radius: parseInt(radius, 10),
+                });
+    
+                console.log('Location set successfully:', { location, radius });
+            
+            const response = await axios.get(`${GO_SERVER}/api/users/${userId}/location`);
+            console.log(response.data.location)
+            const newLocation = response.data.location; 
 
+            // Update only the location part of the userProfile state
+            setUserProfile(prevProfile => ({
+                ...prevProfile,
+                location: { location, radius }
+            }));
+
+            console.log('New data fetched successfully.');
+
+            } else {
+                console.log("No city name available.");
+            }
+        } catch (error) {
+            console.error("Error getting location:", error);
+        }
+    };
     const handleUpdateProfile = () => {
         setUiState(prevState => ({ ...prevState, isModalOpen: true }));
     };
@@ -123,7 +169,7 @@ const User = () => {
 
     return (
         <div>
-            {user ? (
+            {userProfile.user ? (
                 <div>
                     {showSuccessMessage && (
                         <div
@@ -140,22 +186,22 @@ const User = () => {
                         </div>
                     )}
                     <h1>User Profile</h1>
-                    <div>Users' ID: {user.id}</div>
-                    <div>Name: {user.name}</div>
+                    <div>Users' ID: {userProfile.user.id}</div>
+                    <div>Name: {userProfile.user.name}</div>
                     <div>
                         Profile Picture:
-                        {user.profile_picture && (
+                        {userProfile.user.profile_picture && (
                             <img
-                                src={`${GO_SERVER}${user.profile_picture}`}
+                                src={`${GO_SERVER}${userProfile.user.profile_picture}`}
                                 alt="Profile"
                                 style={{ maxWidth: '100px', maxHeight: '100px' }}
                             />
                         )}
                     </div>
-                    {about ? (
+                    {userProfile.about ? (
                         <div>
                             <h2>About</h2>
-                            <div>{about.about_me}</div>
+                            <div>{userProfile.about.about_me}</div>
                             {authState.userID === userId ? (
                                 <>
                                     <button onClick={handleUpdateProfile}>Update Your Profile</button>
@@ -163,9 +209,9 @@ const User = () => {
                                         userId={userId}
                                         isOpen={isModalOpen}
                                         onClose={handleCloseModal}
-                                        existingName={user.name}
-                                        existingAboutMe={about.about_me}
-                                        existingProfilePic={user.profile_picture}
+                                        existingName={userProfile.user.name}
+                                        existingAboutMe={userProfile.about.about_me}
+                                        existingProfilePic={userProfile.user.profile_picture}
                                         onProfileUpdate={handleProfileUpdate}
                                     />
                                     <li>
@@ -177,17 +223,17 @@ const User = () => {
                                     <li>
                                         <Link to={`/connections/${userId}`}>Connections</Link>
                                     </li>
-                                    {getRequestStatusMessage(user)}
+                                    {getRequestStatusMessage(userProfile.user)}
                                 </>
                             )}
                         </div>
                     ) : (
                         <p>Loading about...</p>
                     )}
-                    {bio ? (
+                    {userProfile.bio ? (
                         <div>
                             <h2>Bio</h2>
-                            {Object.entries(bio).map(([key, value]) => (
+                            {Object.entries(userProfile.bio).map(([key, value]) => (
                                 <div key={key}>
                                     <strong>{key.replace(/_/g, ' ')}:</strong> {value ?? 'N/A'}
                                 </div>
@@ -199,12 +245,35 @@ const User = () => {
                     ) : (
                         <p>The bio information hasn't been added yet.</p>
                     )}
+                    {userProfile.location ? (
+    <div>
+        <h2>Location</h2>
+        {userProfile.location.location ? (
+            <>
+                <div>{userProfile.location.location}</div>
+                <div>Radius: {userProfile.location.radius}</div>
+            </>
+        ) : (
+            <p>Location not set</p>
+        )}
+        {authState.userID === userId && (
+           <>
+           <button onClick={handleSetLocation}>Set Location</button>
+           <p>OR</p>
+           <button onClick={handleLocateMe}>Locate Me</button>
+       </>
+        )}
+    </div>
+) : (
+    <p>Loading location...</p>
+)}
                 </div>
             ) : (
                 <p>Loading user profile...</p>
             )}
         </div>
     );
+    
 };
 
 export default User;

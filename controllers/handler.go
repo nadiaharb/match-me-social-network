@@ -16,6 +16,7 @@ func MainPageHandler(w http.ResponseWriter, r *http.Request) {
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	// Properly trims API now from params.
 	// Consider removing /api/ from routes as /api/ does not have any purpose so far
+	//not gonna do it just cause im too lazy and it doesnt make any difference
 	path := strings.TrimPrefix(r.URL.Path, "/api/")
 	parts := strings.Split(path, "/")
 	internal.Logger.Printf("Received routing request @ UserHandler: %v", r.URL.Path)
@@ -69,7 +70,6 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		case "blacklist":
 			GetBlacklist(w, r, userID)
 		case "location":
-			internal.Logger.Print("Location GET request!")
 			GetUserLocation(w, r, userID)
 		default:
 			http.NotFound(w, r)
@@ -110,7 +110,7 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	case "blacklist":
 		HandleBlacklistRequest(w, r, userID)
 	case "location":
-		internal.Logger.Println("Location PUT request!")
+		UpdateUserLocation(w, r)
 	default:
 		http.NotFound(w, r)
 	}
