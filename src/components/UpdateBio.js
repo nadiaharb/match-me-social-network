@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 //import axios from 'axios';
 import axios from "../axiosConfig"
 import { useParams, useNavigate } from 'react-router-dom';
+import { AuthContext } from './AuthContext';
 
 import { GO_SERVER } from '../config';
 
 const UpdateBio = () => {
+    const { authState } = useContext(AuthContext);
     const [formData, setFormData] = useState({});
     const [isLoading, setIsLoading] = useState(true);
-    const userId = "1" ///should be set to data.UserID once it fixed
+    const userId = authState.userID;
     const navigate = useNavigate()
     useEffect(() => {
         const fetchBioFields = async () => {

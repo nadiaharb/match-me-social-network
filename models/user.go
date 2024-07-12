@@ -267,6 +267,22 @@ func (user User) DeleteRecommendation(userID, recommendationID int) error {
 	return nil
 }
 
+func (user *User) DeleteAllRecommendationsByUserID(userID int) error {
+	// SQL delete query
+	deleteQuery := `
+        DELETE FROM recommendations
+        WHERE user_id = $1
+    `
+
+	// Execute the delete query
+	_, err := db.DB.Exec(deleteQuery, userID)
+	if err != nil {
+		return fmt.Errorf("failed to delete recommendations for user %d: %v", userID, err)
+	}
+
+	return nil
+}
+
 func (user *User) AddOutgoingRequest(userID int, receiverID int) error {
 
 	// Check if userID is equal to receiverID
@@ -384,11 +400,12 @@ func (user *User) AddIncomingRequest(userID int, senderID int) error {
 	if err != nil {
 		return fmt.Errorf("error adding incoming request: %v", err)
 	}
-
-	err = user.AddOutgoingRequest(senderID, userID)
-	if err != nil {
-		return fmt.Errorf("error adding corresponding incoming request: %v", err)
-	}
+	/*
+		err = user.AddOutgoingRequest(senderID, userID)
+		if err != nil {
+			return fmt.Errorf("error adding corresponding incoming request: %v", err)
+		}
+	*/
 	return nil
 }
 

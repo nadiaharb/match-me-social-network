@@ -111,7 +111,7 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-
+	SettleRecommendations(userID)
 	recommendations, err := FetchRecommendations(userID)
 	if err != nil {
 		if err.Error() == "user not found" {

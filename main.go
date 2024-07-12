@@ -71,8 +71,9 @@ func main() {
 	defer db.DB.Close()
 	//TEST LOCATIONS
 	//locations.IsWithinRadius(59.3261331, 27.4192555, 59.3796931, 28.179075, 70)
-	//controllers.CompareUsersLocations(2)
-
+	//filteredByLocation, _ := controllers.CompareUsersLocations(2)
+	////fmt.Println(filteredByLocation, "filtered by loco")
+	//controllers.FilterByBio([]int{1, 3}, 2)
 	//start Server
 	startServer()
 }

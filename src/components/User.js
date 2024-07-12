@@ -136,6 +136,7 @@ const User = () => {
             );
 
             setIncomingReqs(updatedIncomingRequestsResponse.data);
+            console.log(updatedIncomingRequestsResponse.data)
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));
