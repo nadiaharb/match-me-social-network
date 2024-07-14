@@ -33,11 +33,17 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
+
 	switch {
 	// This route should not exist btw
-	case len(parts) == 1 && parts[0] == "users":
+	//Why this route shouldnt exist?
+
+	case len(parts) == 2 && parts[1] == "":
 		GetAllUsers(w, r)
 	// No route requires all users. Individual users should not see all users.
+	//We suppose to have a list of users so person can browse around and send requests
+	//The user just willnot be able to see profile pages but he should be able to send friend requests
+
 	case len(parts) == 2 && parts[0] == "users":
 		userID, err := services.ConvertToInt(parts[1], w)
 		if err != nil {

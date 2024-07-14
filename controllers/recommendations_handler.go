@@ -6,11 +6,25 @@ import (
 	"match-me-web/models"
 	"match-me-web/recommendations"
 	"match-me-web/services"
-	"sort"
 	"strings"
 )
 
 func CompareUsersLocations(userID int) ([]int, error) {
+	var usersWithinRadius []int
+	// Fetch authenticated user
+	user, err := FetchUser(userID)
+	if err != nil {
+		return usersWithinRadius, fmt.Errorf("error fetching user: %v", err)
+	}
+
+	// Fetch location of authenticated user
+	authUserLocation, err := FetchUserLocation(user.ID)
+	if err != nil {
+		return usersWithinRadius, fmt.Errorf("error fetching user location: %v", err)
+	}
+	if authUserLocation.Location == "" {
+		return usersWithinRadius, nil
+	}
 	connectionsObj, err := FetchConnections(userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch connections for auth user %d: %v", userID, err)
@@ -23,19 +37,6 @@ func CompareUsersLocations(userID int) ([]int, error) {
 
 	userIdsToExclude := append(connections, blacklist.BlackListedIDs...)
 	userIdsToExclude = append(userIdsToExclude, userID)
-	var usersWithinRadius []int
-
-	// Fetch authenticated user
-	user, err := FetchUser(userID)
-	if err != nil {
-		return usersWithinRadius, fmt.Errorf("error fetching user: %v", err)
-	}
-
-	// Fetch location of authenticated user
-	authUserLocation, err := FetchUserLocation(user.ID)
-	if err != nil {
-		return usersWithinRadius, fmt.Errorf("error fetching user location: %v", err)
-	}
 
 	// Fetch locations of all users excluding blacklist,connections
 	allUsersLocations, err := FetchUsersLocationsExcludingIDs(userIdsToExclude)
@@ -55,7 +56,7 @@ func CompareUsersLocations(userID int) ([]int, error) {
 			usersWithinRadius = append(usersWithinRadius, loc.UserID)
 		}
 	}
-	//fmt.Println("allUsers within location", usersWithinRadius)
+	//fmt.Println("allUsers within location", usersWithinRadius, authUserLocation)
 	return usersWithinRadius, nil
 }
 
@@ -64,7 +65,7 @@ type UserMatch struct {
 	MatchingFields int
 }
 
-func FilterByBio(users []int, authUserId int) ([]int, error) {
+func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 	authUserBio, err := FetchUserBio(authUserId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch bio for auth user %d: %v", authUserId, err)
@@ -73,17 +74,21 @@ func FilterByBio(users []int, authUserId int) ([]int, error) {
 	if authUserBioMap["user_id"] == 0 {
 		authUserBioMap["user_id"] = authUserId
 	}
+
+	if len(authUserBioMap) < 6 {
+		return map[int]int{}, nil
+	}
 	authUserConnectionsObj, err := FetchConnections(authUserId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch connections for auth user %d: %v", authUserId, err)
 	}
 	authUserConnections := ExtractConnectionIDs(authUserConnectionsObj)
-	var userMatches []UserMatch
+	userMatches := make(map[int]int)
 
 	for _, userId := range users {
 		userConnectionsObj, err := FetchConnections(userId)
 		if err != nil {
-			return nil, fmt.Errorf("failed to fetch connections for auth user %d: %v", authUserId, err)
+			return nil, fmt.Errorf("failed to fetch connections for user %d: %v", userId, err)
 		}
 		userConnections := ExtractConnectionIDs(userConnectionsObj)
 
@@ -119,21 +124,10 @@ func FilterByBio(users []int, authUserId int) ([]int, error) {
 			}
 		}
 
-		userMatches = append(userMatches, UserMatch{UserID: userId, MatchingFields: matchingFields})
+		userMatches[userId] = matchingFields
 	}
 
-	// Sort users by the number of matching fields in descending order
-	sort.Slice(userMatches, func(i, j int) bool {
-		return userMatches[i].MatchingFields > userMatches[j].MatchingFields
-	})
-
-	var sortedUserIDs []int
-	for _, match := range userMatches {
-		sortedUserIDs = append(sortedUserIDs, match.UserID)
-	}
-
-	//fmt.Println(sortedUserIDs, "sorted by largest match number")
-	return sortedUserIDs, nil
+	return userMatches, nil
 }
 
 // Levenshtein distance function//Taken from forum//It checks if strings are similar so minor spelling mistakes are allowed
@@ -206,10 +200,15 @@ func SettleRecommendations(userID int) error {
 	if err != nil {
 		return fmt.Errorf("failed to compare bio for auth user %d: %v", userID, err)
 	}
-	//fmt.Println("Filtered in rec", filteredByBio)
+
 	user.DeleteAllRecommendationsByUserID(user.ID)
-	for _, recommendedUserId := range filteredByBio {
-		user.AddRecommendation(recommendedUserId)
+
+	for recommendedUserId, points := range filteredByBio {
+		err := user.AddRecommendation(recommendedUserId, points)
+		if err != nil {
+			return fmt.Errorf("failed to add recommendation for user %d with recommended user %d: %v", userID, recommendedUserId, err)
+		}
 	}
+
 	return nil
 }

@@ -21,6 +21,7 @@ func CreateTables() error {
 		`CREATE TABLE IF NOT EXISTS recommendations (
             user_id INT,
             recommendation_id INT,
+            points INT,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
             FOREIGN KEY (recommendation_id) REFERENCES users(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id, recommendation_id)

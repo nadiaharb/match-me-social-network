@@ -1,20 +1,22 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 //import axios from 'axios';
 import axios from "../axiosConfig"
 import { REACT_SERVER, GO_SERVER } from '../config';
-
+import { AuthContext } from './AuthContext';
 
 const Recs = () => {
-    const [currentUserId, setCurrentUserId] = useState(null);
+    const { authState } = useContext(AuthContext);
+    const currentUserId=authState.userID;
+   // const [currentUserId, setCurrentUserId] = useState(null);
     const [userRecs, setUserRecs] = useState([]);
 
     useEffect(() => {
         const fetchUserData = async () => {
             try {
                 // Simulating current user ID from headers
-                const currentUserIdFromHeader = "1";
-                setCurrentUserId(currentUserIdFromHeader);
-                console.log(currentUserId)
+               // const currentUserIdFromHeader = authState.userID;
+               // setCurrentUserId(currentUserIdFromHeader);
+                //console.log(currentUserId)
 
                 // Fetch recommendations
                 const responseRecs = await axios.get(`${GO_SERVER}/recommendations`);
@@ -67,7 +69,7 @@ const Recs = () => {
                 recommendedUserId: recommendedUserId,
                 action: "delete"
             });
-            const updatedRecs = await axios.get(`${GO_SERVER}/api/users/${currentUserId}/recommendations`);
+            const updatedRecs = await axios.get(`${GO_SERVER}/recommendations`);
             setUserRecs(updatedRecs.data);
         } catch (error) {
             console.error('Error deleting recommendation:', error);
@@ -113,7 +115,7 @@ const Recs = () => {
                     ))}
                 </ul>
             ) : (
-                <p>You don't have any recommendations</p>
+                <p>You don't have any recommendations. Please update your bio, set or update your location, or widen your search radius to improve your recommendations.</p>
             )}
         </div>
     );

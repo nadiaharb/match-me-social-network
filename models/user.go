@@ -145,8 +145,7 @@ func (bio *Bio) UpdateBio(userID int) error {
 }
 
 // should be MODIFIED????
-func (user User) AddRecommendation(recommendationID int) error {
-
+func (user User) AddRecommendation(recommendationID, points int) error {
 	query := `
         SELECT COUNT(*)
         FROM recommendations
@@ -163,10 +162,10 @@ func (user User) AddRecommendation(recommendationID int) error {
 	}
 
 	insertQuery := `
-        INSERT INTO recommendations (user_id, recommendation_id)
-        VALUES ($1, $2)
+        INSERT INTO recommendations (user_id, recommendation_id, points)
+        VALUES ($1, $2, $3)
     `
-	_, err = db.DB.Exec(insertQuery, user.ID, recommendationID)
+	_, err = db.DB.Exec(insertQuery, user.ID, recommendationID, points)
 	if err != nil {
 		return fmt.Errorf("error adding recommendation to user: %v", err)
 	}

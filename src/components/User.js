@@ -86,7 +86,7 @@ const User = () => {
                 console.log("Received City Name:", cityName);
                 const userId = authState.userID;
                 const location = cityName;
-                const radius = 10; 
+                const radius = 30; 
     
                
                 
@@ -123,8 +123,8 @@ const User = () => {
 
     const handleSendRequest = async () => {
         try {
-            console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
-            console.log(`Receiver: ${userId}`);
+           // console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
+            //console.log(`Receiver: ${userId}`);
 
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
                 sender: parseInt(authState.userID, 10),
@@ -136,7 +136,7 @@ const User = () => {
             );
 
             setIncomingReqs(updatedIncomingRequestsResponse.data);
-            console.log(updatedIncomingRequestsResponse.data)
+            
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));

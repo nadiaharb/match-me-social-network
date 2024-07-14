@@ -7,9 +7,53 @@ import (
 	"match-me-web/models"
 	"match-me-web/services"
 	"net/http"
+	"sort"
 )
 
 func GetAllUsers(w http.ResponseWriter, r *http.Request) {
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
+	user, err := FetchUser(userID)
+	if err != nil {
+		if err.Error() == "user not found" {
+			http.Error(w, err.Error(), http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	//black_list
+	blacklisted, err := FetchBlackList(user.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+	//connections
+	connected, err := FetchConnections(user.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+	//recommendations
+	SettleRecommendations(user.ID)
+	recommended, err := FetchRecommendations(user.ID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+	// Aggregate excluded IDs (blacklisted, connected, and current user ID)
+	excludedIds := make(map[int]bool)
+	for _, id := range blacklisted.BlackListedIDs {
+		excludedIds[id] = true
+	}
+	for _, conn := range connected {
+		excludedIds[conn.ConnectionID] = true
+	}
+	for _, rec := range recommended {
+		excludedIds[rec.RecommendationID] = true
+	}
+	excludedIds[user.ID] = true
+
 	// Retrieve all users
 	users, err := FetchAllUsers()
 	if err != nil {
@@ -17,8 +61,16 @@ func GetAllUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Convert users slice to JSON
-	jsonResponse, err := json.Marshal(users)
+	// Filter users to exclude those in excludedIds
+	filteredUsers := make([]models.User, 0)
+	for _, u := range users {
+		if !excludedIds[u.ID] {
+			filteredUsers = append(filteredUsers, u)
+		}
+	}
+
+	// Convert filtered users slice to JSON
+	jsonResponse, err := json.Marshal(filteredUsers)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to marshal users to JSON: %v", err), http.StatusInternalServerError)
 		return
@@ -121,7 +173,10 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-
+	// Sort recommendations by points in descending order
+	sort.Slice(recommendations, func(i, j int) bool {
+		return recommendations[i].Points > recommendations[j].Points
+	})
 	response := map[string]interface{}{
 		"user_id":               userID,
 		"recommended_users_ids": []int{},

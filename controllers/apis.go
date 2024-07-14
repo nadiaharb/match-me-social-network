@@ -81,9 +81,9 @@ func FetchUser(userID int) (models.User, error) {
 
 // /api/recommendations
 func FetchRecommendations(userID int) ([]models.Recommendation, error) {
-	// Query to fetch recommended user IDs for the user from the database
+	// Query to fetch recommended user IDs and points for the user from the database
 	query := `
-         SELECT user_id, recommendation_id
+         SELECT user_id, recommendation_id, points
         FROM recommendations
         WHERE user_id = $1
     `
@@ -100,7 +100,7 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 	// Iterate over rows
 	for rows.Next() {
 		var recommendation models.Recommendation
-		err := rows.Scan(&recommendation.UserID, &recommendation.RecommendationID)
+		err := rows.Scan(&recommendation.UserID, &recommendation.RecommendationID, &recommendation.Points)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan recommendation row: %v", err)
 		}
@@ -112,7 +112,7 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 		return nil, fmt.Errorf("error iterating over recommendation rows: %v", err)
 	}
 	if len(recommendations) > 10 {
-		//Add functionality to return best matches
+		// Add functionality to return best matches
 		recommendations = recommendations[:10]
 	}
 	return recommendations, nil

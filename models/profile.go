@@ -31,6 +31,7 @@ type Claims struct {
 type Recommendation struct {
 	UserID           int `json:"user_id"`
 	RecommendationID int `json:"recommendation_id"`
+	Points           int `json:"points"`
 	//User             *User `json:"user"`
 	//RecommendedUser  *User `json:"recommended_user"`
 }
