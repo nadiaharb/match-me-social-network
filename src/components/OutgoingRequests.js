@@ -1,17 +1,19 @@
-import React, {useEffect,useState} from 'react';
+import React, {useEffect,useState, useContext} from 'react';
 //import axios from 'axios';
 import axios from "../axiosConfig"
 import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
+import { AuthContext } from './AuthContext';
 
 
 const OutgoingRequests =()=>{
-    const [currentUserId, setCurrentUserId]="1"//should be logged user id
-    const { userId: paramUserId } = useParams();
+    const { authState } = useContext(AuthContext);
     const [outgoingReqs, setOutgoingReqs]=useState(null)
-    // If userId is not present in URL, set it to a default value
-    const userId = paramUserId || currentUserId;
+    
+   const userId = authState.userID;
     useEffect (()=>{
+        if (!authState.isLoading){
+            const userId = authState.userID;
         const fetchUserData=(async()=>{
            try{
 
@@ -23,6 +25,8 @@ const OutgoingRequests =()=>{
            }
         })
         fetchUserData()
+        }
+        
     }, [userId])
     const handleDeleteRequest = async (userIdToDelete) => {
         try {
@@ -49,7 +53,7 @@ const OutgoingRequests =()=>{
                         alt={user.Name}
                         style={{ width: '100px', height: '100px' }}
                     />
-                    {currentUserId === userId && (
+                    {authState.userID === userId && (
                         <div>
                             
                             <button

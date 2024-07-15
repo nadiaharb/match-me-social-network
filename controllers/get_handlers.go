@@ -8,79 +8,9 @@ import (
 	"match-me-web/services"
 	"net/http"
 	"sort"
+	"strconv"
+	"strings"
 )
-
-func GetAllUsers(w http.ResponseWriter, r *http.Request) {
-	userID, err := GetUserFromContext(w, r)
-	if err != nil {
-		return
-	}
-	user, err := FetchUser(userID)
-	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
-		return
-	}
-
-	//black_list
-	blacklisted, err := FetchBlackList(user.ID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-	}
-	//connections
-	connected, err := FetchConnections(user.ID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-	}
-	//recommendations
-	SettleRecommendations(user.ID)
-	recommended, err := FetchRecommendations(user.ID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-	}
-	// Aggregate excluded IDs (blacklisted, connected, and current user ID)
-	excludedIds := make(map[int]bool)
-	for _, id := range blacklisted.BlackListedIDs {
-		excludedIds[id] = true
-	}
-	for _, conn := range connected {
-		excludedIds[conn.ConnectionID] = true
-	}
-	for _, rec := range recommended {
-		excludedIds[rec.RecommendationID] = true
-	}
-	excludedIds[user.ID] = true
-
-	// Retrieve all users
-	users, err := FetchAllUsers()
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to fetch users: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	// Filter users to exclude those in excludedIds
-	filteredUsers := make([]models.User, 0)
-	for _, u := range users {
-		if !excludedIds[u.ID] {
-			filteredUsers = append(filteredUsers, u)
-		}
-	}
-
-	// Convert filtered users slice to JSON
-	jsonResponse, err := json.Marshal(filteredUsers)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal users to JSON: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	// Set content-type and write response
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(jsonResponse)
-}
 
 // UserHandler assistant
 func GetUser(w http.ResponseWriter, r *http.Request, userID int) {
@@ -472,4 +402,75 @@ func GetUserFromContext(w http.ResponseWriter, r *http.Request) (int, error) {
 		return 0, fmt.Errorf("unauthorized: invalid context")
 	}
 	return claims.UserID, nil
+}
+
+// check if user allowed to view profile page
+func ValidateProfileView(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Path
+	parts := strings.Split(path, "/")
+	fmt.Println(parts, len(parts))
+	requestedProfileId, _ := strconv.Atoi(parts[2])
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if userID == requestedProfileId {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("Authorized"))
+		return
+	}
+	connections, err := FetchConnections(userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch connections", http.StatusInternalServerError)
+		return
+	}
+
+	incomingRequests, err := FetchIncomingRequests(userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch incoming requests", http.StatusInternalServerError)
+		return
+	}
+
+	// Check connections
+	for _, connection := range connections {
+		if connection.ConnectionID == requestedProfileId {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("Authorized"))
+			return
+		}
+	}
+
+	// Check incoming requests
+	for _, request := range incomingRequests.SendersIDs {
+		if request == requestedProfileId {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("Authorized"))
+			return
+		}
+	}
+
+	err = SettleRecommendations(userID)
+	if err != nil {
+		http.Error(w, "Failed to settle recommendations", http.StatusInternalServerError)
+		return
+	}
+
+	recommendations, err := FetchRecommendations(userID)
+	if err != nil {
+		http.Error(w, "Failed to fetch recommendations", http.StatusInternalServerError)
+		return
+	}
+
+	// Check recommendations
+	for _, recommendation := range recommendations {
+		if recommendation.RecommendationID == requestedProfileId {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("Authorized"))
+			return
+		}
+	}
+
+	// If none of the checks passed, return Unauthorized
+	http.Error(w, "Unauthorized", http.StatusUnauthorized)
 }

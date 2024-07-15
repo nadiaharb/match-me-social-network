@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"fmt"
+	"regexp"
 
 	"match-me-web/models"
 	"match-me-web/recommendations"
@@ -111,8 +112,21 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 				authStr, ok1 := authValue.(string)
 				bioStr, ok2 := bioValue.(string)
 				if ok1 && ok2 {
-					if levenshtein(authStr, bioStr) <= 2 {
-						matchingFields += 10
+					// Define a regex pattern to split on , or , followed by optional whitespace, or whitespace
+					separator := regexp.MustCompile(`,\s*|\s+`)
+
+					// Split the values into individual items using the regex pattern
+					authItems := separator.Split(authStr, -1)
+					bioItems := separator.Split(bioStr, -1)
+
+					// Compare each item in authItems with each item in bioItems
+					for _, authItem := range authItems {
+						for _, bioItem := range bioItems {
+							if levenshtein(strings.TrimSpace(authItem), strings.TrimSpace(bioItem)) <= 2 {
+								matchingFields += 10
+
+							}
+						}
 					}
 				}
 			}

@@ -6,7 +6,6 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import Login from './components/Login';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './components/Home';  // Example of a protected component
-import AllUsers from './components/AllUsers';
 import User from './components/User';
 import Recs from './components/Recs'
 import Cons from './components/Cons'
@@ -37,7 +36,7 @@ function App() {
               <Chats />
             </ProtectedRoute>
           } />
-          <Route path="/allusers" element={<AllUsers />} />
+        
           <Route path="/recommendations" element={<Recs />} />
           <Route path="/connections/:userId" element={<Cons />} />
           <Route path="/connections" element={<Cons />} />

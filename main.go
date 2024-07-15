@@ -75,6 +75,7 @@ func main() {
 	////fmt.Println(filteredByLocation, "filtered by loco")
 	//controllers.FilterByBio([]int{1, 3}, 2)
 	//start Server
+
 	startServer()
 }
 
@@ -103,6 +104,7 @@ func startServer() {
 	mux.HandleFunc("/me/location", controllers.JwtMiddleware(controllers.GetMeLocation))
 
 	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
+	mux.HandleFunc("/validate/", controllers.JwtMiddleware(controllers.ValidateProfileView))
 	// Shouldn't the above handler actually theoretically handle all of the below cases?
 	/*
 			mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))

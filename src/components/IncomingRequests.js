@@ -8,14 +8,16 @@ import { AuthContext } from './AuthContext';
 
 const IncomingRequests = () => {
     const { authState } = useContext(AuthContext);
-    const { userId: paramUserId } = useParams();
+   // const { userId: paramUserId } = useParams();
+  
     const [incomingReqs, setIncomingReqs] = useState(null)
     // If userId is not present in URL, set it to a default value
     console.log(`Incoming Requests loaded!`)
-    const userId = paramUserId || authState.userID;
+    //const userId = paramUserId || authState.userID;
+    const userId =authState.userID;
     useEffect(() => {
         if (!authState.isLoading) {
-            const userId = paramUserId || authState.userID;
+            const userId = authState.userID;
             const fetchUserData = async () => {
                 try {
                     const response = await axios.get(`${GO_SERVER}/api/users/${userId}/incominglist`);
@@ -26,7 +28,7 @@ const IncomingRequests = () => {
             };
             fetchUserData();
         }
-    }, [authState.isLoading, paramUserId, authState.userID]);
+    }, [authState.isLoading, userId, authState.userID]);
     const handleRequest = async (userIdToAccept, action) => {
         try {
             await axios.put(`${GO_SERVER}/api/users/${userId}/incominglist`, {
