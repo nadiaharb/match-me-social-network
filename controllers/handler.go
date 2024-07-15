@@ -4,6 +4,7 @@ import (
 	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -112,4 +113,15 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+func ValidateProfileViewWrapper(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Path
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	requestedProfileId, err := strconv.Atoi(parts[len(parts)-1])
+	if err != nil {
+		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
+		return
+	}
+	ValidateProfileView(w, r, requestedProfileId)
 }
