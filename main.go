@@ -2,12 +2,11 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 	"match-me-web/controllers"
 	"match-me-web/db"
+	errors_middleware "match-me-web/errorsMiddleware"
 	"match-me-web/internal"
-	"match-me-web/models"
 	"net/http"
 	"os"
 
@@ -71,9 +70,11 @@ func main() {
 	defer db.DB.Close()
 	//TEST LOCATIONS
 	//locations.IsWithinRadius(59.3261331, 27.4192555, 59.3796931, 28.179075, 70)
-	//controllers.CompareUsersLocations(2)
-
+	//filteredByLocation, _ := controllers.CompareUsersLocations(2)
+	////fmt.Println(filteredByLocation, "filtered by loco")
+	//controllers.FilterByBio([]int{1, 3}, 2)
 	//start Server
+
 	startServer()
 }
 
@@ -81,6 +82,8 @@ func startServer() {
 
 	mux := http.NewServeMux()
 	corsMux := corsMiddleware(mux)
+	// Apply ErrorHandler middleware
+	http.Handle("/", errors_middleware.ErrorHandler(mux))
 
 	// Serve the login.html and register.html files
 	// Serve static files from the public directory
@@ -104,6 +107,7 @@ func startServer() {
 	// API ROUTES
 	// USERS ROUTE
 	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
+	mux.HandleFunc("/validate/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper))
 
 	// CHAT ROUTES
 	mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
@@ -130,43 +134,6 @@ func startServer() {
 	//mux.HandleFunc("/", controllers.MainPageHandler)
 	// This works
 
-	//test functionality
-	mux.HandleFunc("/add-user", AddUser)
 	internal.Logger.Print("Starting server...", os.Getenv("GO_SERVER_PORT"))
 	internal.Logger.Print(http.ListenAndServe(os.Getenv("GO_SERVER_PORT"), corsMux))
-}
-
-// test function
-func AddUser(w http.ResponseWriter, r *http.Request) {
-	if r.Method == "POST" {
-		err := r.ParseForm()
-		if err != nil {
-			http.Error(w, "Error parsing form", http.StatusBadRequest)
-		}
-		name := r.FormValue("name")
-		email := r.FormValue("email")
-		about := r.FormValue("aboutMe")
-		password := r.FormValue("password")
-		bio := r.FormValue("bio")
-		picture := r.FormValue("profilePicture")
-
-		user := models.User{
-			Name:           name,
-			Email:          email,
-			AboutMe:        &about,
-			Bio:            &bio,
-			ProfilePicture: picture,
-			Password:       password,
-		}
-		// Moved user methods to model layer, change made here too.
-		// Please check I did not break anything
-		err = user.AddUser()
-		if err != nil {
-			http.Error(w, "Failed to save user data", http.StatusInternalServerError)
-			return
-		}
-		// Respond to the client
-		fmt.Fprintf(w, "User '%s' added successfully!", name)
-
-	}
 }

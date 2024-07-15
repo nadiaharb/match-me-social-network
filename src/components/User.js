@@ -11,17 +11,19 @@ const User = () => {
         user: null,
         about: null,
         bio: null,
-        location: null
+        location: null,
+        connections:null
     });
     const [uiState, setUiState] = useState({
         isModalOpen: false,
-        showSuccessMessage: false
+        showSuccessMessage: false,
+        validationStatus: null
     });
     const [incomingReqs, setIncomingReqs] = useState(null);
     const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
 
-    const userId = paramUserId || authState.userID;
+    const userId = parseInt(paramUserId) || authState.userID;
 
     const handleCloseModal = () => {
         setUiState(prevState => ({ ...prevState, isModalOpen: false }));
@@ -38,30 +40,43 @@ const User = () => {
 
     useEffect(() => {
         const fetchUserData = async () => {
-             const baseURL = userId === authState.userID ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
-
-            const fetchData = async (url, setStateKey) => {
-                try {
-                    const response = await axios.get(url);
-                    setUserProfile(prevState => ({
-                        ...prevState,
-                        [setStateKey]: response.data
-                    }));
-                } catch (error) {
-                    console.error(`Error fetching data from ${url}:`, error);
-                }
-            };
-
             try {
-                await Promise.all([
-                    fetchData(`${baseURL}`, 'user'),
-                    fetchData(`${baseURL}/profile`, 'about'),
-                    fetchData(`${baseURL}/bio`, 'bio'),
-                    fetchData(`${baseURL}/location`, 'location'),
-                    fetchData(`${GO_SERVER}/api/users/${authState.userID}/incominglist`, 'incomingReqs')
-                ]);
+                // Validate access to the profile
+                const validationResponse = await axios.get(`${GO_SERVER}/validate/${userId}`);
+                if (validationResponse.data !== 'Authorized') {
+                    setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+                    return;
+                }
+
+                setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
+
+                // Fetch user data if validation passed
+                const baseURL = userId === authState.userID ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
+
+                const fetchData = async (url, setStateKey) => {
+                    try {
+                        const response = await axios.get(url);
+                        setUserProfile(prevState => ({
+                            ...prevState,
+                            [setStateKey]: response.data
+                        }));
+                    } catch (error) {
+                        console.error(`Error fetching data from ${url}:`, error);
+                    }
+                };
+
+                await fetchData(`${baseURL}`, 'user');
+                await fetchData(`${baseURL}/profile`, 'about');
+                await fetchData(`${baseURL}/bio`, 'bio');
+                await fetchData(`${baseURL}/location`, 'location');
+                await fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, 'incomingReqs');
+                await fetchData(`${GO_SERVER}/api/users/${userId}/connections`, 'connections');
             } catch (error) {
-                console.error('Error fetching user data:', error);
+                if (error.response && error.response.status === 401) {
+                    setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+                } else {
+                    console.error('Error validating or fetching user data:', error);
+                }
             }
         };
         if (authState.userID) {
@@ -86,7 +101,7 @@ const User = () => {
                 console.log("Received City Name:", cityName);
                 const userId = authState.userID;
                 const location = cityName;
-                const radius = 10; 
+                const radius = 30; 
     
                
                 
@@ -99,7 +114,6 @@ const User = () => {
                 console.log('Location set successfully:', { location, radius });
             
             const response = await axios.get(`${GO_SERVER}/api/users/${userId}/location`);
-            console.log(response.data.location)
             const newLocation = response.data.location; 
 
             // Update only the location part of the userProfile state
@@ -123,8 +137,8 @@ const User = () => {
 
     const handleSendRequest = async () => {
         try {
-            console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
-            console.log(`Receiver: ${userId}`);
+           // console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
+            //console.log(`Receiver: ${userId}`);
 
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
                 sender: parseInt(authState.userID, 10),
@@ -132,10 +146,11 @@ const User = () => {
             });
 
             const updatedIncomingRequestsResponse = await axios.get(
-                `${GO_SERVER}/api/users/${authState.userID}/incominglist`
+                `${GO_SERVER}/api/users/${userId}/incominglist`
             );
-
+             
             setIncomingReqs(updatedIncomingRequestsResponse.data);
+            
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));
@@ -159,13 +174,19 @@ const User = () => {
     };
 
     const getRequestStatusMessage = (user) => {
-        if (incomingReqs?.senders_ids?.includes(parseInt(authState.userID))) {
-            return <span style={{ color: 'red' }}>Your request to {user.name} is pending</span>;
-        }
-        return <button onClick={handleSendRequest}>Send request</button>;
+        if (userProfile.connections?.connected_users_ids?.includes(parseInt(authState.userID))) {
+        return <span style={{ color: 'green' }}>You are friends with {user.name}</span>;
+    }
+    if (userProfile.incomingReqs?.senders_ids?.includes(parseInt(authState.userID))) {
+        return <span style={{ color: 'red' }}>Your request to {user.name} is pending</span>;
+    }
+    return <button onClick={() => handleSendRequest(user.ID)}>Send request</button>;
     };
     const { user, about, bio } = userProfile;
-    const { isModalOpen, showSuccessMessage } = uiState;
+    const { isModalOpen, showSuccessMessage,validationStatus } = uiState;
+    if (validationStatus === 'unauthorized') {
+        return <p>Unauthorized access</p>;
+    }
 
     return (
         <div>

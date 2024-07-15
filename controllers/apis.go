@@ -81,9 +81,9 @@ func FetchUser(userID int) (models.User, error) {
 
 // /api/recommendations
 func FetchRecommendations(userID int) ([]models.Recommendation, error) {
-	// Query to fetch recommended user IDs for the user from the database
+	// Query to fetch recommended user IDs and points for the user from the database
 	query := `
-         SELECT user_id, recommendation_id
+         SELECT user_id, recommendation_id, points
         FROM recommendations
         WHERE user_id = $1
     `
@@ -100,7 +100,7 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 	// Iterate over rows
 	for rows.Next() {
 		var recommendation models.Recommendation
-		err := rows.Scan(&recommendation.UserID, &recommendation.RecommendationID)
+		err := rows.Scan(&recommendation.UserID, &recommendation.RecommendationID, &recommendation.Points)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan recommendation row: %v", err)
 		}
@@ -112,7 +112,7 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 		return nil, fmt.Errorf("error iterating over recommendation rows: %v", err)
 	}
 	if len(recommendations) > 10 {
-		//Add functionality to return best matches
+		// Add functionality to return best matches
 		recommendations = recommendations[:10]
 	}
 	return recommendations, nil
@@ -454,16 +454,60 @@ func FetchUserLocation(userID int) (*models.Location, error) {
 	return &location, nil
 }
 
-func FetchUsersLocationsExcludingID(userID int) ([]models.Location, error) {
+/*
+	func FetchUsersLocationsExcludingID(userID int) ([]models.Location, error) {
+		var locations []models.Location
+
+		query := `
+	        SELECT user_id, latitude, longitude, radius
+	        FROM location
+	        WHERE user_id != $1 AND location != ''
+	    `
+
+		rows, err := db.DB.Query(query, userID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch users' locations: %v", err)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var loc models.Location
+			if err := rows.Scan(&loc.UserID, &loc.Latitude, &loc.Longitude, &loc.Radius); err != nil {
+				return nil, fmt.Errorf("error scanning row: %v", err)
+			}
+			locations = append(locations, loc)
+		}
+
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("error iterating rows: %v", err)
+		}
+
+		return locations, nil
+	}
+*/
+func FetchUsersLocationsExcludingIDs(userIDs []int) ([]models.Location, error) {
 	var locations []models.Location
 
-	query := `
+	// Prepare placeholders for user IDs
+	placeholders := make([]string, len(userIDs))
+	for i, _ := range userIDs {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+	}
+
+	// Construct the query with excluded user IDs
+	query := fmt.Sprintf(`
         SELECT user_id, latitude, longitude, radius
         FROM location
-        WHERE user_id != $1 AND location != ''
-    `
+        WHERE user_id NOT IN (%s) AND location != ''
+    `, strings.Join(placeholders, ","))
 
-	rows, err := db.DB.Query(query, userID)
+	// Append user IDs to the end of the arguments slice
+	args := make([]interface{}, len(userIDs))
+	for i, id := range userIDs {
+		args[i] = id
+	}
+
+	rows, err := db.DB.Query(query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch users' locations: %v", err)
 	}

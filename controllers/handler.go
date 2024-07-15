@@ -4,6 +4,7 @@ import (
 	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -33,11 +34,9 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
+
 	switch {
-	// This route should not exist btw
-	case len(parts) == 1 && parts[0] == "users":
-		GetAllUsers(w, r)
-	// No route requires all users. Individual users should not see all users.
+
 	case len(parts) == 2 && parts[0] == "users":
 		userID, err := services.ConvertToInt(parts[1], w)
 		if err != nil {
@@ -114,4 +113,15 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+func ValidateProfileViewWrapper(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Path
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	requestedProfileId, err := strconv.Atoi(parts[len(parts)-1])
+	if err != nil {
+		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
+		return
+	}
+	ValidateProfileView(w, r, requestedProfileId)
 }

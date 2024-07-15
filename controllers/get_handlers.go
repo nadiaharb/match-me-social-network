@@ -3,48 +3,21 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
+	errors_middleware "match-me-web/errorsMiddleware"
 	"match-me-web/internal"
 	"match-me-web/models"
 	"match-me-web/services"
 	"net/http"
+	"sort"
 )
-
-func GetAllUsers(w http.ResponseWriter, r *http.Request) {
-	// Retrieve all users
-	users, err := FetchAllUsers()
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to fetch users: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	// Convert users slice to JSON
-	jsonResponse, err := json.Marshal(users)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal users to JSON: %v", err), http.StatusInternalServerError)
-		return
-	}
-
-	// Set content-type and write response
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(jsonResponse)
-}
 
 // UserHandler assistant
 func GetUser(w http.ResponseWriter, r *http.Request, userID int) {
 	user, err := FetchUser(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
-
-	// Create a response struct with only necessary fields
-	// Could use User struct here instead, no?
-	//Idk if u know the way to use User struct with only 3 fields u can modify the response
 	response := struct {
 		ID             int    `json:"id"`
 		Name           string `json:"name"`
@@ -58,7 +31,7 @@ func GetUser(w http.ResponseWriter, r *http.Request, userID int) {
 	// Convert response to JSON
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal user to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal user to JSON: %v", err))
 		return
 	}
 
@@ -72,11 +45,7 @@ func GetUser(w http.ResponseWriter, r *http.Request, userID int) {
 func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 	user, err := FetchUser(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 	aboutMe := ""
@@ -95,7 +64,7 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 	// Convert response to JSON
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal user to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal user to JSON: %v", err))
 		return
 	}
 
@@ -111,17 +80,16 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-
+	SettleRecommendations(userID)
 	recommendations, err := FetchRecommendations(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
-
+	// Sort recommendations by points in descending order
+	sort.Slice(recommendations, func(i, j int) bool {
+		return recommendations[i].Points > recommendations[j].Points
+	})
 	response := map[string]interface{}{
 		"user_id":               userID,
 		"recommended_users_ids": []int{},
@@ -133,7 +101,8 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal recommendations to JSON: %v", err), http.StatusInternalServerError)
+		//http.Error(w, fmt.Sprintf("Failed to marshal recommendations to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal recommendations to JSON: %v", err))
 		return
 	}
 
@@ -146,11 +115,7 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 func GetConnections(w http.ResponseWriter, r *http.Request, userID int) {
 	connections, err := FetchConnections(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 
@@ -167,7 +132,8 @@ func GetConnections(w http.ResponseWriter, r *http.Request, userID int) {
 	// Convert response map to JSON
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		//http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal connections to JSON: %v", err))
 		return
 	}
 
@@ -180,11 +146,7 @@ func GetConnections(w http.ResponseWriter, r *http.Request, userID int) {
 func GetUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 	bio, err := FetchUserBio(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 
@@ -196,7 +158,8 @@ func GetUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 	// Convert connections slice to JSON
 	jsonResponse, err := json.Marshal(bioMap)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		//http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal bio to JSON: %v", err))
 		return
 	}
 
@@ -209,11 +172,7 @@ func GetUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 func GetFullUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 	bio, err := FetchUserBio(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 
@@ -223,7 +182,8 @@ func GetFullUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 	// Convert connections slice to JSON
 	jsonResponse, err := json.Marshal(bio)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		//http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal bio to JSON: %v", err))
 		return
 	}
 
@@ -236,17 +196,14 @@ func GetFullUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 func GetUserLocation(w http.ResponseWriter, r *http.Request, userID int) {
 	location, err := FetchUserLocation(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 	// Convert response to JSON
 	jsonResponse, err := json.Marshal(location)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("Failed to marshal location to JSON: %v", err), http.StatusInternalServerError)
+		//http.Error(w, fmt.Sprintf("Failed to marshal location to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal location to JSON: %v", err))
 		return
 	}
 
@@ -267,11 +224,7 @@ func GetUserLocation(w http.ResponseWriter, r *http.Request, userID int) {
 func GetUserbyID(w http.ResponseWriter, r *http.Request, id int) {
 	user, err := FetchUser(id)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 
@@ -279,7 +232,8 @@ func GetUserbyID(w http.ResponseWriter, r *http.Request, id int) {
 	jsonResponse, err := json.Marshal(user)
 	if err != nil {
 		internal.Logger.Printf("Failed to marshal %v to JSON", user)
-		http.Error(w, fmt.Sprintf("Failed to marshal user to JSON: %v", err), http.StatusInternalServerError)
+		//http.Error(w, fmt.Sprintf("Failed to marshal user to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal user to JSON: %v", err))
 		return
 	}
 
@@ -340,18 +294,15 @@ func GetMeBlackList(w http.ResponseWriter, r *http.Request) {
 func GetIncomingList(w http.ResponseWriter, r *http.Request, userID int) {
 	incoming_requests, err := FetchIncomingRequests(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 
 	// Convert full recommendations to JSON
 	jsonData, err := json.Marshal(incoming_requests)
 	if err != nil {
-		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		//http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal incoming list to JSON: %v", err))
 		return
 	}
 
@@ -364,18 +315,15 @@ func GetIncomingList(w http.ResponseWriter, r *http.Request, userID int) {
 func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
 	outgoing_requests, err := FetchOutgoingRequests(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 
 	// Convert full recommendations to JSON
 	jsonData, err := json.Marshal(outgoing_requests)
 	if err != nil {
-		http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		//http.Error(w, "Failed to marshal connections to JSON", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal outgoing list to JSON: %v", err))
 		return
 	}
 
@@ -388,17 +336,14 @@ func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
 func GetBlacklist(w http.ResponseWriter, r *http.Request, userID int) {
 	blacklist, err := FetchBlackList(userID)
 	if err != nil {
-		if err.Error() == "user not found" {
-			http.Error(w, err.Error(), http.StatusNotFound)
-		} else {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-		}
+		errors_middleware.HandleError(w, err)
 		return
 	}
 
 	jsonData, err := json.Marshal(blacklist)
 	if err != nil {
-		http.Error(w, "Failed to marshal blacklist to JSON", http.StatusInternalServerError)
+		//http.Error(w, "Failed to marshal blacklist to JSON", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal blacklist to JSON: %v", err))
 		return
 	}
 
@@ -417,4 +362,87 @@ func GetUserFromContext(w http.ResponseWriter, r *http.Request) (int, error) {
 		return 0, fmt.Errorf("unauthorized: invalid context")
 	}
 	return claims.UserID, nil
+}
+
+// check if user allowed to view profile page
+func ValidateProfileView(w http.ResponseWriter, r *http.Request, requestedProfileId int) {
+	/*
+		var requestedProfileId int
+		path := r.URL.Path
+		parts := strings.Split(path, "/")
+		fmt.Println(parts, len(parts))
+		if parts[1] == "validate" {
+			requestedProfileId, _ = strconv.Atoi(parts[2])
+		}else{
+
+		}
+	*/
+
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		errors_middleware.HandleError(w, fmt.Errorf("unauthorized %v", err))
+		return
+	}
+	if userID == requestedProfileId {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("Authorized"))
+		return
+	}
+	connections, err := FetchConnections(userID)
+	if err != nil {
+		//http.Error(w, "Failed to fetch connections", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch connections %v", err))
+		return
+	}
+
+	incomingRequests, err := FetchIncomingRequests(userID)
+	if err != nil {
+		//http.Error(w, "Failed to fetch incoming requests", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch incoming list  %v", err))
+		return
+	}
+
+	// Check connections
+	for _, connection := range connections {
+		if connection.ConnectionID == requestedProfileId {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("Authorized"))
+			return
+		}
+	}
+
+	// Check incoming requests
+	for _, request := range incomingRequests.SendersIDs {
+		if request == requestedProfileId {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("Authorized"))
+			return
+		}
+	}
+
+	err = SettleRecommendations(userID)
+	if err != nil {
+		//http.Error(w, "Failed to settle recommendations", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to settle recommendations %v", err))
+		return
+	}
+
+	recommendations, err := FetchRecommendations(userID)
+	if err != nil {
+		//http.Error(w, "Failed to fetch recommendations", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch recommendations %v", err))
+		return
+	}
+
+	// Check recommendations
+	for _, recommendation := range recommendations {
+		if recommendation.RecommendationID == requestedProfileId {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("Authorized"))
+			return
+		}
+	}
+
+	//http.Error(w, "Unauthorized", http.StatusUnauthorized)
+	errors_middleware.HandleError(w, fmt.Errorf("unauthorized %v", err))
 }

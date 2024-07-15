@@ -13,12 +13,23 @@ const Cons = () => {
   const { userId: paramUserId } = useParams();
   const userId = paramUserId || authState.userID;
   const navigate = useNavigate();
+  const [uiState, setUiState] = useState({
+    validationStatus: null
+  });
 
   useEffect(() => {
     console.log(`AuthState: ${authState.isLoading} ${authState.userID}`)
     if (!authState.isLoading && authState.userID !== null) { // Ensure userId is not null or undefined
       const fetchUserData = async () => {
         try {
+          // Validate access to the profile
+          const validationResponse = await axios.get(`${GO_SERVER}/validate/${userId}`);
+          if (validationResponse.data !== 'Authorized') {
+            setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+            return;
+          }
+          setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
+
           // Fetch user connections
           const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
           const { connected_users_ids } = responseRecs.data;
@@ -29,13 +40,11 @@ const Cons = () => {
               const [userResponse, profileResponse] = await Promise.all([
                 axios.get(`${GO_SERVER}/api/users/${userId}`),
                 axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
-                // axios.get(`${GO_SERVER}/api/users/${userId}/bio`) // do we need bio on this page?
               ]);
 
               return {
                 user: userResponse.data,
                 profile: profileResponse.data,
-                // bio: bioResponse.data // Uncomment if needed
               };
             } catch (error) {
               console.error(`Error fetching data for user ID ${userId}:`, error);
@@ -52,6 +61,9 @@ const Cons = () => {
           setUserConnections(validConnectedUsersData);
         } catch (error) {
           console.error('Error fetching user connections data:', error);
+          if (error.response && error.response.status === 401) {
+            setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+          }
         }
       };
 
@@ -91,6 +103,11 @@ const Cons = () => {
     }
   };
 
+  const { validationStatus } = uiState;
+  if (validationStatus === 'unauthorized') {
+    return <p>Unauthorized access</p>;
+  }
+
   return (
     <div>
       <h1>Connections</h1>
@@ -123,7 +140,6 @@ const Cons = () => {
     </div>
   );
 };
-
 
 export default Cons;
 

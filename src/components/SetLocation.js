@@ -81,7 +81,7 @@ const SetLocation = () => {
                 </select>
 
                 <label htmlFor="radius">Radius (km):</label>
-                <input type="number" id="radius" name="radius" min="1" required value={radius} onChange={handleRadiusChange} />
+                <input type="number" id="radius" name="radius" min="30" required value={radius} onChange={handleRadiusChange} />
 
                 <button type="submit">Set Location</button>
             </form>

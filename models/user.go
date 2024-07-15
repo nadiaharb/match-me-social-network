@@ -145,8 +145,7 @@ func (bio *Bio) UpdateBio(userID int) error {
 }
 
 // should be MODIFIED????
-func (user User) AddRecommendation(recommendationID int) error {
-
+func (user User) AddRecommendation(recommendationID, points int) error {
 	query := `
         SELECT COUNT(*)
         FROM recommendations
@@ -163,10 +162,10 @@ func (user User) AddRecommendation(recommendationID int) error {
 	}
 
 	insertQuery := `
-        INSERT INTO recommendations (user_id, recommendation_id)
-        VALUES ($1, $2)
+        INSERT INTO recommendations (user_id, recommendation_id, points)
+        VALUES ($1, $2, $3)
     `
-	_, err = db.DB.Exec(insertQuery, user.ID, recommendationID)
+	_, err = db.DB.Exec(insertQuery, user.ID, recommendationID, points)
 	if err != nil {
 		return fmt.Errorf("error adding recommendation to user: %v", err)
 	}
@@ -262,6 +261,22 @@ func (user User) DeleteRecommendation(userID, recommendationID int) error {
 	_, err = db.DB.Exec(deleteQuery, userID, recommendationID)
 	if err != nil {
 		return fmt.Errorf("error deleting recommendation: %v", err)
+	}
+
+	return nil
+}
+
+func (user *User) DeleteAllRecommendationsByUserID(userID int) error {
+	// SQL delete query
+	deleteQuery := `
+        DELETE FROM recommendations
+        WHERE user_id = $1
+    `
+
+	// Execute the delete query
+	_, err := db.DB.Exec(deleteQuery, userID)
+	if err != nil {
+		return fmt.Errorf("failed to delete recommendations for user %d: %v", userID, err)
 	}
 
 	return nil
@@ -384,11 +399,12 @@ func (user *User) AddIncomingRequest(userID int, senderID int) error {
 	if err != nil {
 		return fmt.Errorf("error adding incoming request: %v", err)
 	}
-
-	err = user.AddOutgoingRequest(senderID, userID)
-	if err != nil {
-		return fmt.Errorf("error adding corresponding incoming request: %v", err)
-	}
+	/*
+		err = user.AddOutgoingRequest(senderID, userID)
+		if err != nil {
+			return fmt.Errorf("error adding corresponding incoming request: %v", err)
+		}
+	*/
 	return nil
 }
 

@@ -1,0 +1,228 @@
+package controllers
+
+import (
+	"fmt"
+	"regexp"
+
+	"match-me-web/models"
+	"match-me-web/recommendations"
+	"match-me-web/services"
+	"strings"
+)
+
+func CompareUsersLocations(userID int) ([]int, error) {
+	var usersWithinRadius []int
+	// Fetch authenticated user
+	user, err := FetchUser(userID)
+	if err != nil {
+		return usersWithinRadius, fmt.Errorf("error fetching user: %v", err)
+	}
+
+	// Fetch location of authenticated user
+	authUserLocation, err := FetchUserLocation(user.ID)
+	if err != nil {
+		return usersWithinRadius, fmt.Errorf("error fetching user location: %v", err)
+	}
+	if authUserLocation.Location == "" {
+		return usersWithinRadius, nil
+	}
+	connectionsObj, err := FetchConnections(userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch connections for auth user %d: %v", userID, err)
+	}
+	connections := ExtractConnectionIDs(connectionsObj) //exclude connected users
+	blacklist, err := FetchBlackList(userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch blacklist for auth user %d: %v", userID, err)
+	}
+
+	userIdsToExclude := append(connections, blacklist.BlackListedIDs...)
+	userIdsToExclude = append(userIdsToExclude, userID)
+
+	// Fetch locations of all users excluding blacklist,connections
+	allUsersLocations, err := FetchUsersLocationsExcludingIDs(userIdsToExclude)
+	if err != nil {
+		return usersWithinRadius, fmt.Errorf("error fetching users' locations: %v", err)
+	}
+
+	// Iterate through all user locations and check if they are within radius
+	for _, loc := range allUsersLocations {
+		minRadius := authUserLocation.Radius
+		if loc.Radius < authUserLocation.Radius {
+			minRadius = loc.Radius
+		}
+
+		if recommendations.IsWithinRadius(authUserLocation.Latitude, authUserLocation.Longitude, loc.Latitude, loc.Longitude, float64(minRadius)) {
+			//fmt.Printf("User ID %d is within radius from auth user\n", loc.UserID)
+			usersWithinRadius = append(usersWithinRadius, loc.UserID)
+		}
+	}
+	//fmt.Println("allUsers within location", usersWithinRadius, authUserLocation)
+	return usersWithinRadius, nil
+}
+
+type UserMatch struct {
+	UserID         int
+	MatchingFields int
+}
+
+func FilterByBio(users []int, authUserId int) (map[int]int, error) {
+	authUserBio, err := FetchUserBio(authUserId)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch bio for auth user %d: %v", authUserId, err)
+	}
+	authUserBioMap := services.CreateNonEmptyBioMap(authUserBio)
+	if authUserBioMap["user_id"] == 0 {
+		authUserBioMap["user_id"] = authUserId
+	}
+
+	if len(authUserBioMap) < 6 {
+		return map[int]int{}, nil
+	}
+	authUserConnectionsObj, err := FetchConnections(authUserId)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch connections for auth user %d: %v", authUserId, err)
+	}
+	authUserConnections := ExtractConnectionIDs(authUserConnectionsObj)
+	userMatches := make(map[int]int)
+
+	for _, userId := range users {
+		userConnectionsObj, err := FetchConnections(userId)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch connections for user %d: %v", userId, err)
+		}
+		userConnections := ExtractConnectionIDs(userConnectionsObj)
+
+		bio, err := FetchUserBio(userId)
+		if err != nil {
+			if err.Error() == "user not found" {
+				return nil, fmt.Errorf("user not found: %v", err)
+			}
+			return nil, fmt.Errorf("failed to fetch bio for user %d: %v", userId, err)
+		}
+
+		bioMap := services.CreateNonEmptyBioMap(bio)
+		if bioMap["user_id"] == 0 {
+			bioMap["user_id"] = userId
+		}
+
+		matchingFields := 0
+		for key, authValue := range authUserBioMap {
+			if bioValue, exists := bioMap[key]; exists {
+				authStr, ok1 := authValue.(string)
+				bioStr, ok2 := bioValue.(string)
+				if ok1 && ok2 {
+					// Define a regex pattern to split on , or , followed by optional whitespace, or whitespace
+					separator := regexp.MustCompile(`,\s*|\s+`)
+
+					// Split the values into individual items using the regex pattern
+					authItems := separator.Split(authStr, -1)
+					bioItems := separator.Split(bioStr, -1)
+
+					// Compare each item in authItems with each item in bioItems
+					for _, authItem := range authItems {
+						for _, bioItem := range bioItems {
+							if levenshtein(strings.TrimSpace(authItem), strings.TrimSpace(bioItem)) <= 2 {
+								matchingFields += 10
+
+							}
+						}
+					}
+				}
+			}
+		}
+		// Count matching connections
+		for _, authConn := range authUserConnections {
+			if contains(userConnections, authConn) {
+				matchingFields += 5
+			}
+		}
+
+		userMatches[userId] = matchingFields
+	}
+
+	return userMatches, nil
+}
+
+// Levenshtein distance function//Taken from forum//It checks if strings are similar so minor spelling mistakes are allowed
+func levenshtein(a, b string) int {
+	// Convert strings to lower case to make the comparison case-insensitive
+	a = strings.ToLower(a)
+	b = strings.ToLower(b)
+
+	// Initialize distance matrix
+	d := make([][]int, len(a)+1)
+	for i := range d {
+		d[i] = make([]int, len(b)+1)
+		d[i][0] = i
+	}
+	for j := 0; j <= len(b); j++ {
+		d[0][j] = j
+	}
+
+	// Compute the Levenshtein distance
+	for i := 1; i <= len(a); i++ {
+		for j := 1; j <= len(b); j++ {
+			cost := 0
+			if a[i-1] != b[j-1] {
+				cost = 1
+			}
+			d[i][j] = min(d[i-1][j]+1, min(d[i][j-1]+1, d[i-1][j-1]+cost))
+		}
+	}
+
+	return d[len(a)][len(b)]
+}
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func ExtractConnectionIDs(connections []models.Connection) []int {
+	var connectionIDs []int
+	for _, connection := range connections {
+		connectionIDs = append(connectionIDs, connection.ConnectionID)
+	}
+	return connectionIDs
+}
+
+func contains(slice []int, item int) bool {
+	for _, s := range slice {
+		if s == item {
+			return true
+		}
+	}
+	return false
+}
+
+func SettleRecommendations(userID int) error {
+	user, err := FetchUser(userID)
+	if err != nil {
+
+		return fmt.Errorf(err.Error())
+
+	}
+	filteredByLocation, err := CompareUsersLocations(userID)
+	if err != nil {
+
+		return fmt.Errorf("failed to fetch locations for auth user %d: %v", userID, err)
+	}
+	filteredByBio, err := FilterByBio(filteredByLocation, userID)
+	if err != nil {
+		return fmt.Errorf("failed to compare bio for auth user %d: %v", userID, err)
+	}
+
+	user.DeleteAllRecommendationsByUserID(user.ID)
+
+	for recommendedUserId, points := range filteredByBio {
+		err := user.AddRecommendation(recommendedUserId, points)
+		if err != nil {
+			return fmt.Errorf("failed to add recommendation for user %d with recommended user %d: %v", userID, recommendedUserId, err)
+		}
+	}
+
+	return nil
+}
