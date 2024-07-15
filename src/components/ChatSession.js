@@ -12,16 +12,23 @@ const ChatSession = () => {
     const [newMessage, setNewMessage] = useState('');
 
     useEffect(() => {
-        const fetchMessages = async () => {
+        const startChat = async (connectedUserID) => {
             try {
-                const response = await axios.get(`${GO_SERVER}/api/chat/sessions/${sessionId}/messages`);
-                setMessages(response.data);
+                const response = await axios.post(`/api/chat/sessions/init`, {
+                    user1ID: authState.userID,
+                    user2ID: connectedUserID
+                });
+                if (response.data && response.data.sessionId) {
+                    navigate(`/chat/${response.data.sessionId}`);
+                } else {
+                    console.error('Failed to create chat session');
+                }
             } catch (error) {
-                console.error('Error fetching messages:', error);
+                console.error('Error starting chat:', error);
             }
         };
 
-        fetchMessages();
+        startChat();
         // You might want to set up a websocket connection here for real-time updates
     }, [sessionId]);
 

@@ -101,7 +101,15 @@ func startServer() {
 	mux.HandleFunc("/blacklist", controllers.JwtMiddleware(controllers.GetMeBlackList))
 	mux.HandleFunc("/me/location", controllers.JwtMiddleware(controllers.GetMeLocation))
 
+	// API ROUTES
+	// USERS ROUTE
 	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
+
+	// CHAT ROUTES
+	mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
+	//mux.HandleFunc("/api/chat/sessions/{sessionId}/messages", controllers.JwtMiddleware(controllers.InitSession))
+	mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))
+
 	// Shouldn't the above handler actually theoretically handle all of the below cases?
 	/*
 			mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))

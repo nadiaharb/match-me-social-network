@@ -61,28 +61,28 @@ const Cons = () => {
 
   const handleDeleteConnection = async (connectedUserId) => {
     try {
-      await axios.put(`${GO_SERVER}/api/users/${userId}/connections`, {
+      await axios.put(`/api/users/${userId}/connections`, {
         action: "delete",
         senderId: authState.userID,
         receiverId: connectedUserId
       });
 
-      const updatedConnections = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
+      const updatedConnections = await axios.get(`/api/users/${userId}/connections`);
       setUserConnections(updatedConnections.data);
     } catch (error) {
       console.error('Error deleting connection:', error);
     }
   };
 
-  const startChat = async (connectedUserId) => {
+  const startChat = async (connectedUserID) => {
     try {
-      const response = await axios.post(`${GO_SERVER}/api/chat/sessions`, {
-        user1Id: authState.userID,
-        user2Id: connectedUserId
+      const response = await axios.post(`/api/chat/sessions/init`, {
+        user1ID: authState.userID,
+        user2ID: connectedUserID
       });
 
-      if (response.data && response.data.sessionId) {
-        navigate(`/chat/${response.data.sessionId}`);
+      if (response.data && response.data.sessionID) {
+        navigate(`/chat/${response.data.sessionID}`);
       } else {
         console.error('Failed to create chat session');
       }
@@ -98,7 +98,7 @@ const Cons = () => {
         <ul>
           {userConnections.map((item, index) => (
             <li key={item.user.id}>
-              <div><a href={`${REACT_SERVER}/users/${item.user.id}`} rel="noopener noreferrer">
+              <div><a href={`/users/${item.user.id}`} rel="noopener noreferrer">
                 ID: {item.user.id}
               </a></div>
               <div>Name: {item.user.name}</div>
