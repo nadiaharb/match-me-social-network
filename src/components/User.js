@@ -41,16 +41,6 @@ const User = () => {
     useEffect(() => {
         const fetchUserData = async () => {
             try {
-                // Validate access to the profile
-                const validationResponse = await axios.get(`${GO_SERVER}/validate/${userId}`);
-                if (validationResponse.data !== 'Authorized') {
-                    setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
-                    return;
-                }
-
-                setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
-
-                // Fetch user data if validation passed
                 const baseURL = userId === authState.userID ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
 
                 const fetchData = async (url, setStateKey) => {
@@ -61,7 +51,12 @@ const User = () => {
                             [setStateKey]: response.data
                         }));
                     } catch (error) {
-                        console.error(`Error fetching data from ${url}:`, error);
+                        if (error.response && error.response.status === 401) {
+                            setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+                            throw new Error('Unauthorized');
+                        } else {
+                            console.error(`Error fetching data from ${url}:`, error);
+                        }
                     }
                 };
 
@@ -71,17 +66,17 @@ const User = () => {
                 await fetchData(`${baseURL}/location`, 'location');
                 await fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, 'incomingReqs');
                 await fetchData(`${GO_SERVER}/api/users/${userId}/connections`, 'connections');
+                setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
             } catch (error) {
-                if (error.response && error.response.status === 401) {
-                    setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
-                } else {
-                    console.error('Error validating or fetching user data:', error);
+                if (error.message === 'Unauthorized') {
+                    return;
                 }
+                console.error('Error validating or fetching user data:', error);
             }
         };
+
         if (authState.userID) {
             fetchUserData();
-            
         }
     }, [authState.userID, paramUserId, userId]);
 

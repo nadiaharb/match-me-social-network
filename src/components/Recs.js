@@ -21,9 +21,10 @@ const Recs = () => {
                 // Fetch recommendations
                 const responseRecs = await axios.get(`${GO_SERVER}/recommendations`);
                 const { recommended_users_ids } = responseRecs.data;
-                
+                 console.log(responseRecs.data)
 
                 // Function to fetch user data
+                
                 const fetchUserDetails = async (userId) => {
                     try {
                         const [userResponse, profileResponse, bioResponse] = await Promise.all([
@@ -31,7 +32,7 @@ const Recs = () => {
                             axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
                             axios.get(`${GO_SERVER}/api/users/${userId}/bio`)
                         ]);
-
+                          console.log(userResponse.data,profileResponse.data,bioResponse.data )
                         return {
                             user: userResponse.data,
                             profile: profileResponse.data,

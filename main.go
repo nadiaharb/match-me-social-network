@@ -106,13 +106,13 @@ func startServer() {
 
 	// API ROUTES
 	// USERS ROUTE
-	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
-	mux.HandleFunc("/validate/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper))
+	mux.Handle("/api/users/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper(http.HandlerFunc(controllers.UserHandler))))
+	//mux.HandleFunc("/validate/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper))
 
 	// CHAT ROUTES
-	mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
+	//mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
 	//mux.HandleFunc("/api/chat/sessions/{sessionId}/messages", controllers.JwtMiddleware(controllers.InitSession))
-	mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))
+	//mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))
 
 	// Shouldn't the above handler actually theoretically handle all of the below cases?
 	/*

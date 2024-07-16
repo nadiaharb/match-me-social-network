@@ -146,28 +146,15 @@ func (bio *Bio) UpdateBio(userID int) error {
 
 // should be MODIFIED????
 func (user User) AddRecommendation(recommendationID, points int) error {
-	query := `
-        SELECT COUNT(*)
-        FROM recommendations
-        WHERE user_id = $1 AND recommendation_id = $2
-    `
-	var count int
-	err := db.DB.QueryRow(query, user.ID, recommendationID).Scan(&count)
-	if err != nil {
-		return fmt.Errorf("error checking existing recommendation: %v", err)
-	}
-
-	if count > 0 {
-		return fmt.Errorf("recommendation already exists for user %d", user.ID)
-	}
-
-	insertQuery := `
+	upsertQuery := `
         INSERT INTO recommendations (user_id, recommendation_id, points)
         VALUES ($1, $2, $3)
+        ON CONFLICT (user_id, recommendation_id)
+        DO UPDATE SET points = EXCLUDED.points
     `
-	_, err = db.DB.Exec(insertQuery, user.ID, recommendationID, points)
+	_, err := db.DB.Exec(upsertQuery, user.ID, recommendationID, points)
 	if err != nil {
-		return fmt.Errorf("error adding recommendation to user: %v", err)
+		return fmt.Errorf("error adding or updating recommendation: %v", err)
 	}
 	return nil
 }

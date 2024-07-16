@@ -60,7 +60,7 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 		ID:      user.ID,
 		AboutMe: aboutMe,
 	}
-
+	fmt.Println(response)
 	// Convert response to JSON
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
@@ -98,7 +98,7 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 	for _, rec := range recommendations {
 		response["recommended_users_ids"] = append(response["recommended_users_ids"].([]int), rec.RecommendationID)
 	}
-
+	fmt.Println("GOT", response)
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
 		//http.Error(w, fmt.Sprintf("Failed to marshal recommendations to JSON: %v", err), http.StatusInternalServerError)
@@ -366,18 +366,6 @@ func GetUserFromContext(w http.ResponseWriter, r *http.Request) (int, error) {
 
 // check if user allowed to view profile page
 func ValidateProfileView(w http.ResponseWriter, r *http.Request, requestedProfileId int) {
-	/*
-		var requestedProfileId int
-		path := r.URL.Path
-		parts := strings.Split(path, "/")
-		fmt.Println(parts, len(parts))
-		if parts[1] == "validate" {
-			requestedProfileId, _ = strconv.Atoi(parts[2])
-		}else{
-
-		}
-	*/
-
 	userID, err := GetUserFromContext(w, r)
 	if err != nil {
 		errors_middleware.HandleError(w, fmt.Errorf("unauthorized %v", err))
@@ -385,64 +373,61 @@ func ValidateProfileView(w http.ResponseWriter, r *http.Request, requestedProfil
 	}
 	if userID == requestedProfileId {
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("Authorized"))
+		//w.Write([]byte("Authorized"))
+		w.Header().Set("X-Auth-Status", "Authorized")
 		return
 	}
 	connections, err := FetchConnections(userID)
 	if err != nil {
-		//http.Error(w, "Failed to fetch connections", http.StatusInternalServerError)
 		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch connections %v", err))
 		return
 	}
 
 	incomingRequests, err := FetchIncomingRequests(userID)
 	if err != nil {
-		//http.Error(w, "Failed to fetch incoming requests", http.StatusInternalServerError)
-		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch incoming list  %v", err))
+		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch incoming list %v", err))
 		return
 	}
 
-	// Check connections
 	for _, connection := range connections {
 		if connection.ConnectionID == requestedProfileId {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("Authorized"))
+			//w.Write([]byte("Authorized"))
+			w.Header().Set("X-Auth-Status", "Authorized")
 			return
 		}
 	}
 
-	// Check incoming requests
 	for _, request := range incomingRequests.SendersIDs {
 		if request == requestedProfileId {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("Authorized"))
+			//w.Write([]byte("Authorized"))
+			w.Header().Set("X-Auth-Status", "Authorized")
 			return
 		}
 	}
 
 	err = SettleRecommendations(userID)
 	if err != nil {
-		//http.Error(w, "Failed to settle recommendations", http.StatusInternalServerError)
 		errors_middleware.HandleError(w, fmt.Errorf("failed to settle recommendations %v", err))
 		return
 	}
 
 	recommendations, err := FetchRecommendations(userID)
 	if err != nil {
-		//http.Error(w, "Failed to fetch recommendations", http.StatusInternalServerError)
 		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch recommendations %v", err))
 		return
 	}
 
-	// Check recommendations
 	for _, recommendation := range recommendations {
 		if recommendation.RecommendationID == requestedProfileId {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("Authorized"))
+			//w.Write([]byte("Authorized"))
+			w.Header().Set("X-Auth-Status", "Authorized")
 			return
 		}
 	}
 
-	//http.Error(w, "Unauthorized", http.StatusUnauthorized)
 	errors_middleware.HandleError(w, fmt.Errorf("unauthorized %v", err))
+	w.Header().Set("X-Auth-Status", "Unauthorized")
 }

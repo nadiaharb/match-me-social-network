@@ -18,23 +18,10 @@ const Cons = () => {
   });
 
   useEffect(() => {
-    console.log(`AuthState: ${authState.isLoading} ${authState.userID}`)
-    if (!authState.isLoading && authState.userID !== null) { // Ensure userId is not null or undefined
+    console.log(`AuthState: ${authState.isLoading} ${authState.userID}`);
+    if (!authState.isLoading && authState.userID !== null) {
       const fetchUserData = async () => {
         try {
-          // Validate access to the profile
-          const validationResponse = await axios.get(`${GO_SERVER}/validate/${userId}`);
-          if (validationResponse.data !== 'Authorized') {
-            setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
-            return;
-          }
-          setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
-
-          // Fetch user connections
-          const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
-          const { connected_users_ids } = responseRecs.data;
-
-          // Function to fetch user details
           const fetchUserDetails = async (userId) => {
             try {
               const [userResponse, profileResponse] = await Promise.all([
@@ -47,10 +34,18 @@ const Cons = () => {
                 profile: profileResponse.data,
               };
             } catch (error) {
-              console.error(`Error fetching data for user ID ${userId}:`, error);
-              return null;
+              if (error.response && error.response.status === 401) {
+                setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+                throw new Error('Unauthorized');
+              } else {
+                console.error(`Error fetching data for user ID ${userId}:`, error);
+                return null;
+              }
             }
           };
+
+          const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
+          const { connected_users_ids } = responseRecs.data;
 
           const connectedUsersData = await Promise.all(
             connected_users_ids.map(fetchUserDetails)
@@ -59,6 +54,7 @@ const Cons = () => {
           const validConnectedUsersData = connectedUsersData.filter(userData => userData !== null);
 
           setUserConnections(validConnectedUsersData);
+          setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
         } catch (error) {
           console.error('Error fetching user connections data:', error);
           if (error.response && error.response.status === 401) {

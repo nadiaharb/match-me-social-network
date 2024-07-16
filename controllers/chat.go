@@ -1,5 +1,6 @@
 package controllers
 
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -106,3 +107,4 @@ func handleWebSocket(ws *websocket.Conn, claims *models.Claims) {
 		}
 	}
 }
+*/
