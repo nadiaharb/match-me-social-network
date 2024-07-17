@@ -85,9 +85,13 @@ func CreateTables() error {
             read BOOLEAN NOT NULL DEFAULT FALSE,
             FOREIGN KEY (chat_session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE
         );`,
+		`CREATE TABLE IF NOT EXISTS important_fields (
+            user_id INT PRIMARY KEY,
+            field_names TEXT[] DEFAULT '{}',
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        );`,
 		`CREATE TABLE IF NOT EXISTS bio (
             user_id INT PRIMARY KEY,
-            full_name VARCHAR(100),
             age INT,
             gender VARCHAR(50),
             pronouns VARCHAR(50),
@@ -97,7 +101,6 @@ func CreateTables() error {
             education_level VARCHAR(100),
             alma_mater TEXT,
             languages_spoken TEXT,
-            location VARCHAR(100),
             hometown VARCHAR(100),
             nationality VARCHAR(100),
             ethnicity VARCHAR(100),

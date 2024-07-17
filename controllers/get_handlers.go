@@ -60,7 +60,6 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 		ID:      user.ID,
 		AboutMe: aboutMe,
 	}
-	fmt.Println(response)
 	// Convert response to JSON
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
@@ -430,4 +429,25 @@ func ValidateProfileView(w http.ResponseWriter, r *http.Request, requestedProfil
 
 	errors_middleware.HandleError(w, fmt.Errorf("unauthorized %v", err))
 	w.Header().Set("X-Auth-Status", "Unauthorized")
+}
+
+func GetImportantFields(w http.ResponseWriter, r *http.Request, userID int) {
+
+	importantFields, err := FetchImportantFields(userID)
+	if err != nil {
+		errors_middleware.HandleError(w, err)
+		return
+	}
+	jsonData, err := json.Marshal(importantFields)
+	if err != nil {
+		//http.Error(w, "Failed to marshal blacklist to JSON", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal important fields to JSON: %v", err))
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+
 }

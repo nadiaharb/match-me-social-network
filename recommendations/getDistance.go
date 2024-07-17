@@ -33,7 +33,7 @@ func degreesToRadians(degrees float64) float64 {
 // Function to check if two users are within a specified radius from a given location
 func IsWithinRadius(lat1, lon1, lat2, lon2, radiusKm float64) bool {
 	distance := haversine(lat1, lon1, lat2, lon2)
-	fmt.Println("IsWithinRadius", distance <= radiusKm)
+	//fmt.Println("IsWithinRadius", distance <= radiusKm)
 	return distance <= radiusKm
 }
 
@@ -60,7 +60,6 @@ func GetLatLngByCity(cityName string) (float64, float64, error) {
 		return 0, 0, fmt.Errorf("failed to make request: %v", err)
 	}
 	defer response.Body.Close()
-
 	if response.StatusCode != http.StatusOK {
 		return 0, 0, fmt.Errorf("received non-200 response code: %d", response.StatusCode)
 	}

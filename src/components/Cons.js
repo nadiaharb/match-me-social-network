@@ -34,7 +34,7 @@ const Cons = () => {
                 profile: profileResponse.data,
               };
             } catch (error) {
-              if (error.response && error.response.status === 401) {
+              if (error.response && error.response.status === 404) {
                 setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
                 throw new Error('Unauthorized');
               } else {
@@ -57,7 +57,7 @@ const Cons = () => {
           setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
         } catch (error) {
           console.error('Error fetching user connections data:', error);
-          if (error.response && error.response.status === 401) {
+          if (error.response && error.response.status === 404) {
             setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
           }
         }

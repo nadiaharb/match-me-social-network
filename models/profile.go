@@ -66,7 +66,6 @@ type Black_List struct {
 
 type Bio struct {
 	UserID                       int
-	FullName                     *string
 	Age                          *int
 	Gender                       *string
 	Pronouns                     *string
@@ -76,7 +75,6 @@ type Bio struct {
 	EducationLevel               *string
 	AlmaMater                    *string
 	LanguagesSpoken              *string
-	Location                     *string
 	Hometown                     *string
 	Nationality                  *string
 	Ethnicity                    *string
@@ -123,4 +121,9 @@ type Location struct {
 	Radius    int     `json:"radius"`
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
+}
+
+type ImportantFields struct {
+	UserID     int      `json:"user_id"`
+	FieldNames []string `json:"field_names"`
 }

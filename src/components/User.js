@@ -51,7 +51,7 @@ const User = () => {
                             [setStateKey]: response.data
                         }));
                     } catch (error) {
-                        if (error.response && error.response.status === 401) {
+                        if (error.response && error.response.status === 404) {
                             setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
                             throw new Error('Unauthorized');
                         } else {
@@ -180,7 +180,7 @@ const User = () => {
     const { user, about, bio } = userProfile;
     const { isModalOpen, showSuccessMessage,validationStatus } = uiState;
     if (validationStatus === 'unauthorized') {
-        return <p>Unauthorized access</p>;
+        return <p>User not found</p>;
     }
 
     return (

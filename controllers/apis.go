@@ -171,8 +171,8 @@ func FetchUserBio(userID int) (models.Bio, error) {
 	}
 	query := `
         SELECT 
-            user_id, full_name, age, gender, pronouns, occupation, company, industry, 
-            education_level, alma_mater, languages_spoken, location, hometown, nationality, 
+            user_id,  age, gender, pronouns, occupation, company, industry, 
+            education_level, alma_mater, languages_spoken, hometown, nationality, 
             ethnicity, religious_affiliation, relationship_status, children, pets, hobbies, 
             favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
             favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, 
@@ -189,9 +189,10 @@ func FetchUserBio(userID int) (models.Bio, error) {
 	var bio models.Bio
 	row := db.DB.QueryRow(query, userID)
 	err = row.Scan(
-		&bio.UserID, &bio.FullName, &bio.Age, &bio.Gender, &bio.Pronouns, &bio.Occupation,
+		&bio.UserID, &bio.Age, &bio.Gender, &bio.Pronouns, &bio.Occupation,
 		&bio.Company, &bio.Industry, &bio.EducationLevel, &bio.AlmaMater, &bio.LanguagesSpoken,
-		&bio.Location, &bio.Hometown, &bio.Nationality, &bio.Ethnicity, &bio.ReligiousAffiliation,
+
+		&bio.Hometown, &bio.Nationality, &bio.Ethnicity, &bio.ReligiousAffiliation,
 		&bio.RelationshipStatus, &bio.Children, &bio.Pets, &bio.Hobbies, &bio.FavoriteBooks,
 		&bio.FavoriteMovies, &bio.FavoriteTVShows, &bio.FavoriteMusicGenres, &bio.FavoriteSports,
 		&bio.FavoriteCuisines, &bio.DietaryPreferences, &bio.TravelExperience,
@@ -526,4 +527,35 @@ func FetchUsersLocationsExcludingIDs(userIDs []int) ([]models.Location, error) {
 	}
 
 	return locations, nil
+}
+
+func FetchImportantFields(userID int) (*models.ImportantFields, error) {
+	query := `
+	SELECT user_id, field_names
+	FROM important_fields
+	WHERE user_id = $1
+`
+
+	var fields models.ImportantFields
+	row := db.DB.QueryRow(query, userID)
+	var fieldNamesArray sql.NullString
+
+	err := row.Scan(&fields.UserID, &fieldNamesArray)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return &models.ImportantFields{UserID: userID, FieldNames: []string{}}, nil // Return empty array
+		}
+		return nil, fmt.Errorf("error retrieving important fields: %v", err)
+	}
+
+	// Check if fieldNamesArray is valid (not NULL)
+	if fieldNamesArray.Valid {
+		// Convert PostgreSQL array string to Go slice
+		fieldNames := strings.Split(fieldNamesArray.String, ",")
+		fields.FieldNames = fieldNames
+	} else {
+		fields.FieldNames = []string{} // Empty array if fieldNamesArray is NULL
+	}
+
+	return &fields, nil
 }

@@ -13,9 +13,9 @@ Consider migrating /home contents as a dashboard partially? Idk? bad/good idea?
 
 Consider error handling for db calls.
 
-If the id is not found, or the user does not have permission to view that profile, it must return HTTP404.
+If the id is not found, or the user does not have permission to view that profile, it must return HTTP404. DONE
 
-The user can specify preference which target biographical data points.
+The user can specify preference which target biographical data points. DONE
 
 The email address is not shown, except to the owner of the profile.
 
@@ -35,17 +35,17 @@ A typing in progress indicator is shown.
 An offline/online indicator is shown on profile and chat views.
 
 
-The application is secure. Information is appropriately shown to the correct authenticated users only.
+The application is secure. Information is appropriately shown to the correct authenticated users only. DONE
 A method was provided to load fictitious users into the system (minimum 100). // Just change the existing one
 // Check backend compatibility
-Users can only see profile information when properly allowed.
+Users can only see profile information when properly allowed.  DONE
 
     They are recommended
     There is an outstanding connection request
     They are connected
 
 
-The users endpoints return HTTP404 when the id is not found.
+The users endpoints return HTTP404 when the id is not found. DONE
 
 This includes when the user is not allowed to see a profile. This is not quite how HTTP404 is described, but it means that a bad actor cannot distinguish between "does not exist", and "has blocked the user".
 

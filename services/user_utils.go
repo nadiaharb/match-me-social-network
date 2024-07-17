@@ -65,9 +65,7 @@ func canViewProfile(requestingUserID, profileUserID string) bool {
 func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 	bioMap := make(map[string]interface{})
 	bioMap["user_id"] = bio.UserID
-	if bio.FullName != nil && *bio.FullName != "" {
-		bioMap["full_name"] = *bio.FullName
-	}
+
 	if bio.Age != nil {
 		bioMap["age"] = *bio.Age
 	}
@@ -95,9 +93,7 @@ func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 	if bio.LanguagesSpoken != nil && *bio.LanguagesSpoken != "" {
 		bioMap["languages_spoken"] = *bio.LanguagesSpoken
 	}
-	if bio.Location != nil && *bio.Location != "" {
-		bioMap["location"] = *bio.Location
-	}
+
 	if bio.Hometown != nil && *bio.Hometown != "" {
 		bioMap["hometown"] = *bio.Hometown
 	}

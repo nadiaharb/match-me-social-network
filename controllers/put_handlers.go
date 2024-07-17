@@ -107,7 +107,6 @@ func UpdateUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 		http.Error(w, "Failed to parse request body", http.StatusBadRequest)
 		return
 	}
-
 	// Set the UserID in the bio struct
 	bio.UserID = userID
 
@@ -425,4 +424,38 @@ func UpdateUserLocation(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, `{"message": "Location updated successfully"}`)
+}
+
+func UpdateImportantFields(w http.ResponseWriter, r *http.Request) {
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		http.Error(w, "Failed to get user ID", http.StatusInternalServerError)
+		return
+	}
+	user, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	var payload struct {
+		Fields []string `json:"fields"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, fmt.Sprintf("Failed to decode JSON: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	// Create ImportantFields struct
+	importantFields := models.ImportantFields{
+		UserID:     userID,
+		FieldNames: payload.Fields,
+	}
+
+	//fmt.Printf("Received fields for User ID %d: %v\n", userID, importantFields.FieldNames)
+	user.UpdateImportantFields(importantFields.FieldNames)
+	// Respond with success message
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, `{"message": "Important fields updated successfully"}`)
 }

@@ -37,6 +37,17 @@ func (user *User) AddUser() error {
 
 	// Optionally, you can update the user's ID if you need it
 	user.ID = userID
+	//set the name field to user+userId e.g. user123
+	user.Name = fmt.Sprintf("user%d", userID)
+	updateQuery := `
+    UPDATE users
+    SET name = $1
+    WHERE id = $2
+    `
+	_, err = db.DB.Exec(updateQuery, user.Name, userID)
+	if err != nil {
+		return fmt.Errorf("error updating user name in database: %v", err)
+	}
 
 	return nil
 }
@@ -81,25 +92,20 @@ func (bio *Bio) UpdateBio(userID int) error {
 		query := `
 			UPDATE bio
 			SET 
-				full_name = $2, age = $3, gender = $4, pronouns = $5, occupation = $6,
-				company = $7, industry = $8, education_level = $9, alma_mater = $10, 
-				languages_spoken = $11, location = $12, hometown = $13, nationality = $14, 
-				ethnicity = $15, religious_affiliation = $16, relationship_status = $17, 
-				children = $18, pets = $19, hobbies = $20, favorite_books = $21, 
-				favorite_movies = $22, favorite_tv_shows = $23, favorite_music_genres = $24, 
-				favorite_sports = $25, favorite_cuisines = $26, dietary_preferences = $27, 
-				travel_experience = $28, bucket_list_destinations = $29, professional_skills = $30, 
-				certifications = $31, awards_achievements = $32, volunteer_experience = $33, 
-				causes_passionate_about = $34, political_views = $35, personality_type = $36, 
-				communication_style_preference = $37, learning_style = $38, life_goals = $39, 
-				personal_motto = $40, biggest_fear = $41, greatest_strength = $42, 
-				areas_for_personal_growth = $43, role_models = $44, favorite_quote = $45, 
-				most_embarrassing_moment = $46, proudest_accomplishment = $47, 
-				ideal_weekend_activity = $48, morning_or_night = $49, social_media_handles = $50
+				age = $2, gender = $3, pronouns = $4, occupation = $5, company = $6, industry = $7, education_level = $8, alma_mater = $9, 
+				languages_spoken = $10, hometown = $11, nationality = $12, ethnicity = $13, religious_affiliation = $14, 
+				relationship_status = $15, children = $16, pets = $17, hobbies = $18, favorite_books = $19, 
+				favorite_movies = $20, favorite_tv_shows = $21, favorite_music_genres = $22, favorite_sports = $23, 
+				favorite_cuisines = $24, dietary_preferences = $25, travel_experience = $26, bucket_list_destinations = $27, 
+				professional_skills = $28, certifications = $29, awards_achievements = $30, volunteer_experience = $31, 
+				causes_passionate_about = $32, political_views = $33, personality_type = $34, communication_style_preference = $35, 
+				learning_style = $36, life_goals = $37, personal_motto = $38, biggest_fear = $39, greatest_strength = $40, 
+				areas_for_personal_growth = $41, role_models = $42, favorite_quote = $43, most_embarrassing_moment = $44, 
+				proudest_accomplishment = $45, ideal_weekend_activity = $46, morning_or_night = $47, social_media_handles = $48
 			WHERE user_id = $1
 		`
-		_, err := db.DB.Exec(query, userID, bio.FullName, bio.Age, bio.Gender, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
-			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Location, bio.Hometown, bio.Nationality, bio.Ethnicity,
+		_, err := db.DB.Exec(query, userID, bio.Age, bio.Gender, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
+			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Hometown, bio.Nationality, bio.Ethnicity,
 			bio.ReligiousAffiliation, bio.RelationshipStatus, bio.Children, bio.Pets, bio.Hobbies, bio.FavoriteBooks,
 			bio.FavoriteMovies, bio.FavoriteTVShows, bio.FavoriteMusicGenres, bio.FavoriteSports, bio.FavoriteCuisines,
 			bio.DietaryPreferences, bio.TravelExperience, bio.BucketListDestinations, bio.ProfessionalSkills, bio.Certifications,
@@ -115,8 +121,8 @@ func (bio *Bio) UpdateBio(userID int) error {
 		// Bio does not exist, insert it
 		query := `
 			INSERT INTO bio (
-				user_id, full_name, age, gender, pronouns, occupation, company, industry, education_level, alma_mater, 
-				languages_spoken, location, hometown, nationality, ethnicity, religious_affiliation, relationship_status, 
+				user_id, age, gender, pronouns, occupation, company, industry, education_level, alma_mater, 
+				languages_spoken, hometown, nationality, ethnicity, religious_affiliation, relationship_status, 
 				children, pets, hobbies, favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
 				favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, bucket_list_destinations, 
 				professional_skills, certifications, awards_achievements, volunteer_experience, causes_passionate_about, 
@@ -124,10 +130,10 @@ func (bio *Bio) UpdateBio(userID int) error {
 				personal_motto, biggest_fear, greatest_strength, areas_for_personal_growth, role_models, favorite_quote, 
 				most_embarrassing_moment, proudest_accomplishment, ideal_weekend_activity, morning_or_night, social_media_handles
 			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, 
-				$26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50)
+				$26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48)
 		`
-		_, err := db.DB.Exec(query, userID, bio.FullName, bio.Age, bio.Gender, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
-			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Location, bio.Hometown, bio.Nationality, bio.Ethnicity,
+		_, err := db.DB.Exec(query, userID, bio.Age, bio.Gender, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
+			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Hometown, bio.Nationality, bio.Ethnicity,
 			bio.ReligiousAffiliation, bio.RelationshipStatus, bio.Children, bio.Pets, bio.Hobbies, bio.FavoriteBooks,
 			bio.FavoriteMovies, bio.FavoriteTVShows, bio.FavoriteMusicGenres, bio.FavoriteSports, bio.FavoriteCuisines,
 			bio.DietaryPreferences, bio.TravelExperience, bio.BucketListDestinations, bio.ProfessionalSkills, bio.Certifications,
@@ -693,6 +699,40 @@ func (user *User) UpdateLocation(location string, radius int, latitude, longitud
 	_, err = db.DB.Exec(updateQuery, user.ID, location, radius, latitude, longitude)
 	if err != nil {
 		return fmt.Errorf("failed to update location: %v", err)
+	}
+
+	return nil
+}
+
+func (user *User) UpdateImportantFields(fieldNames []string) error {
+	user.DeleteImportantFields()
+	// Convert the slice of field names to a PostgreSQL array string
+	fieldNamesArray := "{" + strings.Join(fieldNames, ",") + "}"
+
+	query := `
+        INSERT INTO important_fields (user_id, field_names)
+        VALUES ($1, $2)
+        ON CONFLICT (user_id) DO UPDATE
+        SET field_names = array_cat(important_fields.field_names, EXCLUDED.field_names)
+    `
+
+	_, err := db.DB.Exec(query, user.ID, fieldNamesArray)
+	if err != nil {
+		return fmt.Errorf("error updating important fields: %v", err)
+	}
+
+	return nil
+}
+
+func (user *User) DeleteImportantFields() error {
+	query := `
+        DELETE FROM important_fields
+        WHERE user_id = $1
+    `
+
+	_, err := db.DB.Exec(query, user.ID)
+	if err != nil {
+		return fmt.Errorf("error deleting important fields: %v", err)
 	}
 
 	return nil

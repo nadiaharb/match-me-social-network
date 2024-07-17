@@ -69,6 +69,8 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 			GetBlacklist(w, r, userID)
 		case "location":
 			GetUserLocation(w, r, userID)
+		case "important_fields":
+			GetImportantFields(w, r, userID)
 		default:
 			http.NotFound(w, r)
 		}
@@ -109,6 +111,8 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		HandleBlacklistRequest(w, r, userID)
 	case "location":
 		UpdateUserLocation(w, r)
+	case "important_fields":
+		UpdateImportantFields(w, r)
 	default:
 		http.NotFound(w, r)
 	}
