@@ -22,7 +22,7 @@ const User = () => {
     const [incomingReqs, setIncomingReqs] = useState(null);
     const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
-
+    
     const userId = parseInt(paramUserId) || authState.userID;
 
     const handleCloseModal = () => {
@@ -37,28 +37,28 @@ const User = () => {
             about: { about_me: updatedUser.aboutMe }
         }));
     };
+    const fetchData = async (url, setStateKey) => {
+        try {
+            const response = await axios.get(url);
+            setUserProfile(prevState => ({
+                ...prevState,
+                [setStateKey]: response.data
+            }));
+        } catch (error) {
+            if (error.response && error.response.status === 404) {
+                setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+                throw new Error('Unauthorized');
+            } else {
+                console.error(`Error fetching data from ${url}:`, error);
+            }
+        }
+    };
 
     useEffect(() => {
         const fetchUserData = async () => {
             try {
                 const baseURL = userId === authState.userID ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
 
-                const fetchData = async (url, setStateKey) => {
-                    try {
-                        const response = await axios.get(url);
-                        setUserProfile(prevState => ({
-                            ...prevState,
-                            [setStateKey]: response.data
-                        }));
-                    } catch (error) {
-                        if (error.response && error.response.status === 404) {
-                            setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
-                            throw new Error('Unauthorized');
-                        } else {
-                            console.error(`Error fetching data from ${url}:`, error);
-                        }
-                    }
-                };
 
                 await fetchData(`${baseURL}`, 'user');
                 await fetchData(`${baseURL}/profile`, 'about');
@@ -139,13 +139,14 @@ const User = () => {
                 sender: parseInt(authState.userID, 10),
                 receiver: parseInt(userId, 10),
             });
-
+             /*
             const updatedIncomingRequestsResponse = await axios.get(
                 `${GO_SERVER}/api/users/${userId}/incominglist`
             );
-             
-            setIncomingReqs(updatedIncomingRequestsResponse.data);
-            
+              console.log(updatedIncomingRequestsResponse.data)
+            setUserProfile(updatedIncomingRequestsResponse.data);
+            */
+            await fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, 'incomingReqs');
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));
