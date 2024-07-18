@@ -52,4 +52,4 @@ This includes when the user is not allowed to see a profile. This is not quite h
 
 The application is responsive for mobile and desktop browsers.
 
-Recommendations handling should be made less intensive.
+Recommendations handling should be made less intensive.  DONE

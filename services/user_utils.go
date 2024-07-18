@@ -272,3 +272,11 @@ func ExtractErrorMessage(err error) string {
 
 	return strings.TrimSpace(parts[1])
 }
+func ContainsId(slice []int, key int) bool {
+	for _, item := range slice {
+		if item == key {
+			return true
+		}
+	}
+	return false
+}

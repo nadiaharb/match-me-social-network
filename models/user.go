@@ -190,6 +190,7 @@ func (user User) AddConnection(userID, connectionID int) error {
 	if err != nil {
 		return fmt.Errorf("error adding connection to user: %v", err)
 	}
+
 	return nil
 }
 

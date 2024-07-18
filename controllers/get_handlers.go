@@ -79,7 +79,7 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	SettleRecommendations(userID)
+	//SettleRecommendations(userID) =update recs
 	recommendations, err := FetchRecommendations(userID)
 	if err != nil {
 		errors_middleware.HandleError(w, err)
@@ -97,7 +97,6 @@ func GetRecommendations(w http.ResponseWriter, r *http.Request) {
 	for _, rec := range recommendations {
 		response["recommended_users_ids"] = append(response["recommended_users_ids"].([]int), rec.RecommendationID)
 	}
-	fmt.Println("GOT", response)
 	jsonResponse, err := json.Marshal(response)
 	if err != nil {
 		//http.Error(w, fmt.Sprintf("Failed to marshal recommendations to JSON: %v", err), http.StatusInternalServerError)
@@ -450,4 +449,14 @@ func GetImportantFields(w http.ResponseWriter, r *http.Request, userID int) {
 	w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)
 
+}
+
+func UpdateRecommendations(w http.ResponseWriter, r *http.Request) {
+
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
+	SettleRecommendations(userID)
+	GetRecommendations(w, r)
 }

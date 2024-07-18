@@ -166,6 +166,18 @@ func HandleAcceptRequest(w http.ResponseWriter, r *http.Request, userID int) {
 	}
 
 	user.DeleteIncomingRequest(userID, int(acceptedUserID))
+	recommendations, err := FetchRecommendations(userID)
+	if err != nil {
+		fmt.Println("Error fetching recommendations:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	for _, rec := range recommendations {
+		if rec.RecommendationID == int(acceptedUserID) {
+			user.DeleteRecommendation(userID, int(acceptedUserID))
+			user.DeleteRecommendation(int(acceptedUserID), userID)
+		}
+	}
 
 	// Send response indicating success
 	w.WriteHeader(http.StatusOK)
@@ -252,6 +264,32 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 	if err != nil {
 		internal.Logger.Println("Error fetching sender:", err)
 		http.Error(w, "Failed to fetch sender", http.StatusInternalServerError)
+		return
+	}
+	//get sender incoming reqs
+	senderIncomingReqs, err := FetchIncomingRequests(sender.ID)
+	if err != nil {
+		internal.Logger.Println("Error fetching sender incoming requests:", err)
+		http.Error(w, "Failed to fetch sender", http.StatusInternalServerError)
+		return
+	}
+	if services.ContainsId(senderIncomingReqs.SendersIDs, receiver.ID) {
+		sender.DeleteIncomingRequest(sender.ID, receiver.ID)
+		receiver.DeleteOutgoingRequest(receiver.ID, sender.ID)
+		sender.AddConnection(sender.ID, receiver.ID)
+		receiver.AddConnection(receiver.ID, sender.ID)
+		recommendations, err := FetchRecommendations(sender.ID)
+		if err != nil {
+			fmt.Println("Error fetching recommendations:", err)
+			http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+			return
+		}
+		for _, rec := range recommendations {
+			if rec.RecommendationID == receiver.ID {
+				sender.DeleteRecommendation(sender.ID, receiver.ID)
+				receiver.DeleteRecommendation(receiver.ID, sender.ID)
+			}
+		}
 		return
 	}
 

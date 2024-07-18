@@ -21,7 +21,7 @@ const Recs = () => {
                 // Fetch recommendations
                 const responseRecs = await axios.get(`${GO_SERVER}/recommendations`);
                 const { recommended_users_ids } = responseRecs.data;
-                 console.log(responseRecs.data)
+                // console.log(responseRecs.data)
 
                 // Function to fetch user data
                 
@@ -32,7 +32,7 @@ const Recs = () => {
                             axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
                             axios.get(`${GO_SERVER}/api/users/${userId}/bio`)
                         ]);
-                          console.log(userResponse.data,profileResponse.data,bioResponse.data )
+                          
                         return {
                             user: userResponse.data,
                             profile: profileResponse.data,
@@ -54,7 +54,7 @@ const Recs = () => {
 
                 // Update state with combined data
                 setUserRecs(validRecommendedUsersData);
-                 console.log(validRecommendedUsersData)
+                // console.log(validRecommendedUsersData)
             } catch (error) {
                 console.error('Error fetching user recommendations data:', error);
             }
@@ -77,9 +77,41 @@ const Recs = () => {
         }
     };
 
-    const handleSendRequest = async (recommendedUserId) => {
+    const handleUpdateRecommendation = async () => {
         try {
-            console.log("send req from to", currentUserId, recommendedUserId);
+             // console.log("update reqs", currentUserId);
+            const responseRecs = await axios.get(`${GO_SERVER}/update_recommendations`);
+          //  console.log(responseRecs.data);
+
+            const { recommended_users_ids } = responseRecs.data;
+            if (recommended_users_ids.length===0){
+                document.getElementById("no_rec_msg").innerHTML=`You don't have any recommendations. Please update your bio, set or update your location, or widen your search radius to improve your recommendations.`
+                return
+            }
+            const fetchUserDetails = async (userId) => {
+                try {
+                    const [userResponse, profileResponse, bioResponse] = await Promise.all([
+                        axios.get(`${GO_SERVER}/api/users/${userId}`),
+                        axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
+                        axios.get(`${GO_SERVER}/api/users/${userId}/bio`)
+                    ]);
+                    return {
+                        user: userResponse.data,
+                        profile: profileResponse.data,
+                        bio: bioResponse.data
+                    };
+                } catch (error) {
+                    console.error(`Error fetching data for user ID ${userId}:`, error);
+                    return null;
+                }
+            };
+
+            const recommendedUsersData = await Promise.all(
+                recommended_users_ids.map(fetchUserDetails)
+            );
+            const validRecommendedUsersData = recommendedUsersData.filter(userData => userData !== null);
+
+            setUserRecs(validRecommendedUsersData);
         } catch (error) {
             console.error('Error sending request:', error);
         }
@@ -88,6 +120,8 @@ const Recs = () => {
     return (
         <div>
             <h1>Recommended</h1>
+            <p>Update your match list</p>
+            <button onClick={() => handleUpdateRecommendation()}>Start scanning</button>
             {userRecs.length > 0 ? (
                 <ul>
                     {userRecs.map((item, index) => (
@@ -115,8 +149,9 @@ const Recs = () => {
                         </li>
                     ))}
                 </ul>
+                
             ) : (
-                <p>You don't have any recommendations. Please update your bio, set or update your location, or widen your search radius to improve your recommendations.</p>
+                <p id="no_rec_msg"></p>
             )}
         </div>
     );
