@@ -1,5 +1,4 @@
 import './css/app.css';
-
 import React from 'react';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 // This looks disgusting but apparently this DOM router handles navigation between diff pages/cmpnts
@@ -15,14 +14,20 @@ import IncomingRequests from './components/IncomingRequests'
 import OutgoingRequests from './components/OutgoingRequests'
 import Blacklist from './components/Blacklist';
 import SetLocation from './components/SetLocation';
+import Navigation from './components/common/Navigation';
+import Header from './components/common/Header';
+import Footer from './components/common/Footer';
 
 function App() {
   return (
     <div className="App">
-      <header className="App-header">
-        <h1 className="title">MATCH ME</h1>
-      </header>
+      
+      
       <Router>
+      <Header />
+        <div className="main-content">
+          <Navigation />
+          <div className="content">
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Login />} />
@@ -54,7 +59,10 @@ function App() {
           <Route path="/incoming_requests/:userId" element={<IncomingRequests />} />
           <Route path="/outgoing_requests/:userId" element={<OutgoingRequests />} />
         </Routes>
+        </div>
+        </div>
       </Router>
+      <Footer />
     </div>
   );
 }

@@ -1,19 +1,61 @@
+/* src/css/app.css */
 body {
     font-family: Arial, sans-serif;
     background-color: #f0f0f0;
     margin: 0;
+    height: 100vh;
     display: flex;
-    justify-content: center;
-    align-items: center;
+    flex-direction: column;
+}
+
+.App {
+    display: flex;
+    flex-direction: column;
     height: 100vh;
 }
 
-#root {
-    text-align: center;
+.App-header {
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 12.5rem; /* Adjust this if your navigation width changes */
+    background-color: black;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 1.25rem;
+    z-index: 1000; /* Ensure it stays on top */
+   
+    height: 6rem;
 }
 
-.title {
-    font-size: 3em;
-    color: #333;
-    margin-top: 0;
+.main-content {
+    display: flex;
+    flex: 1;
+    margin-top: 3.75rem; /* Adjust this if your header height changes */
+}
+
+.content {
+    flex: 1;
+    margin-left: 11rem; /* Match the width of the vertical nav */
+   
+    padding-top: 1.25rem;
+    padding-left: 1.5rem;
+}
+
+
+
+@media (max-width: 760px) {
+    .App-header {
+        left: 0; /* Reset to take full width */
+    }
+
+    .main-content {
+        margin-top: 6rem; /* Ensure margin-top matches the header height */
+    }
+
+    .content {
+        margin-left: 0; /* No margin-left needed when nav is hidden */
+        padding-left: 0;
+    }
 }

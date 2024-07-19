@@ -82,7 +82,7 @@ function Login() {
                         required
                     />
                 </div>
-                <button type="submit">{isLogin ? 'Login' : 'Register'}</button>
+                <button type="submit" className="login-button">{isLogin ? 'Login' : 'Register'}</button>
             </form>
             <button onClick={() => setIsLogin(!isLogin)}>
                 {isLogin ? 'Switch to Register' : 'Switch to Login'}

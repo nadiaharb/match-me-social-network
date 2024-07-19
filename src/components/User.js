@@ -19,7 +19,6 @@ const User = () => {
         showSuccessMessage: false,
         validationStatus: null
     });
-    const [incomingReqs, setIncomingReqs] = useState(null);
     const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
     
