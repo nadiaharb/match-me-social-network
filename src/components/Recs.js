@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from "react";
-//import axios from 'axios';
+import '../css/recs.css'
 import axios from "../axiosConfig"
 import { REACT_SERVER, GO_SERVER } from '../config';
 import { AuthContext } from './AuthContext';
@@ -30,13 +30,13 @@ const Recs = () => {
                         const [userResponse, profileResponse, bioResponse] = await Promise.all([
                             axios.get(`${GO_SERVER}/api/users/${userId}`),
                             axios.get(`${GO_SERVER}/api/users/${userId}/profile`),
-                            axios.get(`${GO_SERVER}/api/users/${userId}/bio`)
+                      
                         ]);
                           
                         return {
                             user: userResponse.data,
                             profile: profileResponse.data,
-                            bio: bioResponse.data
+                         
                         };
                     } catch (error) {
                         console.error(`Error fetching data for user ID ${userId}:`, error);
@@ -85,7 +85,17 @@ const Recs = () => {
 
             const { recommended_users_ids } = responseRecs.data;
             if (recommended_users_ids.length===0){
-                document.getElementById("no_rec_msg").innerHTML=`You don't have any recommendations. Please update your bio, set or update your location, or widen your search radius to improve your recommendations.`
+                document.getElementById("no-rec-msg").style.display='block'
+                document.getElementById("no-rec-msg").innerHTML=`
+                <h2>No Recommendations Yet!</h2>
+        <p>It looks like we don't have any matches for you at the moment. To help improve your recommendations:</p>
+        <ul>
+            <li>Update Your Bio: Make sure your profile is complete and up-to-date.</li>
+            <li>Set or Update Your Location: Ensure your location is accurate to find more relevant matches.</li>
+            <li>Widen Your Search Radius: Consider expanding your search to include more potential matches.</li>
+        </ul>
+        <p>By making these updates, you'll increase your chances of finding great recommendations!</p>
+                `
                 return
             }
             const fetchUserDetails = async (userId) => {
@@ -118,44 +128,98 @@ const Recs = () => {
     };
 
     return (
-        <div>
-            <h1>Recommended</h1>
-            <p>Update your match list</p>
-            <button onClick={() => handleUpdateRecommendation()}>Start scanning</button>
-            {userRecs.length > 0 ? (
-                <ul>
-                    {userRecs.map((item, index) => (
-                        <li key={item.user.id}>
-                            <div>
-                                <a href={`${REACT_SERVER}/users/${item.user.id}`} rel="noopener noreferrer">
-                                    ID: {item.user.id}
-                                </a>
+        <div className="recs-container">
+    <button onClick={() => handleUpdateRecommendation()} className="btn">
+        Update Matches
+    </button>
+    
+    {userRecs.length > 0 ? (
+        <ul className="recs-ul">
+            {userRecs.map((item) => (
+                <li key={item.user.id}>
+                    <div className="wrapper">
+                        <div className="top-icons"></div>
+                        <div className="profile">
+                            <img 
+                                src={`${GO_SERVER}${item.user.profile_picture}`} 
+                                alt="Profile" 
+                                className="thumbnail"
+                            />
+                            <div className="check">
+                                <i className="fas fa-check"></i>
                             </div>
-                            <div>Name: {item.user.name}</div>
-                            <div>Profile Picture: <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
-                            <div>About Me: {item.profile.about_me}</div>
-                            <div>
-                                Bio:
-                                <ul>
-                                    {Object.entries(item.bio).map(([key, value]) => (
-                                        key !== 'user_id' && (
-                                            <li key={key}>{key}: {value}</li>
-                                        )
-                                    ))}
-                                </ul>
-                            </div>
-                            <button onClick={() => handleDeleteRecommendation(item.user.id)}>Delete</button>
-                            
-                        </li>
-                    ))}
-                </ul>
-                
-            ) : (
-                <p id="no_rec_msg"></p>
-            )}
+                            <h3 className="name">{item.user.name}</h3>
+                            <a 
+                                href={`${REACT_SERVER}/users/${item.user.id}`} 
+                                rel="noopener noreferrer"
+                            >
+                                <button type="button" className="btn">
+                                    Check Profile
+                                </button>
+                            </a>
+                            <button 
+                                type="button" 
+                                className="btn" 
+                                onClick={() => handleDeleteRecommendation(item.user.id)}
+                            >
+                                Dismiss Match
+                            </button>
+                        </div>
+                        <div className="about">
+                            {item.profile.about_me}
+                        </div>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    ) : (
+        <div className="no-recs-container">
+        <p id="no-rec-msg"></p>
         </div>
+    )}
+</div>
     );
+    
 };
 
 
 export default Recs
+
+
+/*
+ <div className="recs-container">
+       
+            
+            <button onClick={() => handleUpdateRecommendation()} className="btn">Update Matches</button>
+            
+            {userRecs.length > 0 ? (
+                <ul className="recs-ul">
+                    {userRecs.map((item, index) => (
+                        <li key={item.user.id}>
+                           
+                                <div className="wrapper">
+                                    <div className="top-icons"></div>
+                                    <div className="profile">
+                                        <img src={${GO_SERVER}${item.user.profile_picture}} alt="Profile" className="thumbnail"/>
+                                        <div className="check"><i className="fas fa-check"></i></div>
+                                        <h3 className="name">{item.user.name}</h3>
+                                       
+                                        <a href={${REACT_SERVER}/users/${item.user.id}} rel="noopener noreferrer"> <button type="button" className="btn" >Check Profile</button></a>
+                                        <button type="button" className="btn" onClick={() => handleDeleteRecommendation(item.user.id)}>Dismiss Match</button>
+                                    
+                                    
+                                    </div>
+                                    <div className="about">
+                                     {item.profile.about_me}
+                                    </div>
+                                </div>
+                            
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p id="no_rec_msg">No recommendations available.</p>
+            )}
+        </div>
+    );
+    */

@@ -184,7 +184,10 @@ const User = () => {
     }
 
     return (
-        <div>
+        <div className="profile">
+           
+
+            
             {userProfile.user ? (
                 <div>
                     {showSuccessMessage && (
@@ -246,6 +249,7 @@ const User = () => {
                     ) : (
                         <p>Loading about...</p>
                     )}
+                    
                     {userProfile.bio ? (
                         <div>
                             <h2>Bio</h2>
@@ -293,3 +297,7 @@ const User = () => {
 };
 
 export default User;
+
+
+
+

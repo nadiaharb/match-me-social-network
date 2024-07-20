@@ -10,6 +10,7 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
     const [name, setName] = useState('');
     const [aboutMe, setAboutMe] = useState('');
     const [profilePic, setProfilePic] = useState(null);
+    const maxAboutMeLength = 200; //
 
     useEffect(() => {
         // Initialize the state with existing user data
@@ -61,21 +62,27 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
         <Modal isOpen={isOpen} onRequestClose={onClose}>
             <h2>Update Profile</h2>
             <form onSubmit={handleSubmit}>
-                <div>
-                    <label>Name:</label>
-                    <input type="text" value={name} onChange={handleNameChange} />
-                </div>
-                <div>
-                    <label>About Me:</label>
-                    <textarea value={aboutMe} onChange={handleAboutMeChange}></textarea>
-                </div>
-                <div>
-                    <label>Profile Picture:</label>
-                    <input type="file" onChange={handleProfilePicChange} />
-                </div>
-                <button type="submit">Update</button>
-                <button type="button" onClick={onClose}>Cancel</button>
-            </form>
+      <div>
+        <label>Name:</label>
+        <input type="text" value={name} onChange={handleNameChange} />
+      </div>
+      <div>
+        <label>About Me:</label>
+        <textarea
+          value={aboutMe}
+          onChange={handleAboutMeChange}
+          maxLength={maxAboutMeLength}
+          placeholder="Tell us about yourself..."
+        />
+        <p>{maxAboutMeLength - aboutMe.length} characters remaining</p>
+      </div>
+      <div>
+        <label>Profile Picture:</label>
+        <input type="file" onChange={handleProfilePicChange} />
+      </div>
+      <button type="submit">Update</button>
+      <button type="button" onClick={onClose}>Cancel</button>
+    </form>
         </Modal>
     );
 };

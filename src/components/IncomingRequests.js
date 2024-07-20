@@ -44,7 +44,7 @@ const IncomingRequests = () => {
     };
 
     return (
-        <div>
+        <div className-="reqs-container">
             <h1>Incoming Requests</h1>
             {incomingReqs && incomingReqs.senders_ids !== null ? (
                 incomingReqs.sender_users.map((user) => (
