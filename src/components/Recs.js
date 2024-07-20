@@ -95,6 +95,11 @@ const Recs = () => {
             <li>Widen Your Search Radius: Consider expanding your search to include more potential matches.</li>
         </ul>
         <p>By making these updates, you'll increase your chances of finding great recommendations!</p>
+         <img 
+                        src="http://localhost:8080/public/static/media/logo.png" 
+                        alt="Logo" 
+                        style="height:30rem; paddingTop: 5rem;" }} 
+                    />
                 `
                 return
             }
@@ -137,7 +142,7 @@ const Recs = () => {
         <ul className="recs-ul">
             {userRecs.map((item) => (
                 <li key={item.user.id}>
-                    <div className="wrapper">
+                    <div className="wrapper" style={{height:'33rem'}}>
                         <div className="top-icons"></div>
                         <div className="profile">
                             <img 

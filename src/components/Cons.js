@@ -105,33 +105,56 @@ const Cons = () => {
   }
 
   return (
-    <div>
-      <h1>Connections</h1>
+    <div className="recs-container">
+      
       {userConnections.length > 0 ? (
-        <ul>
+          <ul className="recs-ul">
           {userConnections.map((item, index) => (
             <li key={item.user.id}>
-              <div><a href={`/users/${item.user.id}`} rel="noopener noreferrer">
-                ID: {item.user.id}
-              </a></div>
-              <div>Name: {item.user.name}</div>
-              <div>Profile Picture: <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
-              <div>About Me: {item.profile.about_me}</div>
+               <div className="wrapper" style={{height:'33rem'}}>
+               <div className="top-icons"></div>
+               <div className="profile">
+               <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" className="thumbnail" />
+               <div className="check">
+                                <i className="fas fa-check"></i>
+                            </div>
+              <a href={`/users/${item.user.id}`} rel="noopener noreferrer">
+              <h3 className="name">{item.user.name}</h3>
+              </a>
+              
+             
               {authState.userID === userId ? (
-                <button onClick={() => handleDeleteConnection(item.user.id)}>Remove Connection</button>
+                <button type="button" 
+                className="btn"  onClick={() => handleDeleteConnection(item.user.id)}>Remove Connection</button>
               ) : (
                 <p></p>
               )}
               {authState.userID === userId ? (
-                <button onClick={() => startChat(item.user.id)}>Start Chatting</button>
+                <button  type="button" 
+                className="btn" onClick={() => startChat(item.user.id)}>Start Chatting</button>
               ) : (
                 <p></p>
               )}
+              </div>
+              <div className="about">
+                            
+               {item.profile.about_me}
+                        </div>
+              </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p>No connections found</p>
+        <div className="no-recs-container" style={{height:'80vh'}}>
+        <div id="no-rec-msg" style={{ display: 'block' }}>
+            <p>You have no connections at the moment. Explore recommendations to grow your network!</p>
+            <img 
+                src="http://localhost:8080/public/static/media/logo.png" 
+                alt="Logo" 
+                style={{ height: '30rem', paddingTop: '5rem' }} 
+            />
+        </div>
+    </div>
       )}
     </div>
   );
