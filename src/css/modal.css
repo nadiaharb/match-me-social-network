@@ -1,0 +1,42 @@
+.custom-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: flex-start; /* Align modal at the top */
+    justify-content: center;
+    padding-top: 3.125rem; 
+    margin-top: 5rem; 
+}
+
+.custom-modal-content {
+    width: 70vw; /* Width of the modal */
+    height: 60vh; /* Height of the modal */
+    background: white;
+    padding: 1.25rem; 
+    border-radius: 0.625rem; 
+    box-shadow: 0 0 0.625rem rgba(0, 0, 0, 0.1); 
+    position: relative;
+}
+
+.avatar {
+    width: 12.5rem; 
+    height: 12.5rem; 
+}
+
+.container {
+    width: 100%;
+}    
+
+
+@media (max-width: 990px) {
+    .custom-modal-content {
+        height: auto; 
+        width: 90vw; 
+        max-height: 80vh; 
+        overflow-y: auto; 
+}
+}

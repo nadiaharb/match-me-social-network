@@ -141,7 +141,7 @@ const Recs = () => {
         <ul className="recs-ul">
             {userRecs.map((item) => (
                 <li key={item.user.id}>
-                    <div className="wrapper" style={{height:'33rem'}}>
+                    <div className="wrapper" style={{height:'50rem'}}>
                         <div className="top-icons"></div>
                         <div className="profile">
                             <img 

@@ -81,7 +81,7 @@
   color: #007bff;
   text-decoration: none;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 2rem;
   font-weight: bold;
 }
 
@@ -139,12 +139,14 @@
   }
 
   .login-img img {
-    width: 30rem;
+    height: 40vh;
+    width: 50rem;
     display: block; /* Show image on larger screens */
     animation: fadeIn 2s ease-in forwards; /* Apply animation */
   }
 
   .login-container {
-    width: 30rem;
+    width: 50rem;
+    height: 40vh;
   }
 }
