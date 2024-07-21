@@ -12,7 +12,7 @@
 }
 
 .logo {
-  height: 6rem; 
+  height: 10rem; 
 }
 
 .logout-link {
@@ -21,6 +21,7 @@
   margin-right: 15rem;
   font-size: 1.25rem;
   cursor: pointer; 
+  font-size: 2rem;
 }
 
 .logout-link:hover {
@@ -37,7 +38,7 @@
 }
 
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .nav-toggle {
     display: block;
   }

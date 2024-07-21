@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useContext } from 'react';
-import '../css/incoming.css'
+import '../css/recs.css'
 import axios from "../axiosConfig"
 import { useParams } from 'react-router-dom';
 import { GO_SERVER } from '../config';

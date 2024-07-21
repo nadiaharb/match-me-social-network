@@ -5,6 +5,7 @@ import UpdateProfileModal from '../utils/profileUtils';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 import { getUserLocation } from '../utils/getLocation'
+import '../css/profile.css'
 const User = () => {
     const { authState } = useContext(AuthContext);
     const [userProfile, setUserProfile] = useState({
@@ -184,7 +185,7 @@ const User = () => {
     }
 
     return (
-        <div className="profile">
+        <div className="user-profile">
            
 
             

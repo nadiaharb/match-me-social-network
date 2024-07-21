@@ -3,7 +3,7 @@ import React, { useEffect, useState, useContext } from 'react';
 import axios from "../axiosConfig"
 import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
-
+import '../css/updateBio.css'
 import { GO_SERVER } from '../config';
 
 const UpdateBio = () => {
@@ -15,6 +15,8 @@ const UpdateBio = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
+        if (!authState.isLoading){
+            const userId = authState.userID;
         const fetchData = async () => {
             try {
                 const [bioResponse, importantFieldsResponse] = await Promise.all([
@@ -45,6 +47,7 @@ const UpdateBio = () => {
         };
 
         fetchData();
+    }
     }, [userId]);
 
     const handleChange = (e) => {
@@ -110,35 +113,72 @@ const UpdateBio = () => {
     }
 
     return (
-        <div>
-            <h1>Update Bio</h1>
-            <form onSubmit={handleSubmit}>
-                {Object.keys(formData).map((key) => (
-                    <div key={key}>
-                        <label htmlFor={key}>{key.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()}:</label>
-                        <input
-                            type="text"
-                            id={key}
-                            name={key}
-                            value={formData[key] || ''}
-                            onChange={handleChange}
-                        />
-                        <input
-                            type="checkbox"
-                            id={`${key}-important`}
-                            name={key}
-                            checked={importantFields[key] || false}
-                            onChange={handleCheckboxChange}
-                        />
-                        <label htmlFor={`${key}-important`}>Important</label>
+        <div className="container bootstrap snippets bootdey bio">
+        <h1 className="text-primary">Update Your Bio</h1>
+        <hr></hr>
+        <div className="row">
+            <div className="col-md-9 personal-info">   
+                <form onSubmit={handleSubmit} className="form-horizontal">
+                    <div className="form-group header-row bio-form">
+                        <div className="col-lg-3">
+                            <strong></strong>
+                        </div>
+                        <div className="col-lg-7">
+                            <strong></strong>
+                        </div>
+                        <div className="col-lg-2">
+                            <strong>Mark As Important</strong>
+                        </div>
                     </div>
-                ))}
-                <button type="submit">Update Bio</button>
-                <button type="button" onClick={handleCancel}>Cancel</button>
-            </form>
+                    {Object.keys(formData).map((key) => {
+                        // Exclude the UserID field
+                        if (key !== 'UserID') {
+                            return (
+                                <div key={key} className="form-group bio-form">
+                                    <label className="col-lg-3 control-label" htmlFor={key}>
+    {key
+        .replace(/([a-z])([A-Z])/g, '$1 $2') 
+        .toLowerCase()                    
+        .split(' ')                        
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1)) 
+        .join(' ')                         
+    }:
+</label>
+                                    <div className="col-lg-7">
+                                        <input
+                                            className="form-control"
+                                            type="text"
+                                            id={key}
+                                            name={key}
+                                            value={formData[key] || ''}
+                                            onChange={handleChange}
+                                        />
+                                    </div>
+                                    <div className="col-lg-2">
+                                        <input
+                                            type="checkbox"
+                                            id={`${key}-important`}
+                                            name={key}
+                                            checked={importantFields[key] || false}
+                                            onChange={handleCheckboxChange}
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        }
+                        return null; // Render nothing for UserID
+                    })}
+                    <button type="submit" className="btn btn-default" style={{ marginTop: '5rem' }}>Update Bio</button>
+                    <button type="button" className="btn btn-default" onClick={handleCancel}>Cancel</button>
+                </form>
+            </div>
         </div>
+    </div>
+    
+    
     );
 };
 
 
 export default UpdateBio;
+

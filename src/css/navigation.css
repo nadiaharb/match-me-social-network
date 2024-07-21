@@ -1,12 +1,12 @@
 /* Navigation.css */
 
 .vertical-nav {
-  width: 200px;
+  width: 25rem;
   background-color: black;
   position: fixed;
   top: 0;
   bottom: 0;
-  padding-top: 6rem; 
+  padding-top: 10rem; 
   height: 100vh;
   transition: transform 0.3s ease; /* Smooth transition for sliding */
 }
@@ -15,6 +15,8 @@
   list-style-type: none;
   padding: 0;
   margin: 0;
+  font-size: 1.7rem;
+  font-weight: bold;
 }
 
 .vertical-nav li {
@@ -37,7 +39,7 @@
 .vertical-nav li a:hover {
   color: #666; /* Hover color */
   transform: scale(1.1);
-  font-size: 1.2rem;
+  font-size: 2rem;
 }
 
 .nav-toggle {
