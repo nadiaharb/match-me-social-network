@@ -232,9 +232,15 @@
     margin-bottom: 1.5rem;
   }
 
+  .btn:hover {
+    background-color: #845477; /* Background color on hover */
+    color: #ffffff; /* Text color on hover */
+}
+
   .recs-container{
     margin-top: 10rem;
     padding-bottom: 6rem;
+    margin-right: 2rem;
   }
 
 

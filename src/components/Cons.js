@@ -111,13 +111,20 @@ const Cons = () => {
           <ul className="recs-ul">
           {userConnections.map((item, index) => (
             <li key={item.user.id}>
-               <div className="wrapper" style={{height:'33rem'}}>
+               <div className="wrapper" >
                <div className="top-icons"></div>
-               <div className="profile">
+               <div className="profile" style={{marginTop:'0'}}>
                <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" className="thumbnail" />
+               {authState.userID === userId ? (
+               
                <div className="check">
                                 <i className="fas fa-check"></i>
                             </div>
+               ) : (
+                <div className="check" style={{bottom: '5.5em'}}>
+                <i className="fas fa-check"></i>
+            </div>
+               )}            
               <a href={`/users/${item.user.id}`} rel="noopener noreferrer">
               <h3 className="name">{item.user.name}</h3>
               </a>
@@ -125,21 +132,20 @@ const Cons = () => {
              
               {authState.userID === userId ? (
                 <button type="button" 
-                className="btn"  onClick={() => handleDeleteConnection(item.user.id)}>Remove Connection</button>
+                style={{fontSize:'1.5rem'}}
+                className="btn"   onClick={() => handleDeleteConnection(item.user.id)}>Disconnect</button>
               ) : (
                 <p></p>
               )}
               {authState.userID === userId ? (
                 <button  type="button" 
+                style={{fontSize:'1.5rem'}}
                 className="btn" onClick={() => startChat(item.user.id)}>Start Chatting</button>
               ) : (
                 <p></p>
               )}
               </div>
-              <div className="about">
-                            
-               {item.profile.about_me}
-                        </div>
+             
               </div>
             </li>
           ))}

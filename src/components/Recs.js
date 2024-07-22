@@ -83,6 +83,7 @@ const Recs = () => {
           //  console.log(responseRecs.data);
 
             const { recommended_users_ids } = responseRecs.data;
+            
             if (recommended_users_ids.length===0){
                 document.getElementById("no-rec-msg").style.display='block'
                 document.getElementById("no-rec-msg").innerHTML=`
@@ -101,6 +102,7 @@ const Recs = () => {
                     />
                 `
                 return
+                
             }
             const fetchUserDetails = async (userId) => {
                 try {
