@@ -46,7 +46,7 @@ const User = () => {
     const fetchData = async (url, setStateKey) => {
         try {
             const response = await axios.get(url);
-            console.log(response.data)
+           
             setUserProfile(prevState => ({
                 ...prevState,
                 [setStateKey]: response.data
@@ -92,7 +92,7 @@ const User = () => {
         navigate(`/update_bio`);
     };
     const handleSetLocation=()=>{
-        console.log('set location')
+       
         navigate(`/set_location`)
     }
     const handleLocateMe = async () => {
@@ -114,7 +114,7 @@ const User = () => {
                     radius: parseInt(radius, 10),
                 });
     
-                console.log('Location set successfully:', { location, radius });
+                
             
             const response = await axios.get(`${GO_SERVER}/api/users/${userId}/location`);
             const newLocation = response.data.location; 
@@ -125,7 +125,7 @@ const User = () => {
                 location: { location, radius }
             }));
 
-            console.log('New data fetched successfully.');
+            
 
             } else {
                 console.log("No city name available.");
@@ -140,20 +140,12 @@ const User = () => {
 
     const handleSendRequest = async () => {
         try {
-           // console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
-            //console.log(`Receiver: ${userId}`);
+          
 
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
                 sender: parseInt(authState.userID, 10),
                 receiver: parseInt(userId, 10),
             });
-             /*
-            const updatedIncomingRequestsResponse = await axios.get(
-                `${GO_SERVER}/api/users/${userId}/incominglist`
-            );
-              console.log(updatedIncomingRequestsResponse.data)
-            setUserProfile(updatedIncomingRequestsResponse.data);
-            */
             await fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, 'incomingReqs');
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
@@ -188,7 +180,6 @@ const User = () => {
     };
     const { user, about, bio } = userProfile;
     const { isModalOpen, showSuccessMessage,validationStatus } = uiState;
-    console.log(validationStatus)
     if (validationStatus === 'unauthorized') {
         return <div className="container"><p style={{marginLeft:'15rem', fontSize:'2rem'}}>User not found</p></div>
     }
@@ -282,7 +273,7 @@ const User = () => {
     <>
         <li className="title-li" style={{ textAlign: 'left' }}>PERSONAL INFORMATION</li>
         {Object.entries(userProfile.bio).map(([key, value]) => {
-            // Check if the key is 'user_id' and skip rendering if it is
+           
             if (key === 'user_id') return null; // Skip this key
 
             return (

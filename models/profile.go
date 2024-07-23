@@ -4,18 +4,14 @@ import "github.com/golang-jwt/jwt/v4"
 
 // Chat implementation should be Real-Time
 
-// Given the spec details, AboutMe needs to be a specific struct contained within User
-// Bio also needs to be a specific struct contained within user
 type User struct {
 	ID             int
 	Name           string
 	ProfilePicture string
 	AboutMe        *string
 	Bio            *string
-	Email          string // Use pointers to handle null values
+	Email          string
 	Password       string
-	//Recommendations []*User
-	//Connections     []*User
 }
 
 type Credentials struct {
@@ -32,15 +28,11 @@ type Recommendation struct {
 	UserID           int `json:"user_id"`
 	RecommendationID int `json:"recommendation_id"`
 	Points           int `json:"points"`
-	//User             *User `json:"user"`
-	//RecommendedUser  *User `json:"recommended_user"`
 }
 
 type Connection struct {
 	UserID       int `json:"user_id"`
 	ConnectionID int `json:"connection_id"`
-	//User          *User `json:"user"`
-	//ConnectedUser *User `json:"connected_user"`
 }
 
 type Outgoing_Requests struct {

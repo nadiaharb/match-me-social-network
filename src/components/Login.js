@@ -3,6 +3,8 @@ import '../css/login.css';  // We'll add some styles for this component
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
+import  ImageCarousel from '../components/common/ImageCarousel'
+
 
 
 function Login() {
@@ -59,12 +61,11 @@ function Login() {
 
     return (
         <div className='login-main-container'>
+         
+       
            <div className='login-img'>
-        <img 
-                        src="http://localhost:8080/public/static/media/logo.png" 
-                        alt="Logo" 
-                        
-                    />
+           <ImageCarousel />
+    
         </div>
         <div className="login-container">
             <h2 className='login-h2'>{isLogin ? 'Login' : 'Register'}</h2>

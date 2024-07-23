@@ -1,4 +1,4 @@
-package recommendations
+package locations
 
 import (
 	"encoding/json"

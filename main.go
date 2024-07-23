@@ -13,8 +13,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-//var jwtKey = []byte(os.Getenv("JWT_SECRET_KEY"))
-
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Set CORS headers
@@ -79,7 +77,6 @@ func startServer() {
 	// Apply ErrorHandler middleware
 	http.Handle("/", errors_middleware.ErrorHandler(mux))
 
-	// Serve the login.html and register.html files
 	// Serve static files from the public directory
 	mux.Handle("/public/", http.StripPrefix("/public/", http.FileServer(http.Dir("./public"))))
 
@@ -99,35 +96,13 @@ func startServer() {
 	mux.HandleFunc("/me/location", controllers.JwtMiddleware(controllers.GetMeLocation))
 	mux.HandleFunc("/update_recommendations", controllers.JwtMiddleware(controllers.UpdateRecommendations))
 
-	// API ROUTES
 	// USERS ROUTE
 	mux.Handle("/api/users/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper(http.HandlerFunc(controllers.UserHandler))))
-	//mux.HandleFunc("/validate/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper))
 
 	// CHAT ROUTES
 	//mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
 	//mux.HandleFunc("/api/chat/sessions/{sessionId}/messages", controllers.JwtMiddleware(controllers.InitSession))
 	//mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))
-
-	// Shouldn't the above handler actually theoretically handle all of the below cases?
-	/*
-			mux.HandleFunc("/api/users", controllers.JwtMiddleware(controllers.UserHandler))
-			mux.HandleFunc("/api/users/{id}/profile", controllers.JwtMiddleware(controllers.UserHandler))
-			mux.HandleFunc("/api/users/{id}/bio", controllers.JwtMiddleware(controllers.UserHandler))
-			mux.HandleFunc("/api/users/{id}/location", controllers.JwtMiddleware(controllers.UserHandler))
-
-			mux.HandleFunc("/api/users/{id}/incomingreq", controllers.JwtMiddleware(controllers.UserHandler)) //put
-
-		mux.HandleFunc("/api/users/{id}/incominglist", controllers.JwtMiddleware(controllers.UserHandler))
-		/*mux.HandleFunc("/api/users/{id}/outgoinglist", controllers.JwtMiddleware(controllers.UserHandler))
-		// Connections route for requesting other users connections
-		mux.HandleFunc("/api/users/{id}/connections", controllers.JwtMiddleware(controllers.UserHandler))
-		mux.HandleFunc("/api/users/{id}/blacklist", controllers.JwtMiddleware(controllers.UserHandler))
-	*/
-	// Apply JWT middleware to protected routes!!
-	// These need to be tested with React itself to actually properly emulate JWT interactivity.
-	//mux.HandleFunc("/", controllers.MainPageHandler)
-	// This works
 
 	internal.Logger.Print("Starting server...", os.Getenv("GO_SERVER_PORT"))
 	internal.Logger.Print(http.ListenAndServe(os.Getenv("GO_SERVER_PORT"), corsMux))

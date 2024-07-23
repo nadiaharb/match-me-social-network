@@ -150,7 +150,6 @@ func (bio *Bio) UpdateBio(userID int) error {
 	return nil
 }
 
-// should be MODIFIED????
 func (user User) AddRecommendation(recommendationID, points int) error {
 	upsertQuery := `
         INSERT INTO recommendations (user_id, recommendation_id, points)
@@ -165,7 +164,6 @@ func (user User) AddRecommendation(recommendationID, points int) error {
 	return nil
 }
 
-// should be MODIFIED????
 func (user User) AddConnection(userID, connectionID int) error {
 	existingConnectionQuery := `
         SELECT COUNT(*)
@@ -516,12 +514,6 @@ func (user *User) DeleteOutgoingRequest(userID int, receiverID int) error {
 		return fmt.Errorf("error updating outgoing request: %v", err)
 	}
 
-	/*
-		err = user.DeleteIncomingRequest(receiverID, userID)
-		if err != nil {
-			return fmt.Errorf("error deleting corresponding incoming request: %v", err)
-		}
-	*/
 	return nil
 }
 

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"regexp"
 
+	"match-me-web/locations"
 	"match-me-web/models"
-	"match-me-web/recommendations"
 	"match-me-web/services"
 	"strings"
 )
@@ -52,7 +52,7 @@ func CompareUsersLocations(userID int) ([]int, error) {
 			minRadius = loc.Radius
 		}
 
-		if recommendations.IsWithinRadius(authUserLocation.Latitude, authUserLocation.Longitude, loc.Latitude, loc.Longitude, float64(minRadius)) {
+		if locations.IsWithinRadius(authUserLocation.Latitude, authUserLocation.Longitude, loc.Latitude, loc.Longitude, float64(minRadius)) {
 			//fmt.Printf("User ID %d is within radius from auth user\n", loc.UserID)
 			usersWithinRadius = append(usersWithinRadius, loc.UserID)
 		}

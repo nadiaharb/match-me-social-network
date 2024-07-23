@@ -21,7 +21,7 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%); /* Center the overlay */
-    color: white; /* Text color */
+    color: #f0f0f0; /* Text color */
     text-align: center; /* Center-align text */
     padding: 1rem; /* Add some padding */
     z-index: 1; /* Ensure text is above the video */

@@ -269,7 +269,7 @@
     justify-content: center;
     height: 100vh; /* Full viewport height for centering */
     padding: 20px;
-    background-color: #f9f9f9; /* Light background color */
+    background-color: #f0f0f0; /* Light background color */
 
 }
 
@@ -319,3 +319,14 @@
 }
 
 
+@media (max-width: 960px) {
+.recs-ul{
+  flex-direction: column;
+}
+.wrapper{
+  width: 100%;
+}
+.check{
+  display: none;
+}
+}

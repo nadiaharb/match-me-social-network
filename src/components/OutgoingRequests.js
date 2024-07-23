@@ -19,7 +19,7 @@ const OutgoingRequests =()=>{
 
             const response= await axios.get(`${GO_SERVER}/api/users/${userId}/outgoinglist`)
             setOutgoingReqs(response.data)
-            console.log(response.data)   
+
         }catch (error){
             console.error('Error fetching user recommendations data:', error);
            }
@@ -34,7 +34,7 @@ const OutgoingRequests =()=>{
                 userIdToDelete: userIdToDelete
             
             });
-            console.log(`Delete request to user ID: ${userIdToDelete}`);
+           
             const updatedResponse = await axios.get(`${GO_SERVER}/api/users/${userId}/outgoinglist`);
             setOutgoingReqs(updatedResponse.data)
         } catch (error) {

@@ -2,7 +2,7 @@
 
 .vertical-nav {
   width: 25rem;
-  background-color: black;
+  
   position: fixed;
   top: 0;
   bottom: 0;
@@ -25,14 +25,14 @@
 }
 
 .vertical-nav li a {
-  color: white;
+  color:#666 ;
   text-decoration: none;
   display: block;
   transition: color 0.3s ease, transform 0.3s ease, font-size 0.3s ease; /* Add smooth transitions */
 }
 
 .vertical-nav li.active a {
-   color: #666;
+   color: black;
   text-decoration: underline;
   font-weight: bold; /* Optional: make the text bold */
 }

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"match-me-web/internal"
-	"match-me-web/recommendations"
+	"match-me-web/locations"
 
 	"match-me-web/models"
 	"match-me-web/services"
@@ -455,7 +455,7 @@ func UpdateUserLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	//add error handling
-	lat, lng, _ := recommendations.GetLatLngByCity(location.Location)
+	lat, lng, _ := locations.GetLatLngByCity(location.Location)
 	location.Latitude = lat
 	location.Longitude = lng
 	user.UpdateLocation(location.Location, location.Radius, location.Latitude, location.Longitude)

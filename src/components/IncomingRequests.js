@@ -15,12 +15,10 @@ const IncomingRequests = () => {
       const style_cont = {
         height: '80vh'
       };
-   // const { userId: paramUserId } = useParams();
+
   
     const [incomingReqs, setIncomingReqs] = useState(null)
-    // If userId is not present in URL, set it to a default value
-    console.log(`Incoming Requests loaded!`)
-    //const userId = paramUserId || authState.userID;
+   
     const userId =authState.userID;
     useEffect(() => {
         if (!authState.isLoading) {

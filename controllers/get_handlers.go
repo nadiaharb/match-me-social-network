@@ -404,13 +404,13 @@ func ValidateProfileView(w http.ResponseWriter, r *http.Request, requestedProfil
 			return
 		}
 	}
-
-	err = SettleRecommendations(userID)
-	if err != nil {
-		errors_middleware.HandleError(w, fmt.Errorf("failed to settle recommendations %v", err))
-		return
-	}
-
+	/*
+		err = SettleRecommendations(userID)
+		if err != nil {
+			errors_middleware.HandleError(w, fmt.Errorf("failed to settle recommendations %v", err))
+			return
+		}
+	*/
 	recommendations, err := FetchRecommendations(userID)
 	if err != nil {
 		errors_middleware.HandleError(w, fmt.Errorf("failed to fetch recommendations %v", err))
