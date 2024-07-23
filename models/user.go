@@ -53,6 +53,28 @@ func (user User) DeleteUser() error {
 	return nil
 }
 
+func GetUserByID(userID int) (string, error) {
+	var username string
+	err := db.DB.QueryRow(`SELECT name FROM users WHERE id = $1`, userID).Scan(&username)
+	if err != nil {
+		return "", fmt.Errorf("error fetching user by ID: %v", err)
+	}
+	return username, nil
+}
+
+// GetUserNamesByIDs fetches user names by their IDs using the existing GetUserByID function
+func GetUserNamesByIDs(userIDs []int) (map[int]string, error) {
+	userNames := make(map[int]string)
+	for _, userID := range userIDs {
+		username, err := GetUserByID(userID)
+		if err != nil {
+			return nil, fmt.Errorf("error fetching user by ID %d: %v", userID, err)
+		}
+		userNames[userID] = username
+	}
+	return userNames, nil
+}
+
 // Should probably be refactored into separate functions.
 // ?? What should be refactored into separate functions?
 // update bio, about me or profile pic

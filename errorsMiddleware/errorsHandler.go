@@ -3,6 +3,7 @@ package errors_middleware
 import (
 	"errors"
 	"fmt"
+	"match-me-web/internal"
 	"net/http"
 	"strings"
 )
@@ -49,11 +50,11 @@ func (e *AppError) Error() string {
 func HandleError(w http.ResponseWriter, err error) {
 	var appErr *AppError
 
-	fmt.Printf("Error received: %T - %v\n", err, err) // Debug: Print error type and details
+	internal.Logger.Printf("Error received: %T - %v\n", err, err) // Debug: Print error type and details
 
 	// Check if err is of type *AppError
 	if errors.As(err, &appErr) {
-		fmt.Println("Handling AppError:", appErr.Message)
+		internal.Logger.Print("Handling AppError:", appErr.Message)
 
 		// Handle specific error cases
 		switch appErr.Message {
@@ -76,6 +77,6 @@ func HandleError(w http.ResponseWriter, err error) {
 	}
 
 	// Handle other types of errors
-	fmt.Println("Handling Internal Server Error:", err)
+	internal.Logger.Println("Handling Internal Server Error:", err)
 	http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 }

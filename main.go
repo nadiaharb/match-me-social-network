@@ -11,6 +11,7 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
+	"golang.org/x/net/websocket"
 )
 
 //var jwtKey = []byte(os.Getenv("JWT_SECRET_KEY"))
@@ -110,9 +111,12 @@ func startServer() {
 	mux.HandleFunc("/validate/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper))
 
 	// CHAT ROUTES
-	mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
+	// How to use ChatSession routes?
+	mux.Handle("/ws/chat/", websocket.Handler(controllers.ChatSession))
+	//mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
 	//mux.HandleFunc("/api/chat/sessions/{sessionId}/messages", controllers.JwtMiddleware(controllers.InitSession))
 	mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))
+	mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.GetSessionMessages))
 
 	// Shouldn't the above handler actually theoretically handle all of the below cases?
 	/*

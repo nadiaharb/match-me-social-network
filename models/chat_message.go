@@ -1,6 +1,7 @@
 package models
 
 import (
+	"database/sql"
 	"fmt"
 	"match-me-web/db"
 	"match-me-web/internal"
@@ -14,6 +15,13 @@ type ChatMessage struct {
 	Message    string    `json:"message"`
 	Timestamp  time.Time `json:"timestamp"`
 	Read       bool      `json:"read"`
+}
+
+// ChatMessageWithUserNames represents a chat message with user names
+type ChatMessageWithUserNames struct {
+	ChatMessage
+	SenderName   string `json:"senderName"`
+	ReceiverName string `json:"receiverName"`
 }
 
 type ChatSession struct {
@@ -33,6 +41,15 @@ type UnreadMessages struct {
 	UserID        int `json:"user_id"`
 	ChatSessionID int `json:"chat_session_id"`
 	Count         int `json:"count"`
+}
+
+type InitSessionRequest struct {
+	User1ID int `json:"user1ID"`
+	User2ID int `json:"user2ID"`
+}
+
+type InitSessionResponse struct {
+	SessionID int `json:"sessionID"`
 }
 
 func InitChatSession(user1ID, user2ID int) (int, error) {
@@ -69,4 +86,84 @@ func InitChatSession(user1ID, user2ID int) (int, error) {
 	}
 
 	return sessionID, nil
+}
+
+// GetChatSessionByParticipants checks if a chat session exists between two users
+func GetChatSessionByParticipants(user1ID, user2ID int) (*ChatSession, error) {
+	var session ChatSession
+	err := db.DB.QueryRow(`
+        SELECT cs.id, cs.created_at, cs.updated_at, cs.last_message_id
+        FROM chat_sessions cs
+        JOIN chat_messages cm1 ON cs.id = cm1.chat_session_id
+        JOIN chat_messages cm2 ON cs.id = cm2.chat_session_id
+        WHERE (cm1.sender_id = $1 AND cm2.receiver_id = $2) OR (cm1.sender_id = $2 AND cm2.receiver_id = $1)
+        LIMIT 1
+    `, user1ID, user2ID).Scan(&session.ID, &session.CreatedAt, &session.UpdatedAt, &session.LastMessageID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("error checking for existing chat session: %v", err)
+	}
+	return &session, nil
+}
+
+func GetChatMessages(sessionID, page, pageSize int) ([]ChatMessage, int, error) {
+	offset := (page - 1) * pageSize
+	var messages []ChatMessage
+	var totalCount int
+
+	// Get total count of messages
+	err := db.DB.QueryRow(`
+        SELECT COUNT(*) 
+        FROM chat_messages 
+        WHERE chat_session_id = $1
+    `, sessionID).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Fetch paginated messages
+	rows, err := db.DB.Query(`
+        SELECT id, sender_id, receiver_id, message, timestamp, read
+        FROM chat_messages
+        WHERE chat_session_id = $1
+        ORDER BY timestamp DESC
+        LIMIT $2 OFFSET $3
+    `, sessionID, pageSize, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var msg ChatMessage
+		err := rows.Scan(&msg.ID, &msg.SenderID, &msg.ReceiverID, &msg.Message, &msg.Timestamp, &msg.Read)
+		if err != nil {
+			return nil, 0, err
+		}
+		messages = append(messages, msg)
+	}
+
+	return messages, totalCount, nil
+}
+
+// CheckSessionValidity checks if a user has a valid chat session
+func CheckSessionValidity(userID int, sessionID int) (bool, error) {
+	var count int
+	err := db.DB.QueryRow(`
+        SELECT COUNT(*) 
+        FROM unread_messages 
+        WHERE chat_session_id = $1 AND user_id = $2
+    `, sessionID, userID).Scan(&count)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return false, nil
+		}
+		internal.Logger.Printf("error checking session validity: %v", err)
+		return false, fmt.Errorf("error checking session validity: %v", err)
+	}
+
+	return count > 0, nil
 }

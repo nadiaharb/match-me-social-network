@@ -1,13 +1,43 @@
-import React, { useContext } from 'react';
-import '../css/app.css';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState, useContext } from 'react';
+import { Link } from 'react-router-dom';
+import axios from 'axios';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 
-// Placeholder for displaying all of users' active chats
-
 const Chats = () => {
+    const [chats, setChats] = useState([]);
+    const { authState } = useContext(AuthContext);
 
-}
+    useEffect(() => {
+        const fetchChats = async () => {
+            try {
+                const response = await axios.get(`${GO_SERVER}/api/user/chats`, {
+                    headers: {
+                        Authorization: `Bearer ${authState.token}`
+                    }
+                });
 
-export default Chats
+                setChats(response.data);
+            } catch (error) {
+                console.error('Error fetching chats:', error);
+            }
+        };
+
+        fetchChats();
+    }, [authState.token]);
+
+    return (
+        <div className="chats">
+            <h1>Your Chats</h1>
+            <ul>
+                {chats.map(chat => (
+                    <li key={chat.sessionID}>
+                        <Link to={`/chat/${chat.sessionID}`}>{chat.name}</Link>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
+
+export default Chats;

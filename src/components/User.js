@@ -12,7 +12,7 @@ const User = () => {
         about: null,
         bio: null,
         location: null,
-        connections:null
+        connections: null
     });
     const [uiState, setUiState] = useState({
         isModalOpen: false,
@@ -81,14 +81,14 @@ const User = () => {
         };
         if (authState.userID) {
             fetchUserData();
-            
+
         }
     }, [authState.userID, paramUserId, userId]);
 
     const handleUpdateBio = () => {
         navigate(`/update_bio`);
     };
-    const handleSetLocation=()=>{
+    const handleSetLocation = () => {
         console.log('set location')
         navigate(`/set_location`)
     }
@@ -96,33 +96,33 @@ const User = () => {
         try {
             // Fetch the city name based on user's geolocation
             const cityName = await getUserLocation();
-    
+
             if (cityName) {
                 console.log("Received City Name:", cityName);
                 const userId = authState.userID;
                 const location = cityName;
-                const radius = 30; 
-    
-               
-                
+                const radius = 30;
+
+
+
                 await axios.put(`${GO_SERVER}/api/users/${userId}/location`, {
                     user_id: userId,
                     location: location,
                     radius: parseInt(radius, 10),
                 });
-    
+
                 console.log('Location set successfully:', { location, radius });
-            
-            const response = await axios.get(`${GO_SERVER}/api/users/${userId}/location`);
-            const newLocation = response.data.location; 
 
-            // Update only the location part of the userProfile state
-            setUserProfile(prevProfile => ({
-                ...prevProfile,
-                location: { location, radius }
-            }));
+                const response = await axios.get(`${GO_SERVER}/api/users/${userId}/location`);
+                const newLocation = response.data.location;
 
-            console.log('New data fetched successfully.');
+                // Update only the location part of the userProfile state
+                setUserProfile(prevProfile => ({
+                    ...prevProfile,
+                    location: { location, radius }
+                }));
+
+                console.log('New data fetched successfully.');
 
             } else {
                 console.log("No city name available.");
@@ -137,7 +137,7 @@ const User = () => {
 
     const handleSendRequest = async () => {
         try {
-           // console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
+            // console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
             //console.log(`Receiver: ${userId}`);
 
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
@@ -148,9 +148,9 @@ const User = () => {
             const updatedIncomingRequestsResponse = await axios.get(
                 `${GO_SERVER}/api/users/${userId}/incominglist`
             );
-             
+
             setIncomingReqs(updatedIncomingRequestsResponse.data);
-            
+
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));
@@ -175,15 +175,15 @@ const User = () => {
 
     const getRequestStatusMessage = (user) => {
         if (userProfile.connections?.connected_users_ids?.includes(parseInt(authState.userID))) {
-        return <span style={{ color: 'green' }}>You are friends with {user.name}</span>;
-    }
-    if (userProfile.incomingReqs?.senders_ids?.includes(parseInt(authState.userID))) {
-        return <span style={{ color: 'red' }}>Your request to {user.name} is pending</span>;
-    }
-    return <button onClick={() => handleSendRequest(user.ID)}>Send request</button>;
+            return <span style={{ color: 'green' }}>You are friends with {user.name}</span>;
+        }
+        if (userProfile.incomingReqs?.senders_ids?.includes(parseInt(authState.userID))) {
+            return <span style={{ color: 'red' }}>Your request to {user.name} is pending</span>;
+        }
+        return <button onClick={() => handleSendRequest(user.ID)}>Send request</button>;
     };
     const { user, about, bio } = userProfile;
-    const { isModalOpen, showSuccessMessage,validationStatus } = uiState;
+    const { isModalOpen, showSuccessMessage, validationStatus } = uiState;
     if (validationStatus === 'unauthorized') {
         return <p>Unauthorized access</p>;
     }
@@ -267,34 +267,34 @@ const User = () => {
                         <p>The bio information hasn't been added yet.</p>
                     )}
                     {userProfile.location ? (
-    <div>
-        <h2>Location</h2>
-        {userProfile.location.location ? (
-            <>
-                <div>{userProfile.location.location}</div>
-                <div>Radius: {userProfile.location.radius}</div>
-            </>
-        ) : (
-            <p>Location not set</p>
-        )}
-        {authState.userID === userId && (
-           <>
-           <button onClick={handleSetLocation}>Set Location</button>
-           <p>OR</p>
-           <button onClick={handleLocateMe}>Locate Me</button>
-       </>
-        )}
-    </div>
-) : (
-    <p>Loading location...</p>
-)}
+                        <div>
+                            <h2>Location</h2>
+                            {userProfile.location.location ? (
+                                <>
+                                    <div>{userProfile.location.location}</div>
+                                    <div>Radius: {userProfile.location.radius}</div>
+                                </>
+                            ) : (
+                                <p>Location not set</p>
+                            )}
+                            {authState.userID === userId && (
+                                <>
+                                    <button onClick={handleSetLocation}>Set Location</button>
+                                    <p>OR</p>
+                                    <button onClick={handleLocateMe}>Locate Me</button>
+                                </>
+                            )}
+                        </div>
+                    ) : (
+                        <p>Loading location...</p>
+                    )}
                 </div>
             ) : (
                 <p>Loading user profile...</p>
             )}
         </div>
     );
-    
+
 };
 
 export default User;

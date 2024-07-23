@@ -6,22 +6,21 @@ import { AuthContext } from './AuthContext';
 
 const Recs = () => {
     const { authState } = useContext(AuthContext);
-    const currentUserId=authState.userID;
-   // const [currentUserId, setCurrentUserId] = useState(null);
+    const currentUserId = authState.userID;
+    // const [currentUserId, setCurrentUserId] = useState(null);
     const [userRecs, setUserRecs] = useState([]);
 
     useEffect(() => {
         const fetchUserData = async () => {
             try {
                 // Simulating current user ID from headers
-               // const currentUserIdFromHeader = authState.userID;
-               // setCurrentUserId(currentUserIdFromHeader);
+                // const currentUserIdFromHeader = authState.userID;
+                // setCurrentUserId(currentUserIdFromHeader);
                 //console.log(currentUserId)
 
                 // Fetch recommendations
                 const responseRecs = await axios.get(`${GO_SERVER}/recommendations`);
                 const { recommended_users_ids } = responseRecs.data;
-                
 
                 // Function to fetch user data
                 const fetchUserDetails = async (userId) => {
@@ -53,7 +52,7 @@ const Recs = () => {
 
                 // Update state with combined data
                 setUserRecs(validRecommendedUsersData);
-                 console.log(validRecommendedUsersData)
+                console.log(validRecommendedUsersData)
             } catch (error) {
                 console.error('Error fetching user recommendations data:', error);
             }
@@ -110,7 +109,7 @@ const Recs = () => {
                                 </ul>
                             </div>
                             <button onClick={() => handleDeleteRecommendation(item.user.id)}>Delete</button>
-                            
+
                         </li>
                     ))}
                 </ul>

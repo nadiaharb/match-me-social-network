@@ -69,7 +69,7 @@ const Cons = () => {
 
       fetchUserData();
     }
-  }, [userId, authState.isLoading]); // Only run effect if userId changes
+  }, [authState.userID, authState.isLoading, userId]); // Only run effect if userId changes
 
   const handleDeleteConnection = async (connectedUserId) => {
     try {
@@ -94,7 +94,7 @@ const Cons = () => {
       });
 
       if (response.data && response.data.sessionID) {
-        navigate(`/chat/${response.data.sessionID}`);
+        navigate(`/chat/${response.data.sessionID}/${connectedUserID}`);
       } else {
         console.error('Failed to create chat session');
       }

@@ -53,8 +53,8 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		Value:    token,
 		Expires:  time.Now().Add(24 * time.Hour),
 		HttpOnly: true,
-		Secure:   true, // Set to true in production
-		Path:     "/",  // Ensure the cookie is available on all paths
+		Secure:   false, // Set to true in production
+		Path:     "/",   // Ensure the cookie is available on all paths
 	})
 
 	w.Header().Set("Content-Type", "application/json")
@@ -153,6 +153,7 @@ func ValidateToken(w http.ResponseWriter, r *http.Request) {
 	// Get the token from the cookie
 	cookie, err := r.Cookie("token")
 	if err != nil {
+		internal.Logger.Printf("Error encountered when getting cookie!")
 		if err == http.ErrNoCookie {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return

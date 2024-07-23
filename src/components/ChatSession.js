@@ -1,66 +1,277 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import '../css/app.css';
-import { useNavigate, Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 import axios from "../axiosConfig";
 
+const MAX_RETRY_ATTEMPTS = 5;
+const RETRY_DELAY = 3000; // 3 seconds
+
 const ChatSession = () => {
+    const { sessionId, connectedUserId } = useParams();
     const { authState } = useContext(AuthContext);
-    const { sessionId } = useParams();
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
+    const [isTyping, setIsTyping] = useState(false);
+    const [typingUsers, setTypingUsers] = useState([]);
+
+    const [wsConnected, setWsConnected] = useState(false); // New state for WebSocket connection
+
+    const typingTimeoutRef = useRef(null);
+    const [userNames, setUserNames] = useState(() => {
+        const savedUserNames = localStorage.getItem('userNames');
+        return savedUserNames ? JSON.parse(savedUserNames) : {};
+    });
+
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+
+    const socketRef = useRef(null);
+    const messageContainerRef = useRef(null);
+    const userNamesRef = useRef(userNames);
+
+    const handleScroll = () => {
+        const container = messageContainerRef.current;
+        if (container.scrollTop === 0 && currentPage < totalPages) {
+            fetchMessages(currentPage + 1);
+        }
+    };
 
     useEffect(() => {
-        const startChat = async (connectedUserID) => {
+        userNamesRef.current = userNames;
+    }, [userNames]);
+
+
+    useEffect(() => {
+        const container = messageContainerRef.current;
+        container.addEventListener('scroll', handleScroll);
+        return () => container.removeEventListener('scroll', handleScroll);
+    }, [currentPage, totalPages]);
+
+    const fetchUserNames = async (userIds) => {
+        const uniqueUserIds = Array.from(new Set(userIds));
+        const unknownUserIds = uniqueUserIds.filter(id => !userNamesRef.current[id]);
+
+        if (unknownUserIds.length > 0) {
             try {
-                const response = await axios.post(`/api/chat/sessions/init`, {
-                    user1ID: authState.userID,
-                    user2ID: connectedUserID
+                const userRequests = unknownUserIds.map(id =>
+                    axios.get(`/api/users/${id}`).catch(error => {
+                        console.error(`Error fetching user ${id}:`, error);
+                        return null;
+                    })
+                );
+
+                const userResponses = await Promise.all(userRequests);
+
+                const newUserNames = userResponses.reduce((acc, response) => {
+                    if (response && response.data) {
+                        acc[response.data.id] = response.data.name;
+                    }
+                    return acc;
+                }, {});
+
+                setUserNames(prevUserNames => {
+                    const updatedUserNames = { ...prevUserNames, ...newUserNames };
+                    localStorage.setItem('userNames', JSON.stringify(updatedUserNames));
+                    return updatedUserNames;
                 });
-                if (response.data && response.data.sessionId) {
-                    navigate(`/chat/${response.data.sessionId}`);
-                } else {
-                    console.error('Failed to create chat session');
-                }
             } catch (error) {
-                console.error('Error starting chat:', error);
+                console.error('Error fetching user names:', error);
+            }
+        }
+    };
+
+
+    const fetchMessages = useCallback(async (page = 1) => {
+        try {
+            console.log("Trying to fetch messages.")
+            const response = await axios.get(`/api/chat/sessions/${sessionId}/messages?page=${page}&pageSize=20`);
+            if (response.data && Array.isArray(response.data.messages)) {
+                // Iterate through each message to log its fields
+                response.data.messages.forEach((message, index) => {
+                    console.log(`Message ${index}:`);
+                    Object.entries(message).forEach(([key, value]) => {
+                        console.log(`  ${key}: ${value}`);
+                    });
+                });
+                const newMessages = response.data.messages.reverse();
+                console.log("New messages array:", newMessages);
+
+                setMessages(prevMessages => {
+                    const updatedMessages = [...newMessages, ...prevMessages];
+                    // Remove duplicates based on message ID
+                    return Array.from(new Map(updatedMessages.map(item => [item.id, item])).values());
+                });
+                setTotalPages(response.data.totalPages);
+                setCurrentPage(response.data.currentPage);
+                setTotalCount(response.data.totalCount);
+
+                const userIds = newMessages.flatMap(msg => [msg.sender_id, msg.receiver_id]);
+
+                console.log("User IDs to fetch:", userIds);
+
+                fetchUserNames(userIds);
+            } else {
+                console.warn("No messages found for this session");
+            }
+        } catch (error) {
+            console.error('Error fetching messages:', error);
+        }
+    }, [sessionId]);
+    useEffect(() => {
+        fetchMessages();
+    }, [fetchMessages]);
+
+    useEffect(() => {
+        const wsProtocol = GO_SERVER.startsWith('https') ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${GO_SERVER.replace(/^https?:\/\//, '')}/ws/chat/${sessionId}?token=${document.cookie}`;
+        console.log(`Connecting to WebSocket URL: ${wsUrl}`); // Add logging
+
+        socketRef.current = new WebSocket(wsUrl);
+
+        socketRef.current.onopen = () => {
+            console.log('WebSocket connection established');
+            setWsConnected(true); // Set WebSocket connected state to true 
+            console.log("Ws connected")
+        };
+
+        socketRef.current.onmessage = (event) => {
+            console.log('WebSocket message received:', event.data);
+            const message = JSON.parse(event.data);
+            console.log(`Msg content: ${message.content}`);
+            if (message.type === 'chat') {
+                console.log('New chat message:', message);
+                setMessages(prevMessages => [...prevMessages, message]);
+                const userIds = [message.senderId, message.receiverId];
+                fetchUserNames(userIds);
+            } else if (message.type === 'typing') {
+                handleTypingIndicator(message);
             }
         };
 
-        startChat();
-        // You might want to set up a websocket connection here for real-time updates
+        socketRef.current.onclose = () => {
+            console.log('WebSocket connection closed');
+            console.log("Ws disconnected")
+            setWsConnected(false); // Set WebSocket connected state to false
+        };
+
+        socketRef.current.onerror = (error) => {
+            console.error('WebSocket error', error);
+            console.log("Ws disconnected")
+            setWsConnected(false); // Set WebSocket connected state to false
+        };
+
+        return () => {
+            if (socketRef.current) {
+                socketRef.current.close();
+            }
+        };
     }, [sessionId]);
 
     const sendMessage = async () => {
         try {
-            await axios.post(`${GO_SERVER}/api/chat/sessions/${sessionId}/messages`, {
+            const message = {
+                type: "chat",
+                content: newMessage,
                 senderId: authState.userID,
-                content: newMessage
-            });
+                receiverId: parseInt(connectedUserId, 10),
+                sessionId: parseInt(sessionId, 10)
+            };
+
+            socketRef.current.send(JSON.stringify(message));
             setNewMessage('');
-            // Optionally, fetch messages again or update the local state
         } catch (error) {
             console.error('Error sending message:', error);
+        }
+    };
+
+    const handleTyping = () => {
+        if (isTyping && wsConnected) {
+            setIsTyping(true);
+            socketRef.current.send(JSON.stringify({
+                type: "typing",
+                sessionId: parseInt(sessionId, 10),
+                userId: authState.userID,
+                isTyping: true
+            }));
+        }
+        // Use clearTimeout to cancel the previous timeout
+        if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
+        }
+        typingTimeoutRef.current = setTimeout(() => {
+            setIsTyping(false);
+            if (wsConnected) {
+                socketRef.current.send(JSON.stringify({
+                    type: "typing",
+                    sessionId: parseInt(sessionId, 10),
+                    userId: authState.userID,
+                    isTyping: false
+                }));
+            }
+        }, 2000);
+    };
+
+    const handleTypingIndicator = useCallback((typingMessage) => {
+        setTypingUsers((prevTypingUsers) => {
+            const newTypingUsers = new Set(prevTypingUsers);
+            if (typingMessage.isTyping) {
+                newTypingUsers.add(typingMessage.userId);
+            } else {
+                newTypingUsers.delete(typingMessage.userId);
+            }
+            return newTypingUsers;
+        });
+    }, []);
+
+    const TypingIndicator = () => {
+        const typingUsersArray = Array.from(typingUsers);
+        if (typingUsersArray.length === 0) {
+            console.log("No typing users")
+            return null;
+        }
+
+        if (typingUsersArray.length === 1) {
+            const typingUser = userNames[typingUsersArray[0]] || typingUsersArray[0];
+            return <p>{typingUser} is typing...</p>;
+        } else if (typingUsersArray.length === 2) {
+            const user1 = userNames[typingUsersArray[0]] || typingUsersArray[0];
+            const user2 = userNames[typingUsersArray[1]] || typingUsersArray[1];
+            return <p>{user1} and {user2} are typing...</p>;
+        } else {
+            return <p>Multiple people are typing...</p>;
         }
     };
 
     return (
         <div>
             <h1>Chat Session</h1>
-            <div className="message-container">
-                {messages.map((message) => (
-                    <div key={message.id} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
-                        {message.content}
+            <div ref={messageContainerRef} className="message-container" style={{ height: '400px', overflowY: 'auto' }}>
+                {messages.map((message, index) => (
+                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
+                        <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
+                        <span className="message-content">{message.content || message.message}</span>
+                        <span className="timestamp">{new Date(message.timestamp).toLocaleString()}</span>
                     </div>
                 ))}
             </div>
+            <div className="typing-indicator">
+                {typingUsers.map((userId) => (
+                    <p key={userId}>{userNames[userId] || userId} is typing...</p>
+                ))}
+            </div>
             <div className="message-input">
+                <TypingIndicator />
                 <input
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyDown={handleTyping}
                     placeholder="Type a message..."
+                    disabled={!wsConnected} // Disable the input if WebSocket is not connected
                 />
                 <button onClick={sendMessage}>Send</button>
             </div>

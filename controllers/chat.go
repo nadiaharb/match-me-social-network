@@ -3,43 +3,95 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
+	"match-me-web/db"
 	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
+	"time"
 
 	"golang.org/x/net/websocket"
 )
 
-type InitSessionRequest struct {
-	User1ID int `json:"user1ID"`
-	User2ID int `json:"user2ID"`
+/*
+	type ChatMessage struct {
+		ID         int       `json:"id"`
+		SenderID   int       `json:"sender_id"`
+		ReceiverID int       `json:"receiver_id"`
+		Message    string    `json:"message"`
+		Timestamp  time.Time `json:"timestamp"`
+		Read       bool      `json:"read"`
+	}
+*/
+type ChatMessage struct {
+	ID         string    `json:"id"` // This is the ID of the ChatMessage.
+	Type       string    `json:"type"`
+	Content    string    `json:"content"`    // This is the message itself
+	SenderID   string    `json:"senderId"`   // This is the senders' ID we can use it to fetch their username
+	ReceiverID string    `json:"receiverId"` // This is the senders' ID we can use it to fetch their username
+	SessionID  int       `json:"sessionId"`  // This is the related sessions' chat ID
+	Timestamp  time.Time `json:"timestamp"`  // Timestamp as per spec
+	Read       bool      `json:"read"`       // Flag that checks whether message has been read or not
 }
 
-type InitSessionResponse struct {
-	SessionID int `json:"sessionID"`
+type TypingIndicator struct {
+	SessionID int  `json:"sessionId"`
+	UserID    int  `json:"userId"`
+	IsTyping  bool `json:"isTyping"`
 }
 
+// Active web socket connections the server has to manage
 var activeConnections = struct {
 	sync.RWMutex
-	connections map[int]*websocket.Conn
-}{connections: make(map[int]*websocket.Conn)}
+	connections map[int]map[int]map[*websocket.Conn]bool // sessionID -> userID -> connection
+}{connections: make(map[int]map[int]map[*websocket.Conn]bool)}
 
-// WebSocket upgrader
-var upgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool {
-		return true
-	},
-}
+// Map used to contain session participants
+var sessionParticipants = struct {
+	sync.RWMutex
+	participants map[int]map[int]bool
+}{participants: make(map[int]map[int]bool)}
 
 // /ws/chat/{sessionId}
 // This is the handler that handles the WebSocket data
 func ChatSession(ws *websocket.Conn) {
+	// Extract the sessionId from the URL path
+	internal.Logger.Printf("WebSocket request incoming: %v", ws.Request().URL.Path)
+	pathParts := strings.Split(ws.Request().URL.Path, "/")
+	if len(pathParts) < 4 {
+		internal.Logger.Print("Invalid URL path for chat session")
+		ws.Close()
+		return
+	}
+	sessionIDStr := pathParts[len(pathParts)-1]
+	internal.Logger.Printf("Session ID: %v", sessionIDStr)
+
+	sessionID, err := strconv.Atoi(sessionIDStr) // convert extracted ID to string
+	if err != nil {
+		internal.Logger.Printf("Invalid session ID: %v", err)
+		ws.Close()
+		return
+	}
+
 	// Extract the JWT token from the query parameter
-	token := ws.Request().URL.Query().Get("token")
+	cookie, err := ws.Request().Cookie("token")
+	if err != nil {
+		if err == http.ErrNoCookie {
+			ws.Close()
+			internal.Logger.Print("Token cookie is missing")
+			return
+		}
+		ws.Close()
+		internal.Logger.Printf("Error retrieving token cookie: %v", err)
+		return
+	}
+
+	token := cookie.Value
 	if token == "" {
 		ws.Close()
-		internal.Logger.Print("Token is required")
+		internal.Logger.Print("Token is empty")
 		return
 	}
 
@@ -51,38 +103,62 @@ func ChatSession(ws *websocket.Conn) {
 		return
 	}
 
+	// Verify that the user is part of this chat session
+	validity, err := models.CheckSessionValidity(claims.UserID, sessionID)
+	if err != nil || !validity {
+		internal.Logger.Printf("User %d is not part of chat session %d", claims.UserID, sessionID)
+		ws.Close()
+		return
+	}
+
 	// Add the connection to the active connections map
 	activeConnections.Lock()
-	activeConnections.connections[claims.UserID] = ws
+	if activeConnections.connections[sessionID] == nil {
+		activeConnections.connections[sessionID] = make(map[int]map[*websocket.Conn]bool)
+	}
+	if activeConnections.connections[sessionID][claims.UserID] == nil {
+		activeConnections.connections[sessionID][claims.UserID] = make(map[*websocket.Conn]bool)
+	}
+	activeConnections.connections[sessionID][claims.UserID][ws] = true
 	activeConnections.Unlock()
-	defer func() {
-		activeConnections.Lock()
-		delete(activeConnections.connections, claims.UserID)
-		activeConnections.Unlock()
-		ws.Close()
-	}()
-
 	// Handle WebSocket communication
-	handleWebSocket(ws, claims)
+	handleWebSocket(ws, claims, sessionID)
 }
 
 // /api/chat/sessions/init
 // This is the handler that initiates the session
 func InitSession(w http.ResponseWriter, r *http.Request) {
-	var req InitSessionRequest
+	var req models.InitSessionRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
 
-	sessionID, err := models.InitChatSession(req.User1ID, req.User2ID)
+	// Check if a chat session already exists between the two users
+	session, err := models.GetChatSessionByParticipants(req.User1ID, req.User2ID)
 	if err != nil {
-		internal.Logger.Printf("Failed to initiate chat session: %v", err)
-		http.Error(w, fmt.Sprintf("Failed to initiate chat session: %v", err), http.StatusInternalServerError)
+		internal.Logger.Printf("Failed to check for existing chat session: %v", err)
+		http.Error(w, fmt.Sprintf("Failed to check for existing chat session: %v", err), http.StatusInternalServerError)
 		return
 	}
 
-	resp := InitSessionResponse{SessionID: sessionID}
+	var sessionID int
+	if session != nil {
+		// Existing chat session found, use the existing session ID
+		sessionID = session.ID
+		internal.Logger.Printf("Restoring existing chat session %d for users %d and %d", sessionID, req.User1ID, req.User2ID)
+	} else {
+		// No existing chat session found, create a new one
+		sessionID, err = models.InitChatSession(req.User1ID, req.User2ID)
+		if err != nil {
+			internal.Logger.Printf("Failed to initiate chat session: %v", err)
+			http.Error(w, fmt.Sprintf("Failed to initiate chat session: %v", err), http.StatusInternalServerError)
+			return
+		}
+		internal.Logger.Printf("Created new chat session %d for users %d and %d", sessionID, req.User1ID, req.User2ID)
+	}
+
+	resp := models.InitSessionResponse{SessionID: sessionID}
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		internal.Logger.Printf("Failed to write response: %v", err)
@@ -90,19 +166,257 @@ func InitSession(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetSessionMessages handles fetching chat messages for a session
+func GetSessionMessages(w http.ResponseWriter, r *http.Request) {
+	internal.Logger.Printf("Get Session Messages handler called")
+
+	// Extract sessionID from URL path
+	path := strings.TrimPrefix(r.URL.Path, "/api/chat/sessions/")
+	path = strings.TrimSuffix(path, "/messages")
+	internal.Logger.Printf("Path: %v", path)
+	sessionID, err := strconv.Atoi(path)
+	if err != nil {
+		http.Error(w, "Invalid session ID", http.StatusBadRequest)
+		return
+	}
+
+	// Parse pagination parameters
+	page, err := strconv.Atoi(r.URL.Query().Get("page"))
+	if err != nil || page < 1 {
+		page = 1
+	}
+	pageSize, err := strconv.Atoi(r.URL.Query().Get("pageSize"))
+	if err != nil || pageSize < 1 {
+		pageSize = 20
+	}
+
+	// Fetch messages from the database
+	messages, totalCount, err := models.GetChatMessages(sessionID, page, pageSize)
+	if err != nil {
+		internal.Logger.Printf("Failed to fetch chat messages: %v", err)
+		http.Error(w, "Failed to fetch chat messages", http.StatusInternalServerError)
+		return
+	}
+
+	// Collect user IDs to fetch their names
+	userIDs := map[int]struct{}{}
+	for _, msg := range messages {
+		userIDs[msg.SenderID] = struct{}{}
+		userIDs[msg.ReceiverID] = struct{}{}
+	}
+
+	// Convert userIDs map to slice
+	var ids []int
+	for id := range userIDs {
+		ids = append(ids, id)
+	}
+
+	// Fetch user names from the database
+	userNames, err := models.GetUserNamesByIDs(ids)
+	if err != nil {
+		internal.Logger.Printf("Failed to fetch user names: %v", err)
+		http.Error(w, "Failed to fetch user names", http.StatusInternalServerError)
+		return
+	}
+
+	// Prepare the response with user names
+	response := struct {
+		Messages    []models.ChatMessageWithUserNames `json:"messages"`
+		TotalCount  int                               `json:"totalCount"`
+		CurrentPage int                               `json:"currentPage"`
+		TotalPages  int                               `json:"totalPages"`
+	}{
+		Messages:    addUserNamesToMessages(messages, userNames),
+		TotalCount:  totalCount,
+		CurrentPage: page,
+		TotalPages:  (totalCount + pageSize - 1) / pageSize,
+	}
+
+	// Return messages as JSON
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		internal.Logger.Printf("Failed to write response: %v", err)
+		http.Error(w, "Failed to write response", http.StatusInternalServerError)
+	}
+}
+
+// addUserNamesToMessages adds user names to each message
+func addUserNamesToMessages(messages []models.ChatMessage, userNames map[int]string) []models.ChatMessageWithUserNames {
+	var messagesWithUserNames []models.ChatMessageWithUserNames
+	for _, msg := range messages {
+		messagesWithUserNames = append(messagesWithUserNames, models.ChatMessageWithUserNames{
+			ChatMessage:  msg,
+			SenderName:   userNames[msg.SenderID],
+			ReceiverName: userNames[msg.ReceiverID],
+		})
+	}
+	return messagesWithUserNames
+}
+
 // handleWebSocket handles the WebSocket communication
-func handleWebSocket(ws *websocket.Conn, claims *models.Claims) {
+// handleWebSocket handles the WebSocket communication
+func handleWebSocket(ws *websocket.Conn, claims *models.Claims, sessionID int) {
+	defer func() {
+		activeConnections.Lock()
+		delete(activeConnections.connections[sessionID][claims.UserID], ws)
+		if len(activeConnections.connections[sessionID][claims.UserID]) == 0 {
+			delete(activeConnections.connections[sessionID], claims.UserID)
+		}
+		if len(activeConnections.connections[sessionID]) == 0 {
+			delete(activeConnections.connections, sessionID)
+		}
+		activeConnections.Unlock()
+		ws.Close()
+	}()
+
 	for {
-		var msg string
-		if err := websocket.Message.Receive(ws, &msg); err != nil {
+		var msg map[string]interface{}
+		if err := websocket.JSON.Receive(ws, &msg); err != nil {
 			internal.Logger.Printf("Read error: %v", err)
 			break
 		}
-		internal.Logger.Printf("Received message from user %d: %s", claims.UserID, msg)
-		// Echo the message back to the client (simple echo server behavior)
-		if err := websocket.Message.Send(ws, msg); err != nil {
-			internal.Logger.Printf("Write error: %v", err)
-			break
+		internal.Logger.Printf("Received message from user %d: %v", claims.UserID, msg)
+
+		// Determine the message type and handle accordingly
+		if msgType, ok := msg["type"]; ok {
+			switch msgType {
+			case "chat":
+				handleChatMessage(ws, claims, sessionID, msg)
+			case "typing":
+				handleTypingIndicator(ws, sessionID, claims.UserID, msg)
+			default:
+				internal.Logger.Printf("Unknown message type: %v", msgType)
+			}
+		} else {
+			internal.Logger.Printf("Message type not specified")
+		}
+	}
+}
+
+func handleChatMessage(ws *websocket.Conn, claims *models.Claims, sessionID int, msg map[string]interface{}) {
+	content, _ := msg["content"].(string)
+	internal.Logger.Printf("Msg: %v", msg)
+	internal.Logger.Printf("Messaged received: %v", content)
+	receiverID, _ := (msg["receiverId"].(float64))
+	internal.Logger.Printf("\nReceiver ID: %v", msg["receiverId"])
+	if !validateSender(claims.UserID, sessionID) {
+		internal.Logger.Printf("User %d is not part of chat session %d", claims.UserID, sessionID)
+		return
+	}
+
+	if err := saveMessage(claims.UserID, int(receiverID), sessionID, content); err != nil {
+		internal.Logger.Printf("Error saving message: %v", err)
+		return
+	}
+
+	chatMsg := ChatMessage{
+		ID:         "", // Set ID if needed
+		Type:       "chat",
+		Content:    content,
+		SenderID:   strconv.Itoa(claims.UserID),
+		ReceiverID: strconv.Itoa(int(receiverID)),
+		SessionID:  sessionID,
+		Timestamp:  time.Now(),
+		Read:       false,
+	}
+
+	broadcastMessage(chatMsg)
+}
+
+func validateSender(userID, sessionID int) bool {
+	// Implement validation logic to check if the user is part of the chat session
+	valid, _ := models.CheckSessionValidity(userID, sessionID)
+	return valid
+}
+func saveMessage(senderID, receiverID, sessionID int, content string) error {
+	timestamp := time.Now()
+	_, err := db.DB.Exec(`
+        INSERT INTO chat_messages (sender_id, receiver_id, message, timestamp, chat_session_id, read) 
+        VALUES ($1, $2, $3, $4, $5, $6)
+    `, senderID, receiverID, content, timestamp, sessionID, false)
+	if err != nil {
+		internal.Logger.Printf("Error saving message: %v", err)
+		return fmt.Errorf("error saving message: %v", err)
+	}
+
+	// Update the last_message_id in the chat_sessions table
+	_, err = db.DB.Exec(`
+        UPDATE chat_sessions 
+        SET last_message_id = (SELECT id FROM chat_messages WHERE chat_session_id = $1 ORDER BY timestamp DESC LIMIT 1),
+            updated_at = $2
+        WHERE id = $1
+    `, sessionID, timestamp)
+	if err != nil {
+		internal.Logger.Printf("Error updating chat session: %v", err)
+		return fmt.Errorf("error updating chat session: %v", err)
+	}
+
+	// Increment the unread message count for the receiver
+	_, err = db.DB.Exec(`
+        UPDATE unread_messages 
+        SET count = count + 1
+        WHERE user_id = $1 AND chat_session_id = $2
+    `, receiverID, sessionID)
+	if err != nil {
+		internal.Logger.Printf("Error updating unread message count: %v", err)
+		return fmt.Errorf("error updating unread message count: %v", err)
+	}
+
+	return nil
+}
+
+func broadcastMessage(msg ChatMessage) {
+	internal.Logger.Printf("Broadcasting message: %v", msg)
+	activeConnections.RLock()
+	defer activeConnections.RUnlock()
+	if sessionConns, ok := activeConnections.connections[msg.SessionID]; ok {
+		for _, conns := range sessionConns {
+			for conn := range conns {
+				if err := websocket.JSON.Send(conn, msg); err != nil {
+					internal.Logger.Printf("Error broadcasting message in Chat Session %d: %v", msg.SessionID, err)
+					conn.Close()
+					delete(conns, conn)
+				}
+			}
+		}
+	}
+}
+
+func GetMessageHistory(w http.ResponseWriter, r *http.Request) {
+	// Extract sessionId from URL
+	// Validate user's access to this session
+	// Query database for recent messages
+	// Return messages as JSON
+}
+
+// handleTypingIndicator handles broadcasting typing indicators to session participants
+func handleTypingIndicator(ws *websocket.Conn, sessionID int, userID int, msg map[string]interface{}) {
+	isTyping, _ := msg["isTyping"].(bool)
+
+	typingIndicator := TypingIndicator{
+		SessionID: sessionID,
+		UserID:    userID,
+		IsTyping:  isTyping,
+	}
+
+	broadcastTypingIndicator(typingIndicator)
+}
+
+// broadcastTypingIndicator broadcasts the typing status to other users in the session
+func broadcastTypingIndicator(indicator TypingIndicator) {
+	activeConnections.RLock()
+	defer activeConnections.RUnlock()
+	if sessionConns, ok := activeConnections.connections[indicator.SessionID]; ok {
+		for uid, conns := range sessionConns {
+			if uid != indicator.UserID {
+				for conn := range conns {
+					if err := websocket.JSON.Send(conn, indicator); err != nil {
+						internal.Logger.Printf("Error broadcasting typing indicator in Chat Session %d: %v", indicator.SessionID, err)
+						conn.Close()
+						delete(conns, conn)
+					}
+				}
+			}
 		}
 	}
 }

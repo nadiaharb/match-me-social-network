@@ -20,9 +20,9 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 	//not gonna do it just cause im too lazy and it doesnt make any difference
 	path := strings.TrimPrefix(r.URL.Path, "/api/")
 	parts := strings.Split(path, "/")
-	internal.Logger.Printf("Received routing request @ UserHandler: %v", r.URL.Path)
+	//internal.Logger.Printf("Received routing request @ UserHandler: %v", r.URL.Path)
 	internal.Logger.Printf("Received routing request @ UserHandler after TRIM: %v", path)
-	internal.Logger.Printf("Parts after /-split: %v", parts[:])
+	//internal.Logger.Printf("Parts after /-split: %v", parts[:])
 	switch r.Method {
 	case http.MethodGet:
 		handleGetRequest(w, r, parts)
