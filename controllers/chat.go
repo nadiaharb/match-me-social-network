@@ -1,6 +1,5 @@
 package controllers
 
-/*
 import (
 	"encoding/json"
 	"fmt"
@@ -16,16 +15,6 @@ import (
 	"golang.org/x/net/websocket"
 )
 
-/*
-	type ChatMessage struct {
-		ID         int       `json:"id"`
-		SenderID   int       `json:"sender_id"`
-		ReceiverID int       `json:"receiver_id"`
-		Message    string    `json:"message"`
-		Timestamp  time.Time `json:"timestamp"`
-		Read       bool      `json:"read"`
-	}
-*/
 type ChatMessage struct {
 	ID         string    `json:"id"` // This is the ID of the ChatMessage.
 	Type       string    `json:"type"`
@@ -98,29 +87,7 @@ func ChatSession(ws *websocket.Conn) {
 
 	// Validate the token
 	claims, err := ValidateJWTForChat(token)
-	if err != nil {
-		ws.Close()
-		internal.Logger.Printf("Invalid token: %v", err)
-		return
-	}
 
-	// Verify that the user is part of this chat session
-	validity, err := models.CheckSessionValidity(claims.UserID, sessionID)
-	if err != nil || !validity {
-		internal.Logger.Printf("User %d is not part of chat session %d", claims.UserID, sessionID)
-		ws.Close()
-		return
-	}
-
-	// Add the connection to the active connections map
-	activeConnections.Lock()
-	if activeConnections.connections[sessionID] == nil {
-		activeConnections.connections[sessionID] = make(map[int]map[*websocket.Conn]bool)
-	}
-	if activeConnections.connections[sessionID][claims.UserID] == nil {
-		activeConnections.connections[sessionID][claims.UserID] = make(map[*websocket.Conn]bool)
-	}
-	activeConnections.connections[sessionID][claims.UserID][ws] = true
 	activeConnections.Unlock()
 	// Handle WebSocket communication
 	handleWebSocket(ws, claims, sessionID)
@@ -421,4 +388,3 @@ func broadcastTypingIndicator(indicator TypingIndicator) {
 		}
 	}
 }
-*/

@@ -12,5 +12,5 @@ require (
 
 require (
 	golang.org/x/crypto v0.24.0
-	golang.org/x/exp v0.0.0-20240719175910-8a7402abbf56
+	golang.org/x/net v0.21.0
 )
