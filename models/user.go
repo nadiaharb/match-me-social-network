@@ -108,25 +108,59 @@ func (bio *Bio) UpdateBio(userID int) error {
 	if err != nil {
 		return fmt.Errorf("error checking bio existence: %v", err)
 	}
-
 	if exists > 0 {
 		// Bio exists, update it
 		query := `
-			UPDATE bio
-			SET 
-				age = $2, gender = $3, pronouns = $4, occupation = $5, company = $6, industry = $7, education_level = $8, alma_mater = $9, 
-				languages_spoken = $10, hometown = $11, nationality = $12, ethnicity = $13, religious_affiliation = $14, 
-				relationship_status = $15, children = $16, pets = $17, hobbies = $18, favorite_books = $19, 
-				favorite_movies = $20, favorite_tv_shows = $21, favorite_music_genres = $22, favorite_sports = $23, 
-				favorite_cuisines = $24, dietary_preferences = $25, travel_experience = $26, bucket_list_destinations = $27, 
-				professional_skills = $28, certifications = $29, awards_achievements = $30, volunteer_experience = $31, 
-				causes_passionate_about = $32, political_views = $33, personality_type = $34, communication_style_preference = $35, 
-				learning_style = $36, life_goals = $37, personal_motto = $38, biggest_fear = $39, greatest_strength = $40, 
-				areas_for_personal_growth = $41, role_models = $42, favorite_quote = $43, most_embarrassing_moment = $44, 
-				proudest_accomplishment = $45, ideal_weekend_activity = $46, morning_or_night = $47, social_media_handles = $48
-			WHERE user_id = $1
-		`
-		_, err := db.DB.Exec(query, userID, bio.Age, bio.Gender, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
+    UPDATE bio
+    SET 
+        pronouns = $2,
+        occupation = $3,
+        company = $4,
+        industry = $5,
+        education_level = $6,
+        alma_mater = $7,
+        languages_spoken = $8,
+        hometown = $9,
+        nationality = $10,
+        ethnicity = $11,
+        religious_affiliation = $12,
+        relationship_status = $13,
+        children = $14,
+        pets = $15,
+        hobbies = $16,
+        favorite_books = $17,
+        favorite_movies = $18,
+        favorite_tv_shows = $19,
+        favorite_music_genres = $20,
+        favorite_sports = $21,
+        favorite_cuisines = $22,
+        dietary_preferences = $23,
+        travel_experience = $24,
+        bucket_list_destinations = $25,
+        professional_skills = $26,
+        certifications = $27,
+        awards_achievements = $28,
+        volunteer_experience = $29,
+        causes_passionate_about = $30,
+        political_views = $31,
+        personality_type = $32,
+        communication_style_preference = $33,
+        learning_style = $34,
+        life_goals = $35,
+        personal_motto = $36,
+        biggest_fear = $37,
+        greatest_strength = $38,
+        areas_for_personal_growth = $39,
+        role_models = $40,
+        favorite_quote = $41,
+        most_embarrassing_moment = $42,
+        proudest_accomplishment = $43,
+        ideal_weekend_activity = $44,
+        morning_or_night = $45,
+        social_media_handles = $46
+    WHERE user_id = $1;
+`
+		_, err := db.DB.Exec(query, userID, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
 			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Hometown, bio.Nationality, bio.Ethnicity,
 			bio.ReligiousAffiliation, bio.RelationshipStatus, bio.Children, bio.Pets, bio.Hobbies, bio.FavoriteBooks,
 			bio.FavoriteMovies, bio.FavoriteTVShows, bio.FavoriteMusicGenres, bio.FavoriteSports, bio.FavoriteCuisines,
@@ -142,19 +176,22 @@ func (bio *Bio) UpdateBio(userID int) error {
 	} else {
 		// Bio does not exist, insert it
 		query := `
-			INSERT INTO bio (
-				user_id, age, gender, pronouns, occupation, company, industry, education_level, alma_mater, 
-				languages_spoken, hometown, nationality, ethnicity, religious_affiliation, relationship_status, 
-				children, pets, hobbies, favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
-				favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, bucket_list_destinations, 
-				professional_skills, certifications, awards_achievements, volunteer_experience, causes_passionate_about, 
-				political_views, personality_type, communication_style_preference, learning_style, life_goals, 
-				personal_motto, biggest_fear, greatest_strength, areas_for_personal_growth, role_models, favorite_quote, 
-				most_embarrassing_moment, proudest_accomplishment, ideal_weekend_activity, morning_or_night, social_media_handles
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, 
-				$26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48)
-		`
-		_, err := db.DB.Exec(query, userID, bio.Age, bio.Gender, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
+    INSERT INTO bio (
+        user_id, pronouns, occupation, company, industry, education_level, alma_mater, 
+        languages_spoken, hometown, nationality, ethnicity, religious_affiliation, relationship_status, 
+        children, pets, hobbies, favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
+        favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, bucket_list_destinations, 
+        professional_skills, certifications, awards_achievements, volunteer_experience, causes_passionate_about, 
+        political_views, personality_type, communication_style_preference, learning_style, life_goals, 
+        personal_motto, biggest_fear, greatest_strength, areas_for_personal_growth, role_models, favorite_quote, 
+        most_embarrassing_moment, proudest_accomplishment, ideal_weekend_activity, morning_or_night, social_media_handles
+    ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 
+        $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, 
+        $39, $40, $41, $42, $43, $44, $45, $46
+    );
+`
+		_, err := db.DB.Exec(query, userID, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
 			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Hometown, bio.Nationality, bio.Ethnicity,
 			bio.ReligiousAffiliation, bio.RelationshipStatus, bio.Children, bio.Pets, bio.Hobbies, bio.FavoriteBooks,
 			bio.FavoriteMovies, bio.FavoriteTVShows, bio.FavoriteMusicGenres, bio.FavoriteSports, bio.FavoriteCuisines,

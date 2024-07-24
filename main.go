@@ -66,9 +66,12 @@ func main() {
 	if err != nil {
 		internal.Logger.Fatalf("Database setup failed: %v", err)
 	}
-	defer db.DB.Close()
 
+	defer db.DB.Close()
+	//UNCOMMENT TO INSERT 100 USERS
+	//loadusers.GenerateData()
 	startServer()
+
 }
 
 func startServer() {

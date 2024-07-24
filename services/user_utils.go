@@ -23,12 +23,6 @@ func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 	bioMap := make(map[string]interface{})
 	bioMap["user_id"] = bio.UserID
 
-	if bio.Age != nil {
-		bioMap["age"] = *bio.Age
-	}
-	if bio.Gender != nil && *bio.Gender != "" {
-		bioMap["gender"] = *bio.Gender
-	}
 	if bio.Pronouns != nil && *bio.Pronouns != "" {
 		bioMap["pronouns"] = *bio.Pronouns
 	}
