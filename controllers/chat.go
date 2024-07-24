@@ -87,7 +87,21 @@ func ChatSession(ws *websocket.Conn) {
 
 	// Validate the token
 	claims, err := ValidateJWTForChat(token)
+	if err != nil {
+		ws.Close()
+		internal.Logger.Printf("Invalid token: %v", err)
+		return
+	}
 
+	// Add the connection to the active connections map
+	activeConnections.Lock()
+	if activeConnections.connections[sessionID] == nil {
+		activeConnections.connections[sessionID] = make(map[int]map[*websocket.Conn]bool)
+	}
+	if activeConnections.connections[sessionID][claims.UserID] == nil {
+		activeConnections.connections[sessionID][claims.UserID] = make(map[*websocket.Conn]bool)
+	}
+	activeConnections.connections[sessionID][claims.UserID][ws] = true
 	activeConnections.Unlock()
 	// Handle WebSocket communication
 	handleWebSocket(ws, claims, sessionID)
@@ -221,8 +235,6 @@ func addUserNamesToMessages(messages []models.ChatMessage, userNames map[int]str
 	return messagesWithUserNames
 }
 
-// handleWebSocket handles the WebSocket communication
-// handleWebSocket handles the WebSocket communication
 func handleWebSocket(ws *websocket.Conn, claims *models.Claims, sessionID int) {
 	defer func() {
 		activeConnections.Lock()
