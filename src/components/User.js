@@ -114,7 +114,7 @@ const User = () => {
                     radius: parseInt(radius, 10),
                 });
 
-                console.log('Location set successfully:', { location, radius });
+
 
                 const response = await axios.get(`${GO_SERVER}/api/users/${userId}/location`);
                 const newLocation = response.data.location;
@@ -125,7 +125,7 @@ const User = () => {
                     location: { location, radius }
                 }));
 
-                console.log('New data fetched successfully.');
+
 
             } else {
                 console.log("No city name available.");
@@ -146,13 +146,7 @@ const User = () => {
                 sender: parseInt(authState.userID, 10),
                 receiver: parseInt(userId, 10),
             });
-
-            const updatedIncomingRequestsResponse = await axios.get(
-                `${GO_SERVER}/api/users/${userId}/incominglist`
-            );
-
-            setIncomingReqs(updatedIncomingRequestsResponse.data);
-
+            await fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, 'incomingReqs');
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));
@@ -276,7 +270,7 @@ const User = () => {
                                         )}
 
                                         {userProfile.bio ? (
-    <>
+                                            <>
                                                 <li className="title-li" style={{ textAlign: 'left' }}>PERSONAL INFORMATION</li>
                                                 {Object.entries(userProfile.bio).map(([key, value]) => {
 
@@ -290,54 +284,89 @@ const User = () => {
                                                                 <div className="value">
                                                                     {value ?? 'N/A'}
                                                                 </div>
-                                                                ) : (
-                                                                <p>Loading about...</p>
-                    )}
-                                                                {userProfile.bio ? (
-                                                                    <div>
-                                                                        <h2>Bio</h2>
-                                                                        {Object.entries(userProfile.bio).map(([key, value]) => (
-                                                                            <div key={key}>
-                                                                                <strong>{key.replace(/_/g, ' ')}:</strong> {value ?? 'N/A'}
-                                                                            </div>
-                                                                        ))}
-                                                                        {authState.userID === userId && (
-                                                                            <button onClick={handleUpdateBio}>Update Your Bio</button>
-                                                                        )}
-                                                                    </div>
-                                                                ) : (
-                                                                    <p>The bio information hasn't been added yet.</p>
-                                                                )}
-                                                                {userProfile.location ? (
-                                                                    <div>
-                                                                        <h2>Location</h2>
-                                                                        {userProfile.location.location ? (
-                                                                            <>
-                                                                                <div>{userProfile.location.location}</div>
-                                                                                <div>Radius: {userProfile.location.radius}</div>
-                                                                            </>
-                                                                        ) : (
-                                                                            <p>Location not set</p>
-                                                                        )}
-                                                                        {authState.userID === userId && (
-                                                                            <>
-                                                                                <button onClick={handleSetLocation}>Set Location</button>
-                                                                                <p>OR</p>
-                                                                                <button onClick={handleLocateMe}>Locate Me</button>
-                                                                            </>
-                                                                        )}
-                                                                    </div>
-                                                                ) : (
-                                                                    <p>Loading location...</p>
-                                                                )}
                                                             </div>
-                                                            ) : (
-                                                            <p>Loading user profile...</p>
-            )}
-                                                        </div>
+                                                        </li>
                                                     );
+                                                })}
 
-                                                };
+                                            </>
+                                        ) : (
+                                            <p>The bio information hasn't been added yet.</p>
+                                        )}
 
-                                                export default User;
 
+                                        {authState.userID === userId ? (
+                                            <>
+                                                <li class="title-li">
+                                                    <Link to={`/connections`}>CONNECTIONS</Link>
+                                                </li>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <li class="title-li">
+                                                    <Link to={`/connections/${userId}`}>CONNECTIONS</Link>
+                                                </li>
+
+                                            </>
+                                        )}
+                                        <li class="img-list">
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar2.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar3.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar4.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar5.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar6.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar7.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar8.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar1.png" alt="" /></a>
+                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar2.png" alt="" /></a>
+                                        </li>
+                                    </ul>
+
+
+                                    <div>
+
+
+
+
+
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        {activeSection === 'Manage Profile' && (
+                            <div>
+                                {/* Render ABOUT content here */}
+                                <p className="title-li">UPDATE YOUR BIO</p>
+                                {authState.userID === userId && (
+                                    <button onClick={handleUpdateBio} className="update-profile-btn" style={{ marginTop: "0" }}>Update Bio</button>
+                                )}
+                                {userProfile.location ? (
+                                    <div>
+
+
+                                        {authState.userID === userId && (
+                                            <>
+                                                <p className="title-li">SET LOCATION MANUALLY</p>
+                                                <button className="update-profile-btn" onClick={handleSetLocation} style={{ marginTop: "0" }}>Set Location</button>
+                                                <p className="title-li">LET US LOCATE YOU</p>
+                                                <button className="update-profile-btn" onClick={handleLocateMe} style={{ marginTop: "0" }}>Locate Me</button>
+                                            </>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p>Loading location...</p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            ) : (
+                <p>Loading user profile...</p>
+            )}
+        </div>
+
+    )
+
+};
+
+export default User;
