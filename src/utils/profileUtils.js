@@ -1,6 +1,6 @@
 import React, { useState,useEffect } from 'react';
 import Modal from 'react-modal';
-//import axios from 'axios';
+import '../css/modal.css'
 import axios from "../axiosConfig"
 const GO_SERVER="http://localhost:8080"
 
@@ -10,6 +10,7 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
     const [name, setName] = useState('');
     const [aboutMe, setAboutMe] = useState('');
     const [profilePic, setProfilePic] = useState(null);
+    const maxAboutMeLength = 200; //
 
     useEffect(() => {
         // Initialize the state with existing user data
@@ -43,7 +44,7 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
                 formData.append('profilePic', profilePic);
             }
             
-            const response =await axios.put(`${GO_SERVER}/api/users/${userId}/profile`, formData, {
+            const response = await axios.put(`${GO_SERVER}/api/users/${userId}/profile`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data'
                 }
@@ -58,26 +59,57 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
     };
 
     return (
-        <Modal isOpen={isOpen} onRequestClose={onClose}>
-            <h2>Update Profile</h2>
-            <form onSubmit={handleSubmit}>
-                <div>
-                    <label>Name:</label>
-                    <input type="text" value={name} onChange={handleNameChange} />
-                </div>
-                <div>
-                    <label>About Me:</label>
-                    <textarea value={aboutMe} onChange={handleAboutMeChange}></textarea>
-                </div>
-                <div>
-                    <label>Profile Picture:</label>
-                    <input type="file" onChange={handleProfilePicChange} />
-                </div>
-                <button type="submit">Update</button>
-                <button type="button" onClick={onClose}>Cancel</button>
-            </form>
+        <Modal
+            isOpen={isOpen}
+            onRequestClose={onClose}
+            className="custom-modal-content"
+            overlayClassName="custom-modal-overlay"
+            ariaHideApp={false} // If you encounter accessibility issues
+        >
+         <div className="container bootstrap snippets bootdey">
+        <h1 className="text-primary">Edit Profile</h1>
+       <hr></hr>
+        <div className="row">
+          <div className="col-md-3">
+            <div className="text-center">
+              <img src={`${GO_SERVER}${existingProfilePic}`} className="avatar img-circle img-thumbnail" alt="avatar"/>
+              <h6>Upload a different photo...</h6>
+              <input type="file" className="form-control" onChange={handleProfilePicChange} />
+            </div>
+          </div>
+          <div className="col-md-9 personal-info">
+          <h3>Personal info</h3>
+          <form onSubmit={handleSubmit} className="form-horizontal">
+            <div className="form-group">
+              <label className="col-lg-3 control-label">Name:</label>
+              <div className="col-lg-8">
+                <input className="form-control" type="text" value={name} onChange={handleNameChange} />
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="col-lg-3 control-label">About Me:</label>
+              <div className="col-lg-8">
+                <textarea
+                  className="form-control"
+                  type="text"
+                  value={aboutMe}
+                  onChange={handleAboutMeChange}
+                  maxLength={maxAboutMeLength}
+                  placeholder="Tell us about yourself..."
+                  style={{height:'10rem'}}
+                />
+              </div>
+            </div>
+            
+            <button type="submit" className="btn btn-default">Update</button>
+         
+          </form>
+          </div>
+        </div>
+      </div>
         </Modal>
     );
 };
 
 export default UpdateProfileModal;
+

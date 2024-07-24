@@ -3,8 +3,6 @@ package services
 import (
 	"fmt"
 	"io"
-	"log"
-	"match-me-web/db"
 	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
@@ -20,54 +18,11 @@ const (
 	uploadDirectory = "./public/static/profile_pics"
 )
 
-// What is this used For?
-// canViewProfile checks if a profile can be viewed by the requesting user.
-func canViewProfile(requestingUserID, profileUserID string) bool {
-	if requestingUserID == profileUserID {
-		return true
-	}
-
-	var count int
-	// Check if there's a recommendation
-	err := db.DB.QueryRow("SELECT COUNT(*) FROM recommendations WHERE user_id = $1 AND recommended_user_id = $2", requestingUserID, profileUserID).Scan(&count)
-	if err != nil {
-		log.Printf("Error checking recommendations: %v", err)
-		return false
-	}
-	if count > 0 {
-		return true
-	}
-
-	// Check if there's an outstanding connection request
-	err = db.DB.QueryRow("SELECT COUNT(*) FROM connections WHERE user_id = $1 AND connected_user_id = $2", requestingUserID, profileUserID).Scan(&count)
-	if err != nil {
-		log.Printf("Error checking connections: %v", err)
-		return false
-	}
-	if count > 0 {
-		return true
-	}
-
-	// Check if they are already connected
-	err = db.DB.QueryRow("SELECT COUNT(*) FROM connections WHERE user_id = $1 AND connected_user_id = $2 AND accepted = TRUE", requestingUserID, profileUserID).Scan(&count)
-	if err != nil {
-		log.Printf("Error checking connections: %v", err)
-		return false
-	}
-	if count > 0 {
-		return true
-	}
-
-	return false
-}
-
 // createNonEmptyBioMap creates a map containing only non-empty fields from the Bio struct.
 func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 	bioMap := make(map[string]interface{})
 	bioMap["user_id"] = bio.UserID
-	if bio.FullName != nil && *bio.FullName != "" {
-		bioMap["full_name"] = *bio.FullName
-	}
+
 	if bio.Age != nil {
 		bioMap["age"] = *bio.Age
 	}
@@ -95,9 +50,7 @@ func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 	if bio.LanguagesSpoken != nil && *bio.LanguagesSpoken != "" {
 		bioMap["languages_spoken"] = *bio.LanguagesSpoken
 	}
-	if bio.Location != nil && *bio.Location != "" {
-		bioMap["location"] = *bio.Location
-	}
+
 	if bio.Hometown != nil && *bio.Hometown != "" {
 		bioMap["hometown"] = *bio.Hometown
 	}
@@ -216,9 +169,6 @@ func CreateNonEmptyBioMap(bio models.Bio) map[string]interface{} {
 	return bioMap
 }
 
-// Is there any reason we need this instead of strconv.Atoi?
-// err handling? or ?
-// Not really/ U can delete it and use Atoi instead
 func ConvertToInt(value string, w http.ResponseWriter) (int, error) {
 
 	userID, err := strconv.Atoi(value)
@@ -275,4 +225,12 @@ func ExtractErrorMessage(err error) string {
 	}
 
 	return strings.TrimSpace(parts[1])
+}
+func ContainsId(slice []int, key int) bool {
+	for _, item := range slice {
+		if item == key {
+			return true
+		}
+	}
+	return false
 }

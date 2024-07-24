@@ -1,0 +1,77 @@
+.bio{
+    margin-bottom: 10rem;
+    padding-top: 5rem;
+    padding-left: 20rem;
+}
+
+
+.header-row {
+    font-weight: bold; /* Make header row text bold */
+    border-bottom: 2px solid #ddd; /* Add border for distinction */
+    padding-bottom: 0.5rem; /* Add some padding */
+    margin-bottom: 1rem; /* Space below header row */
+}
+
+.header-row .col-lg-3,
+.header-row .col-lg-7,
+.header-row .col-lg-2 {
+    display: flex;
+    align-items: center; /* Center items vertically */
+    justify-content: center; /* Center items horizontally */
+}
+
+.bio-form {
+    display: flex; /* Use flexbox for alignment */
+    align-items: center; /* Vertically center items */
+    margin-bottom: 1rem; /* Space between form groups */
+}
+
+.bio-form .col-lg-3 {
+    flex: 0 0 30%; /* Fixed width for labels */
+    text-align: right; /* Align text to the right */
+    margin-right: 1rem; /* Space between label and input field */
+}
+
+.bio-form .col-lg-8 {
+  
+    display: flex; /* Flexbox for input and checkbox alignment */
+    align-items: center; /* Vertically center input and checkbox */
+}
+
+.bio-form .form-control {
+    margin-right: 1rem; /* Space between input and checkbox */
+}
+
+.bio-form input[type="checkbox"] {
+    margin-right: 0.5rem; /* Space between checkbox and label */
+}
+.bio-form input {
+    background-color: #fff;
+}
+.bio-form label {
+    font-size: 1.7rem;
+}
+
+
+
+@media (max-width: 1300px) {
+    .bio{
+        padding-left: 10rem;
+    }
+    .header-row .col-lg-7,
+ .col-lg-7
+ {
+   width: 40vw;
+}
+}
+@media (max-width: 900px) {
+  
+    .col-lg-7
+    {
+      width: 50vw;
+   }
+   .bio
+ {
+   padding-left: 1rem;
+}
+}

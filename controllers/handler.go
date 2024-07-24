@@ -4,7 +4,6 @@ import (
 	"match-me-web/internal"
 	"match-me-web/services"
 	"net/http"
-	"strconv"
 	"strings"
 )
 
@@ -70,6 +69,8 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 			GetBlacklist(w, r, userID)
 		case "location":
 			GetUserLocation(w, r, userID)
+		case "important_fields":
+			GetImportantFields(w, r, userID)
 		default:
 			http.NotFound(w, r)
 		}
@@ -110,18 +111,41 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		HandleBlacklistRequest(w, r, userID)
 	case "location":
 		UpdateUserLocation(w, r)
+	case "important_fields":
+		UpdateImportantFields(w, r)
 	default:
 		http.NotFound(w, r)
 	}
 }
 
-func ValidateProfileViewWrapper(w http.ResponseWriter, r *http.Request) {
-	path := r.URL.Path
-	parts := strings.Split(strings.Trim(path, "/"), "/")
-	requestedProfileId, err := strconv.Atoi(parts[len(parts)-1])
-	if err != nil {
-		http.Error(w, "Invalid profile ID", http.StatusBadRequest)
-		return
+func ValidateProfileViewWrapper(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+		parts := strings.Split(strings.Trim(path, "/"), "/")
+
+		var requestedProfileId int
+		var err error
+
+		switch {
+
+		case len(parts) >= 3:
+			requestedProfileId, err = services.ConvertToInt(parts[2], w)
+			if err != nil {
+				internal.Logger.Println("Error:", err)
+				return
+			}
+
+		default:
+			http.NotFound(w, r)
+			return
+		}
+
+		ValidateProfileView(w, r, requestedProfileId)
+
+		if w.Header().Get("X-Auth-Status") == "Unauthorized" {
+			return // Stop further processing if unauthorized
+		}
+
+		next.ServeHTTP(w, r)
 	}
-	ValidateProfileView(w, r, requestedProfileId)
 }

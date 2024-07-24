@@ -1,19 +1,24 @@
 import React, { useEffect, useState, useContext } from 'react';
-//import axios from 'axios';
+import '../css/recs.css'
 import axios from "../axiosConfig"
 import { useParams } from 'react-router-dom';
 import { GO_SERVER } from '../config';
 import AcceptRequest from '../utils/incomingListUtils';
 import { AuthContext } from './AuthContext';
+import { REACT_SERVER } from '../config';
 
 const IncomingRequests = () => {
     const { authState } = useContext(AuthContext);
-   // const { userId: paramUserId } = useParams();
+    const style = {
+        display: 'block'
+      };
+      const style_cont = {
+        height: '80vh'
+      };
+
   
     const [incomingReqs, setIncomingReqs] = useState(null)
-    // If userId is not present in URL, set it to a default value
-    console.log(`Incoming Requests loaded!`)
-    //const userId = paramUserId || authState.userID;
+   
     const userId =authState.userID;
     useEffect(() => {
         if (!authState.isLoading) {
@@ -44,41 +49,67 @@ const IncomingRequests = () => {
     };
 
     return (
-        <div>
-            <h1>Incoming Requests</h1>
-            {incomingReqs && incomingReqs.senders_ids !== null ? (
-                incomingReqs.sender_users.map((user) => (
-                    <div key={user.ID}>
-                        <h2>{user.Name}</h2>
-                        <img
-                            src={`${GO_SERVER}${user.ProfilePicture}`}
-                            alt={user.Name}
-                            style={{ width: '100px', height: '100px' }}
-                        />
-                        {authState.userID === userId && (
-                            <div>
-                                <button
-                                    onClick={() => handleRequest(user.ID, "accept")}
-                                    value={user.ID}
-                                    style={{ marginRight: '10px' }}
+        <div className="recs-container">
+        {incomingReqs && incomingReqs.senders_ids !== null ? (
+            <ul className="recs-ul">
+                {incomingReqs.sender_users.map((user) => (
+                    <li key={user.ID}>
+                        <div className="wrapper">
+                            <div className="top-icons"></div>
+                            <div className="profile">
+                                <img
+                                    src={`${GO_SERVER}${user.ProfilePicture}`}
+                                    alt={user.Name}
+                                    className="thumbnail"
+                                />
+                                <div className="check">
+                                    <i className="fas fa-check"></i>
+                                </div>
+                                <a 
+                                    href={`${REACT_SERVER}/users/${user.ID}`} 
+                                    rel="noopener noreferrer"
                                 >
-                                    Accept
-                                </button>
-                                <button
-                                    onClick={() => handleRequest(user.ID, "decline")}
-                                    value={user.ID}
-                                >
-                                    Decline
-                                </button>
+                                    <h3 className="name">{user.Name}</h3>
+                                </a>
+                                {authState.userID === userId && (
+                                    <div>
+                                        <button
+                                            type="button" 
+                                            className="btn"
+                                            onClick={() => handleRequest(user.ID, "accept")}
+                                            value={user.ID}
+                                        >
+                                            Accept
+                                        </button>
+                                        <button
+                                            type="button" 
+                                            className="btn"
+                                            onClick={() => handleRequest(user.ID, "decline")}
+                                            value={user.ID}
+                                        >
+                                            Decline
+                                        </button>
+                                    </div>
+                                )}
                             </div>
-                        )}
-                    </div>
-                ))
-            ) : (
-                <p>No incoming requests</p>
-            )}
-        </div>
-
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        ) : (
+            <div className="no-recs-container" style={style_cont}>
+                <div id="no-rec-msg" style={{ display: 'block' }}>
+                    <p>You have no new friend requests at the moment. Check back later or explore new connections to grow your network!</p>
+                    <img 
+                        src="http://localhost:8080/public/static/media/logo.png" 
+                        alt="Logo" 
+                        style={{ height: '30rem', paddingTop: '5rem' }} 
+                    />
+                </div>
+            </div>
+        )}
+    </div>
+    
     )
 }
 

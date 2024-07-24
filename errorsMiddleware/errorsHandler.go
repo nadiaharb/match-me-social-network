@@ -67,12 +67,8 @@ func HandleError(w http.ResponseWriter, err error) {
 	}
 
 	// Check for other specific error types
-	if strings.Contains(err.Error(), "user not found") {
+	if strings.Contains(err.Error(), "user not found") || strings.Contains(err.Error(), "unauthorized") {
 		http.Error(w, "User not found", http.StatusNotFound)
-		return
-	}
-	if strings.Contains(err.Error(), "unauthorized") {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 

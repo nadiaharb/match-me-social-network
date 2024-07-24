@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"match-me-web/internal"
-	"match-me-web/recommendations"
+	"match-me-web/locations"
 
 	"match-me-web/models"
 	"match-me-web/services"
@@ -107,7 +107,6 @@ func UpdateUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 		http.Error(w, "Failed to parse request body", http.StatusBadRequest)
 		return
 	}
-
 	// Set the UserID in the bio struct
 	bio.UserID = userID
 
@@ -167,6 +166,18 @@ func HandleAcceptRequest(w http.ResponseWriter, r *http.Request, userID int) {
 	}
 
 	user.DeleteIncomingRequest(userID, int(acceptedUserID))
+	recommendations, err := FetchRecommendations(userID)
+	if err != nil {
+		fmt.Println("Error fetching recommendations:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	for _, rec := range recommendations {
+		if rec.RecommendationID == int(acceptedUserID) {
+			user.DeleteRecommendation(userID, int(acceptedUserID))
+			user.DeleteRecommendation(int(acceptedUserID), userID)
+		}
+	}
 
 	// Send response indicating success
 	w.WriteHeader(http.StatusOK)
@@ -253,6 +264,32 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 	if err != nil {
 		internal.Logger.Println("Error fetching sender:", err)
 		http.Error(w, "Failed to fetch sender", http.StatusInternalServerError)
+		return
+	}
+	//get sender incoming reqs
+	senderIncomingReqs, err := FetchIncomingRequests(sender.ID)
+	if err != nil {
+		internal.Logger.Println("Error fetching sender incoming requests:", err)
+		http.Error(w, "Failed to fetch sender", http.StatusInternalServerError)
+		return
+	}
+	if services.ContainsId(senderIncomingReqs.SendersIDs, receiver.ID) {
+		sender.DeleteIncomingRequest(sender.ID, receiver.ID)
+		receiver.DeleteOutgoingRequest(receiver.ID, sender.ID)
+		sender.AddConnection(sender.ID, receiver.ID)
+		receiver.AddConnection(receiver.ID, sender.ID)
+		recommendations, err := FetchRecommendations(sender.ID)
+		if err != nil {
+			fmt.Println("Error fetching recommendations:", err)
+			http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+			return
+		}
+		for _, rec := range recommendations {
+			if rec.RecommendationID == receiver.ID {
+				sender.DeleteRecommendation(sender.ID, receiver.ID)
+				receiver.DeleteRecommendation(receiver.ID, sender.ID)
+			}
+		}
 		return
 	}
 
@@ -418,11 +455,45 @@ func UpdateUserLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	//add error handling
-	lat, lng, _ := recommendations.GetLatLngByCity(location.Location)
+	lat, lng, _ := locations.GetLatLngByCity(location.Location)
 	location.Latitude = lat
 	location.Longitude = lng
 	user.UpdateLocation(location.Location, location.Radius, location.Latitude, location.Longitude)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, `{"message": "Location updated successfully"}`)
+}
+
+func UpdateImportantFields(w http.ResponseWriter, r *http.Request) {
+	userID, err := GetUserFromContext(w, r)
+	if err != nil {
+		http.Error(w, "Failed to get user ID", http.StatusInternalServerError)
+		return
+	}
+	user, err := FetchUser(userID)
+	if err != nil {
+		fmt.Println("Error fetching user:", err)
+		http.Error(w, "Failed to fetch user", http.StatusInternalServerError)
+		return
+	}
+	var payload struct {
+		Fields []string `json:"fields"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, fmt.Sprintf("Failed to decode JSON: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	// Create ImportantFields struct
+	importantFields := models.ImportantFields{
+		UserID:     userID,
+		FieldNames: payload.Fields,
+	}
+
+	//fmt.Printf("Received fields for User ID %d: %v\n", userID, importantFields.FieldNames)
+	user.UpdateImportantFields(importantFields.FieldNames)
+	// Respond with success message
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, `{"message": "Important fields updated successfully"}`)
 }

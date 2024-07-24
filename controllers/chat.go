@@ -1,5 +1,6 @@
 package controllers
 
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -420,3 +421,4 @@ func broadcastTypingIndicator(indicator TypingIndicator) {
 		}
 	}
 }
+*/

@@ -18,23 +18,10 @@ const Cons = () => {
   });
 
   useEffect(() => {
-    console.log(`AuthState: ${authState.isLoading} ${authState.userID}`)
-    if (!authState.isLoading && authState.userID !== null) { // Ensure userId is not null or undefined
+  
+    if (!authState.isLoading && authState.userID !== null) {
       const fetchUserData = async () => {
         try {
-          // Validate access to the profile
-          const validationResponse = await axios.get(`${GO_SERVER}/validate/${userId}`);
-          if (validationResponse.data !== 'Authorized') {
-            setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
-            return;
-          }
-          setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
-
-          // Fetch user connections
-          const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
-          const { connected_users_ids } = responseRecs.data;
-
-          // Function to fetch user details
           const fetchUserDetails = async (userId) => {
             try {
               const [userResponse, profileResponse] = await Promise.all([
@@ -47,10 +34,18 @@ const Cons = () => {
                 profile: profileResponse.data,
               };
             } catch (error) {
-              console.error(`Error fetching data for user ID ${userId}:`, error);
-              return null;
+              if (error.response && error.response.status === 404) {
+                setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+                throw new Error('Unauthorized');
+              } else {
+                console.error(`Error fetching data for user ID ${userId}:`, error);
+                return null;
+              }
             }
           };
+
+          const responseRecs = await axios.get(`${GO_SERVER}/api/users/${userId}/connections`);
+          const { connected_users_ids } = responseRecs.data;
 
           const connectedUsersData = await Promise.all(
             connected_users_ids.map(fetchUserDetails)
@@ -59,9 +54,10 @@ const Cons = () => {
           const validConnectedUsersData = connectedUsersData.filter(userData => userData !== null);
 
           setUserConnections(validConnectedUsersData);
+          setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
         } catch (error) {
           console.error('Error fetching user connections data:', error);
-          if (error.response && error.response.status === 401) {
+          if (error.response && error.response.status === 404) {
             setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
           }
         }
@@ -79,8 +75,10 @@ const Cons = () => {
         receiverId: connectedUserId
       });
 
-      const updatedConnections = await axios.get(`/api/users/${userId}/connections`);
-      setUserConnections(updatedConnections.data);
+      // Update the userConnections state by removing the deleted connection
+      setUserConnections(prevConnections => 
+        prevConnections.filter(connection => connection.user.id !== connectedUserId)
+      );
     } catch (error) {
       console.error('Error deleting connection:', error);
     }
@@ -109,37 +107,73 @@ const Cons = () => {
   }
 
   return (
-    <div>
-      <h1>Connections</h1>
+    <div className="recs-container">
+      
       {userConnections.length > 0 ? (
-        <ul>
-          {userConnections.map((item, index) => (
+          <ul className="recs-ul">
+          {userConnections.map((item) => (
             <li key={item.user.id}>
-              <div><a href={`/users/${item.user.id}`} rel="noopener noreferrer">
-                ID: {item.user.id}
-              </a></div>
-              <div>Name: {item.user.name}</div>
-              <div>Profile Picture: <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" style={{ maxWidth: '100px', maxHeight: '100px' }} /></div>
-              <div>About Me: {item.profile.about_me}</div>
-              {authState.userID === userId ? (
-                <button onClick={() => handleDeleteConnection(item.user.id)}>Remove Connection</button>
-              ) : (
-                <p></p>
-              )}
-              {authState.userID === userId ? (
-                <button onClick={() => startChat(item.user.id)}>Start Chatting</button>
-              ) : (
-                <p></p>
-              )}
+               <div className="wrapper">
+                 <div className="top-icons"></div>
+                 <div className="profile" style={{ marginTop: '0' }}>
+                   <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" className="thumbnail" />
+                   {authState.userID === userId ? (
+                     <div className="check">
+                       <i className="fas fa-check"></i>
+                     </div>
+                   ) : (
+                     <div className="check" style={{ bottom: '5.5em' }}>
+                       <i className="fas fa-check"></i>
+                     </div>
+                   )}
+                   <a href={`/users/${item.user.id}`} rel="noopener noreferrer">
+                     <h3 className="name">{item.user.name}</h3>
+                   </a>
+                   {authState.userID === userId && (
+                     <>
+                       <button 
+                         type="button" 
+                         style={{ fontSize: '1.5rem' }}
+                         className="btn" 
+                         onClick={() => handleDeleteConnection(item.user.id)}
+                       >
+                         Disconnect
+                       </button>
+                       <button 
+                         type="button" 
+                         style={{ fontSize: '1.5rem' }}
+                         className="btn" 
+                         onClick={() => startChat(item.user.id)}
+                       >
+                         Start Chatting
+                       </button>
+                     </>
+                   )}
+                 </div>
+               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <p>No connections found</p>
+        <div className="no-recs-container" style={{ height: '80vh' }}>
+          <div id="no-rec-msg" style={{ display: 'block' }}>
+          {authState.userID === userId ? (
+  <p>You have no connections at the moment. Explore recommendations to grow your network!</p>
+) : (
+  <p>No connections at the moment.</p>
+)}
+            <img 
+              src="http://localhost:8080/public/static/media/logo.png" 
+              alt="Logo" 
+              style={{ height: '30rem', paddingTop: '5rem' }} 
+            />
+          </div>
+        </div>
       )}
     </div>
   );
 };
+
 
 export default Cons;
 

@@ -5,6 +5,7 @@ import UpdateProfileModal from '../utils/profileUtils';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 import { getUserLocation } from '../utils/getLocation'
+import '../css/profile.css'
 const User = () => {
     const { authState } = useContext(AuthContext);
     const [userProfile, setUserProfile] = useState({
@@ -17,13 +18,18 @@ const User = () => {
     const [uiState, setUiState] = useState({
         isModalOpen: false,
         showSuccessMessage: false,
-        validationStatus: null
+        validationStatus: null,
+        loading: true
     });
-    const [incomingReqs, setIncomingReqs] = useState(null);
     const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
 
     const userId = parseInt(paramUserId) || authState.userID;
+    const [activeSection, setActiveSection] = useState('about'); // Default to 'about
+
+    const handleSectionClick = (section) => {
+        setActiveSection(section);
+    };
 
     const handleCloseModal = () => {
         setUiState(prevState => ({ ...prevState, isModalOpen: false }));
@@ -37,33 +43,30 @@ const User = () => {
             about: { about_me: updatedUser.aboutMe }
         }));
     };
+    const fetchData = async (url, setStateKey) => {
+        try {
+            const response = await axios.get(url);
+
+            setUserProfile(prevState => ({
+                ...prevState,
+                [setStateKey]: response.data
+            }));
+        } catch (error) {
+            if (error.response && error.response.status === 404) {
+                setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
+
+                throw new Error('Unauthorized');
+            } else {
+                console.error(`Error fetching data from ${url}:`, error);
+            }
+        }
+    };
 
     useEffect(() => {
         const fetchUserData = async () => {
             try {
-                // Validate access to the profile
-                const validationResponse = await axios.get(`${GO_SERVER}/validate/${userId}`);
-                if (validationResponse.data !== 'Authorized') {
-                    setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
-                    return;
-                }
-
-                setUiState(prevState => ({ ...prevState, validationStatus: 'authorized' }));
-
-                // Fetch user data if validation passed
                 const baseURL = userId === authState.userID ? `${GO_SERVER}/me` : `${GO_SERVER}/api/users/${userId}`;
 
-                const fetchData = async (url, setStateKey) => {
-                    try {
-                        const response = await axios.get(url);
-                        setUserProfile(prevState => ({
-                            ...prevState,
-                            [setStateKey]: response.data
-                        }));
-                    } catch (error) {
-                        console.error(`Error fetching data from ${url}:`, error);
-                    }
-                };
 
                 await fetchData(`${baseURL}`, 'user');
                 await fetchData(`${baseURL}/profile`, 'about');
@@ -71,17 +74,17 @@ const User = () => {
                 await fetchData(`${baseURL}/location`, 'location');
                 await fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, 'incomingReqs');
                 await fetchData(`${GO_SERVER}/api/users/${userId}/connections`, 'connections');
+                setUiState(prevState => ({ ...prevState, validationStatus: 'authorized', loading: false }));
             } catch (error) {
-                if (error.response && error.response.status === 401) {
-                    setUiState(prevState => ({ ...prevState, validationStatus: 'unauthorized' }));
-                } else {
-                    console.error('Error validating or fetching user data:', error);
+                if (error.message === 'Unauthorized') {
+                    return;
                 }
+                console.error('Error validating or fetching user data:', error);
             }
         };
+
         if (authState.userID) {
             fetchUserData();
-
         }
     }, [authState.userID, paramUserId, userId]);
 
@@ -89,7 +92,7 @@ const User = () => {
         navigate(`/update_bio`);
     };
     const handleSetLocation = () => {
-        console.log('set location')
+
         navigate(`/set_location`)
     }
     const handleLocateMe = async () => {
@@ -137,8 +140,7 @@ const User = () => {
 
     const handleSendRequest = async () => {
         try {
-            // console.log(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`);
-            //console.log(`Receiver: ${userId}`);
+
 
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
                 sender: parseInt(authState.userID, 10),
@@ -185,116 +187,157 @@ const User = () => {
     const { user, about, bio } = userProfile;
     const { isModalOpen, showSuccessMessage, validationStatus } = uiState;
     if (validationStatus === 'unauthorized') {
-        return <p>Unauthorized access</p>;
+        return <div className="container"><p style={{ marginLeft: '15rem', fontSize: '2rem' }}>User not found</p></div>
     }
-
+    if (uiState.loading) {
+        return <div className="container"><p style={{ marginLeft: '15rem', fontSize: '2rem' }}>Loading...</p></div>
+    }
     return (
-        <div>
+
+        <div className="container">
             {userProfile.user ? (
-                <div>
-                    {showSuccessMessage && (
-                        <div
-                            style={{
-                                color: 'red',
-                                fontWeight: 'bold',
-                                padding: '10px',
-                                marginBottom: '10px',
-                                border: '1px solid red',
-                                borderRadius: '5px',
-                            }}
-                        >
-                            Request sent successfully!
+                <div id="content" className="p-0">
+                    <div className="profile-header">
+                        <div className="profile-header-cover"></div>
+
+                        <div className="profile-header-content">
+                            <div className="profile-header-img">
+                                <img src={`${GO_SERVER}${userProfile.user.profile_picture}`} alt="" />
+                            </div>
+
+                            <div className="profile-header-info">
+                                <h3 className="m-t-sm">{userProfile.user.name}</h3>
+                                {userProfile.location.location ? (
+
+                                    <p className="m-b-sm"><i class="fa fa-globe" aria-hidden="true"></i>  {userProfile.location.location}
+                                        <br></br><i class="fa fa-street-view" aria-hidden="true"></i>  {userProfile.location.radius}km</p>
+
+                                ) : (
+                                    <p className="m-b-sm"><i class="fa fa-globe" aria-hidden="true"></i> Location not set</p>
+                                )}
+                                {authState.userID === userId && (
+                                    <button onClick={handleUpdateProfile} className=" update-profile-btn btn-xs btn-info mb-4">
+                                        Edit Profile
+                                    </button>
+                                )}
+                                <UpdateProfileModal
+                                    userId={userId}
+                                    isOpen={isModalOpen}
+                                    onClose={handleCloseModal}
+                                    existingName={userProfile.user.name}
+                                    existingAboutMe={userProfile.about.about_me}
+                                    existingProfilePic={userProfile.user.profile_picture}
+                                    onProfileUpdate={handleProfileUpdate}
+                                />
+                            </div>
                         </div>
-                    )}
-                    <h1>User Profile</h1>
-                    <div>Users' ID: {userProfile.user.id}</div>
-                    <div>Name: {userProfile.user.name}</div>
-                    <div>
-                        Profile Picture:
-                        {userProfile.user.profile_picture && (
-                            <img
-                                src={`${GO_SERVER}${userProfile.user.profile_picture}`}
-                                alt="Profile"
-                                style={{ maxWidth: '100px', maxHeight: '100px' }}
-                            />
-                        )}
+
+                        <ul className="profile-header-tab nav nav-tabs">
+                            <li className="nav-item">
+                                <a
+                                    href="#"
+                                    className={`nav-link_ ${activeSection === 'about' ? 'active' : ''}`}
+                                    onClick={() => handleSectionClick('about')}
+                                >
+                                    ABOUT
+                                </a>
+                            </li>
+                            {authState.userID === userId && (
+                                <li className="nav-item">
+                                    <a
+                                        href="#"
+                                        className={`nav-link_ ${activeSection === 'Manage Profile' ? 'active' : ''}`}
+                                        onClick={() => handleSectionClick('Manage Profile')}
+                                    >
+                                        MANAGE PROFILE
+                                    </a>
+                                </li>
+                            )}
+
+                        </ul>
                     </div>
-                    {userProfile.about ? (
-                        <div>
-                            <h2>About</h2>
-                            <div>{userProfile.about.about_me}</div>
-                            {authState.userID === userId ? (
-                                <>
-                                    <button onClick={handleUpdateProfile}>Update Your Profile</button>
-                                    <UpdateProfileModal
-                                        userId={userId}
-                                        isOpen={isModalOpen}
-                                        onClose={handleCloseModal}
-                                        existingName={userProfile.user.name}
-                                        existingAboutMe={userProfile.about.about_me}
-                                        existingProfilePic={userProfile.user.profile_picture}
-                                        onProfileUpdate={handleProfileUpdate}
-                                    />
-                                    <li>
-                                        <Link to={`/connections`}>Connections</Link>
-                                    </li>
-                                </>
-                            ) : (
-                                <>
-                                    <li>
-                                        <Link to={`/connections/${userId}`}>Connections</Link>
-                                    </li>
-                                    {getRequestStatusMessage(userProfile.user)}
-                                </>
-                            )}
-                        </div>
-                    ) : (
-                        <p>Loading about...</p>
+                    <div class="profile-container">
+                        {activeSection === 'about' && (
+                            <div class="row row-space-20">
+                                <div class="col-md-4">
+                                    {authState.userID !== userId && getRequestStatusMessage(userProfile.user)}
+                                    <ul class="profile-info-list">
+
+                                        {userProfile.about ? (
+
+                                            <>
+
+                                                <li>
+                                                    <div className="value">{userProfile.about.about_me}</div>
+                                                </li>
+                                            </>
+                                        ) : (
+                                            <li></li>
+                                        )}
+
+                                        {userProfile.bio ? (
+    <>
+                                                <li className="title-li" style={{ textAlign: 'left' }}>PERSONAL INFORMATION</li>
+                                                {Object.entries(userProfile.bio).map(([key, value]) => {
+
+                                                    if (key === 'user_id') return null; // Skip this key
+
+                                                    return (
+                                                        <li key={key}>
+                                                            <div className="field">
+                                                                {key.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase())}
+
+                                                                <div className="value">
+                                                                    {value ?? 'N/A'}
+                                                                </div>
+                                                                ) : (
+                                                                <p>Loading about...</p>
                     )}
-                    {userProfile.bio ? (
-                        <div>
-                            <h2>Bio</h2>
-                            {Object.entries(userProfile.bio).map(([key, value]) => (
-                                <div key={key}>
-                                    <strong>{key.replace(/_/g, ' ')}:</strong> {value ?? 'N/A'}
-                                </div>
-                            ))}
-                            {authState.userID === userId && (
-                                <button onClick={handleUpdateBio}>Update Your Bio</button>
-                            )}
-                        </div>
-                    ) : (
-                        <p>The bio information hasn't been added yet.</p>
-                    )}
-                    {userProfile.location ? (
-                        <div>
-                            <h2>Location</h2>
-                            {userProfile.location.location ? (
-                                <>
-                                    <div>{userProfile.location.location}</div>
-                                    <div>Radius: {userProfile.location.radius}</div>
-                                </>
-                            ) : (
-                                <p>Location not set</p>
-                            )}
-                            {authState.userID === userId && (
-                                <>
-                                    <button onClick={handleSetLocation}>Set Location</button>
-                                    <p>OR</p>
-                                    <button onClick={handleLocateMe}>Locate Me</button>
-                                </>
-                            )}
-                        </div>
-                    ) : (
-                        <p>Loading location...</p>
-                    )}
-                </div>
-            ) : (
-                <p>Loading user profile...</p>
+                                                                {userProfile.bio ? (
+                                                                    <div>
+                                                                        <h2>Bio</h2>
+                                                                        {Object.entries(userProfile.bio).map(([key, value]) => (
+                                                                            <div key={key}>
+                                                                                <strong>{key.replace(/_/g, ' ')}:</strong> {value ?? 'N/A'}
+                                                                            </div>
+                                                                        ))}
+                                                                        {authState.userID === userId && (
+                                                                            <button onClick={handleUpdateBio}>Update Your Bio</button>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <p>The bio information hasn't been added yet.</p>
+                                                                )}
+                                                                {userProfile.location ? (
+                                                                    <div>
+                                                                        <h2>Location</h2>
+                                                                        {userProfile.location.location ? (
+                                                                            <>
+                                                                                <div>{userProfile.location.location}</div>
+                                                                                <div>Radius: {userProfile.location.radius}</div>
+                                                                            </>
+                                                                        ) : (
+                                                                            <p>Location not set</p>
+                                                                        )}
+                                                                        {authState.userID === userId && (
+                                                                            <>
+                                                                                <button onClick={handleSetLocation}>Set Location</button>
+                                                                                <p>OR</p>
+                                                                                <button onClick={handleLocateMe}>Locate Me</button>
+                                                                            </>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <p>Loading location...</p>
+                                                                )}
+                                                            </div>
+                                                            ) : (
+                                                            <p>Loading user profile...</p>
             )}
-        </div>
-    );
+                                                        </div>
+                                                    );
 
-};
+                                                };
 
-export default User;
+                                                export default User;
+

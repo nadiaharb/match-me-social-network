@@ -1,0 +1,54 @@
+/* Navigation.css */
+
+.vertical-nav {
+  width: 25rem;
+  
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  padding-top: 10rem; 
+  height: 100vh;
+  transition: transform 0.3s ease; /* Smooth transition for sliding */
+}
+
+.vertical-nav ul {
+  list-style-type: none;
+  padding-top: 3rem;
+  padding-left: 0;
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: bold;
+}
+
+.vertical-nav li {
+  padding: 1rem;
+}
+
+.vertical-nav li a {
+  color:#666 ;
+  text-decoration: none;
+  display: block;
+  transition: color 0.3s ease, transform 0.3s ease, font-size 0.3s ease; /* Add smooth transitions */
+}
+
+.vertical-nav li.active a {
+   color: black;
+  text-decoration: underline;
+  font-weight: bold; /* Optional: make the text bold */
+}
+
+.vertical-nav li a:hover {
+  color: #666; /* Hover color */
+  transform: scale(1.1);
+  font-size: 2rem;
+}
+
+.nav-toggle {
+  display: none; /* Hidden by default */
+}
+
+/* Mobile styles */
+@media (max-width: 760px) {
+ 
+
+}

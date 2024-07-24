@@ -56,7 +56,6 @@ func Login(w http.ResponseWriter, r *http.Request) {
 		Secure:   false, // Set to true in production
 		Path:     "/",   // Ensure the cookie is available on all paths
 	})
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"token":  token,

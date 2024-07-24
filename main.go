@@ -14,8 +14,6 @@ import (
 	"golang.org/x/net/websocket"
 )
 
-//var jwtKey = []byte(os.Getenv("JWT_SECRET_KEY"))
-
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Set CORS headers
@@ -69,12 +67,6 @@ func main() {
 		internal.Logger.Fatalf("Database setup failed: %v", err)
 	}
 	defer db.DB.Close()
-	//TEST LOCATIONS
-	//locations.IsWithinRadius(59.3261331, 27.4192555, 59.3796931, 28.179075, 70)
-	//filteredByLocation, _ := controllers.CompareUsersLocations(2)
-	////fmt.Println(filteredByLocation, "filtered by loco")
-	//controllers.FilterByBio([]int{1, 3}, 2)
-	//start Server
 
 	startServer()
 }
@@ -86,7 +78,6 @@ func startServer() {
 	// Apply ErrorHandler middleware
 	http.Handle("/", errors_middleware.ErrorHandler(mux))
 
-	// Serve the login.html and register.html files
 	// Serve static files from the public directory
 	mux.Handle("/public/", http.StripPrefix("/public/", http.FileServer(http.Dir("./public"))))
 
@@ -104,11 +95,10 @@ func startServer() {
 	mux.HandleFunc("/connections", controllers.JwtMiddleware(controllers.GetMeConnections))
 	mux.HandleFunc("/blacklist", controllers.JwtMiddleware(controllers.GetMeBlackList))
 	mux.HandleFunc("/me/location", controllers.JwtMiddleware(controllers.GetMeLocation))
+	mux.HandleFunc("/update_recommendations", controllers.JwtMiddleware(controllers.UpdateRecommendations))
 
-	// API ROUTES
 	// USERS ROUTE
-	mux.HandleFunc("/api/users/", controllers.JwtMiddleware(controllers.UserHandler))
-	mux.HandleFunc("/validate/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper))
+	mux.Handle("/api/users/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper(http.HandlerFunc(controllers.UserHandler))))
 
 	// CHAT ROUTES
 	// How to use ChatSession routes?

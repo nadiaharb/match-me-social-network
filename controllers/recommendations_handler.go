@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"regexp"
 
+	"match-me-web/locations"
 	"match-me-web/models"
-	"match-me-web/recommendations"
 	"match-me-web/services"
 	"strings"
 )
@@ -52,7 +52,7 @@ func CompareUsersLocations(userID int) ([]int, error) {
 			minRadius = loc.Radius
 		}
 
-		if recommendations.IsWithinRadius(authUserLocation.Latitude, authUserLocation.Longitude, loc.Latitude, loc.Longitude, float64(minRadius)) {
+		if locations.IsWithinRadius(authUserLocation.Latitude, authUserLocation.Longitude, loc.Latitude, loc.Longitude, float64(minRadius)) {
 			//fmt.Printf("User ID %d is within radius from auth user\n", loc.UserID)
 			usersWithinRadius = append(usersWithinRadius, loc.UserID)
 		}
@@ -107,14 +107,20 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 		}
 
 		matchingFields := 0
+		importantFields, err := FetchImportantFields(authUserId)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch important_fields for user %d: %v", userId, err)
+		}
+
 		for key, authValue := range authUserBioMap {
 			if bioValue, exists := bioMap[key]; exists {
 				authStr, ok1 := authValue.(string)
 				bioStr, ok2 := bioValue.(string)
 				if ok1 && ok2 {
 					// Define a regex pattern to split on , or , followed by optional whitespace, or whitespace
-					separator := regexp.MustCompile(`,\s*|\s+`)
 
+					//separator := regexp.MustCompile(`,\s*|,\s+`)
+					separator := regexp.MustCompile(`,\s*`)
 					// Split the values into individual items using the regex pattern
 					authItems := separator.Split(authStr, -1)
 					bioItems := separator.Split(bioStr, -1)
@@ -123,7 +129,15 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 					for _, authItem := range authItems {
 						for _, bioItem := range bioItems {
 							if levenshtein(strings.TrimSpace(authItem), strings.TrimSpace(bioItem)) <= 2 {
-								matchingFields += 10
+								if containsKey(importantFields.FieldNames, key) {
+
+									matchingFields += 20
+
+								} else {
+
+									matchingFields += 10
+
+								}
 
 							}
 						}
@@ -225,4 +239,23 @@ func SettleRecommendations(userID int) error {
 	}
 
 	return nil
+}
+
+// Function to check if a slice contains a given key
+func containsKey(slice []string, key string) bool {
+
+	// Trim underscores from the key
+	trimmedKey := strings.ReplaceAll(key, "_", "")
+
+	for _, item := range slice {
+
+		trimmedItem := strings.TrimSpace(strings.Trim(item, "{}"))
+		trimmedItem = strings.ToLower(trimmedItem)
+		trimmedKey = strings.ToLower(trimmedKey)
+
+		if trimmedItem == trimmedKey {
+			return true
+		}
+	}
+	return false
 }

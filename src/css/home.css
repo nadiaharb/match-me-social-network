@@ -1,0 +1,121 @@
+/* Home.css */
+.home-container {
+    position: relative; /* Allows positioning of overlay */
+    width: 100%;
+    height: 100vh; /* Full viewport height */
+    overflow: hidden; /* Hide overflow if video is larger than container */
+  }
+  
+  .background-video {
+    position: absolute; /* Position video relative to container */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Ensure video covers the container without distortion */
+    z-index: -1; /* Place video behind other content */
+  }
+  
+  .overlay {
+    position: absolute; /* Position text on top of video */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); /* Center the overlay */
+    color: #f0f0f0; /* Text color */
+    text-align: center; /* Center-align text */
+    padding: 1rem; /* Add some padding */
+    z-index: 1; /* Ensure text is above the video */
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    margin: 0 auto;
+    background-color: hsla(0, 0%, 0%, 0.4);
+    flex-direction: column;
+
+    
+  }
+  
+  .overlay h1 {
+    font-family: 'PT Serif', serif;
+    font-weight: 400;
+    font-size: 7.8vw; /* Responsive font size */
+    line-height: 1.1;
+    margin: 0;
+    padding: 0;
+    text-shadow: 0 0 60px rgba(0, 0, 0, 0.2);
+    position: relative; /* Ensure the pseudo-element is positioned relative to this */
+    display: inline-flex;
+  }
+  
+  /* Pseudo-element styling */
+  .overlay h1::after {
+    position: absolute;
+    top: 0;
+    bottom: -10px;
+    left: 0;
+    display: inline-block;
+    overflow: hidden;
+    width: 0%; /* Start with zero width for the animation */
+    white-space: pre;
+    content: attr(data-text); /* Use the data-text attribute */
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: 1px hsla(0, 0%, 100%, 0.7);
+    will-change: width;
+    animation: grow 7s cubic-bezier(0.86, 0, 0.07, 1) 0.4s infinite alternate both;
+  }
+  
+  
+  
+  .overlay p {
+
+    margin: 0.5rem 0 0; /* Add some spacing */
+    font-family: 'PT Serif', serif;
+    font-weight: 400;
+    font-size: 5vw; /* Responsive font size */
+    line-height: 1.1;
+    
+    text-shadow: 0 0 60px rgba(0, 0, 0, 0.2);
+  }
+  
+
+  .overlay span {
+    display: inline-block;
+    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
+    -webkit-text-fill-color: transparent;
+    margin: 0;
+    padding: 0;
+    position: relative;
+  }
+  
+  /* Pseudo-element styling */
+  .overlay span::after {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    display: inline-block;
+    overflow: hidden;
+    width: 0%; /* Start with zero width for the animation */
+    white-space: pre;
+    content: attr(data-text); /* Use the data-text attribute */
+    -webkit-text-stroke: rgba(255, 255, 255, 0);
+    will-change: width;
+    animation: grow 7s cubic-bezier(0.86, 0, 0.07, 1) 2.15s infinite alternate both;
+    
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 0%, rgba(254, 254, 254, 0.65) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  
+  /* Keyframes for the grow animation */
+  @keyframes grow {
+    0%, 10%, 90%, 100% {
+      width: 0%;
+    }
+    50% {
+      width: 100%;
+    }
+  }
+  

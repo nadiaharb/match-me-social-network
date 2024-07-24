@@ -3,6 +3,8 @@ import '../css/login.css';  // We'll add some styles for this component
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
+import  ImageCarousel from '../components/common/ImageCarousel'
+
 
 
 function Login() {
@@ -58,36 +60,52 @@ function Login() {
     };
 
     return (
+        <div className='login-main-container'>
+         
+       
+           <div className='login-img'>
+           <ImageCarousel />
+    
+        </div>
         <div className="login-container">
-            <h2>{isLogin ? 'Login' : 'Register'}</h2>
+            <h2 className='login-h2'>{isLogin ? 'Login' : 'Register'}</h2>
             {error && <p className="error">{error}</p>}
             <form onSubmit={handleSubmit}>
                 <div className="form-group">
-                    <label htmlFor="email">Email</label>
+                    
                     <input
                         type="email"
                         id="email"
+                        placeholder='Email'
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
                     />
+                   
                 </div>
                 <div className="form-group">
-                    <label htmlFor="password">Password</label>
+                   
                     <input
                         type="password"
                         id="password"
+                        placeholder='Password'
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
                     />
+                   
                 </div>
-                <button type="submit">{isLogin ? 'Login' : 'Register'}</button>
+                <button type="submit" className="login-button">{isLogin ? 'Log in' : 'Register'}</button>
             </form>
-            <button onClick={() => setIsLogin(!isLogin)}>
+            <div className="separator">
+    <span>OR</span>
+</div>
+            <button className='switch-btn' onClick={() => setIsLogin(!isLogin)}>
                 {isLogin ? 'Switch to Register' : 'Switch to Login'}
             </button>
         </div>
+       
+        </div>       
     );
 }
 

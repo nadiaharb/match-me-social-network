@@ -1,5 +1,5 @@
 import React, {useEffect,useState, useContext} from 'react';
-//import axios from 'axios';
+import '../css/recs.css'
 import axios from "../axiosConfig"
 import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
@@ -19,7 +19,7 @@ const OutgoingRequests =()=>{
 
             const response= await axios.get(`${GO_SERVER}/api/users/${userId}/outgoinglist`)
             setOutgoingReqs(response.data)
-            console.log(response.data)   
+
         }catch (error){
             console.error('Error fetching user recommendations data:', error);
            }
@@ -34,7 +34,7 @@ const OutgoingRequests =()=>{
                 userIdToDelete: userIdToDelete
             
             });
-            console.log(`Delete request to user ID: ${userIdToDelete}`);
+           
             const updatedResponse = await axios.get(`${GO_SERVER}/api/users/${userId}/outgoinglist`);
             setOutgoingReqs(updatedResponse.data)
         } catch (error) {
@@ -42,34 +42,59 @@ const OutgoingRequests =()=>{
         }
     };
     return (
-        <div>
-        <h1>Outgoing Requests</h1>
+        <div className="recs-container">
         {outgoingReqs && outgoingReqs.receivers_ids !== null ? (
-            outgoingReqs.received_users.map((user) => (
-                <div key={user.ID}>
-                    <h2>{user.Name}</h2>
-                    <img
-                        src={`${GO_SERVER}${user.ProfilePicture}`}
-                        alt={user.Name}
-                        style={{ width: '100px', height: '100px' }}
-                    />
-                    {authState.userID === userId && (
-                        <div>
-                            
-                            <button
-                                onClick={() => handleDeleteRequest(user.ID)}
-                                value={user.ID} 
-                            >
-                                Delete
-                            </button>
+            <ul className="recs-ul">
+                {outgoingReqs.received_users.map((user) => (
+                    <li key={user.ID}>
+                        <div className="wrapper">
+                            <div className="top-icons"></div>
+                            <div className="profile">
+                                <img
+                                    src={`${GO_SERVER}${user.ProfilePicture}`}
+                                    alt={user.Name}
+                                    className="thumbnail"
+                                />
+                                <div className="check" style={{bottom:'10em'}}>
+                                    <i className="fas fa-check"></i>
+                                </div>
+                                <a 
+                                    href={`${REACT_SERVER}/users/${user.ID}`} 
+                                    rel="noopener noreferrer"
+                                >
+                                    <h3 className="name">{user.Name}</h3>
+                                </a>
+                                {authState.userID === userId && (
+                                    <div>
+                                        <button
+                                            type="button" 
+                                            className="btn"
+                                            onClick={() => handleDeleteRequest(user.ID)}
+                                            value={user.ID}
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    )}
-                </div>
-            ))
+                    </li>
+                ))}
+            </ul>
         ) : (
-            <p>No outgoing requests</p>
+            <div className="no-recs-container" style={{ height: '80vh' }}>
+                <div id="no-rec-msg" style={{ display: 'block' }}>
+                    <p>You haven’t sent any friend requests yet. Start connecting with others by exploring profiles and sending requests to grow your network!</p>
+                    <img 
+                        src="http://localhost:8080/public/static/media/logo.png" 
+                        alt="Logo" 
+                        style={{ height: '30rem', paddingTop: '5rem' }} 
+                    />
+                </div>
+            </div>
         )}
     </div>
+    
 
     )
 }
