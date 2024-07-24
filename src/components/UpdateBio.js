@@ -84,6 +84,7 @@ const UpdateBio = () => {
             alert('Please fill at least 5 fields so we can match u better');
             return; // Prevent form submission if condition not met
         }
+      
 
         try {
             // Collect fields marked as important]\

@@ -58,8 +58,6 @@ type Black_List struct {
 
 type Bio struct {
 	UserID                       int
-	Age                          *int
-	Gender                       *string
 	Pronouns                     *string
 	Occupation                   *string
 	Company                      *string

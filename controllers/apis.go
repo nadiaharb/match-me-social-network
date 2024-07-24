@@ -170,26 +170,26 @@ func FetchUserBio(userID int) (models.Bio, error) {
 		return models.Bio{}, fmt.Errorf("user not found for user ID %d", userID)
 	}
 	query := `
-        SELECT 
-            user_id,  age, gender, pronouns, occupation, company, industry, 
-            education_level, alma_mater, languages_spoken, hometown, nationality, 
-            ethnicity, religious_affiliation, relationship_status, children, pets, hobbies, 
-            favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
-            favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, 
-            bucket_list_destinations, professional_skills, certifications, awards_achievements, 
-            volunteer_experience, causes_passionate_about, political_views, personality_type, 
-            communication_style_preference, learning_style, life_goals, personal_motto, 
-            biggest_fear, greatest_strength, areas_for_personal_growth, role_models, 
-            favorite_quote, most_embarrassing_moment, proudest_accomplishment, 
-            ideal_weekend_activity, morning_or_night, social_media_handles 
-        FROM bio 
-        WHERE user_id = $1
-    `
+    SELECT 
+        user_id, pronouns, occupation, company, industry, 
+        education_level, alma_mater, languages_spoken, hometown, nationality, 
+        ethnicity, religious_affiliation, relationship_status, children, pets, hobbies, 
+        favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
+        favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, 
+        bucket_list_destinations, professional_skills, certifications, awards_achievements, 
+        volunteer_experience, causes_passionate_about, political_views, personality_type, 
+        communication_style_preference, learning_style, life_goals, personal_motto, 
+        biggest_fear, greatest_strength, areas_for_personal_growth, role_models, 
+        favorite_quote, most_embarrassing_moment, proudest_accomplishment, 
+        ideal_weekend_activity, morning_or_night, social_media_handles 
+    FROM bio 
+    WHERE user_id = $1
+`
 
 	var bio models.Bio
 	row := db.DB.QueryRow(query, userID)
 	err = row.Scan(
-		&bio.UserID, &bio.Age, &bio.Gender, &bio.Pronouns, &bio.Occupation,
+		&bio.UserID, &bio.Pronouns, &bio.Occupation,
 		&bio.Company, &bio.Industry, &bio.EducationLevel, &bio.AlmaMater, &bio.LanguagesSpoken,
 
 		&bio.Hometown, &bio.Nationality, &bio.Ethnicity, &bio.ReligiousAffiliation,
@@ -210,6 +210,7 @@ func FetchUserBio(userID int) (models.Bio, error) {
 		}
 		return models.Bio{}, fmt.Errorf("failed to fetch bio for user ID %d: %v", userID, err)
 	}
+
 	return bio, nil
 }
 

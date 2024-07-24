@@ -151,8 +151,10 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 				matchingFields += 5
 			}
 		}
+		if matchingFields >= 20 {
+			userMatches[userId] = matchingFields
+		}
 
-		userMatches[userId] = matchingFields
 	}
 
 	return userMatches, nil

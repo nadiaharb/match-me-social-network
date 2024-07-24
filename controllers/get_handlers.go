@@ -3,6 +3,7 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
+	"match-me-web/db"
 	errors_middleware "match-me-web/errorsMiddleware"
 	"match-me-web/internal"
 	"match-me-web/models"
@@ -10,6 +11,41 @@ import (
 	"net/http"
 	"sort"
 )
+
+func GetAllUsers() ([]models.User, error) {
+	// Define the query to get all users
+	query := `
+		SELECT id, name, profile_picture, about_me, email, password
+		FROM users
+	`
+
+	// Execute the query
+	rows, err := db.DB.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("error executing query: %w", err)
+	}
+	defer rows.Close()
+
+	// Prepare a slice to hold the user data
+	var users []models.User
+
+	// Iterate through the rows
+	for rows.Next() {
+		var user models.User
+		err := rows.Scan(&user.ID, &user.Name, &user.ProfilePicture, &user.AboutMe, &user.Email, &user.Password)
+		if err != nil {
+			return nil, fmt.Errorf("error scanning row: %w", err)
+		}
+		users = append(users, user)
+	}
+
+	// Check for errors from iterating over rows
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating rows: %w", err)
+	}
+	fmt.Println(users)
+	return users, nil
+}
 
 // UserHandler assistant
 func GetUser(w http.ResponseWriter, r *http.Request, userID int) {
@@ -311,6 +347,14 @@ func GetIncomingList(w http.ResponseWriter, r *http.Request, userID int) {
 }
 
 func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
+	userContextID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
+	if userContextID != userID {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
 	outgoing_requests, err := FetchOutgoingRequests(userID)
 	if err != nil {
 		errors_middleware.HandleError(w, err)
@@ -332,6 +376,15 @@ func GetOutgoingList(w http.ResponseWriter, r *http.Request, userID int) {
 }
 
 func GetBlacklist(w http.ResponseWriter, r *http.Request, userID int) {
+	//show bl only user BL
+	userContextID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
+	if userContextID != userID {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
 	blacklist, err := FetchBlackList(userID)
 	if err != nil {
 		errors_middleware.HandleError(w, err)

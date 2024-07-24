@@ -176,7 +176,7 @@ const User = () => {
     if (userProfile.incomingReqs?.senders_ids?.includes(parseInt(authState.userID))) {
         return <span className="msg-span" style={{ color: 'red' }}>Your request to {user.name} is pending</span>;
     }
-    return <button className="update-profile-btn" onClick={() => handleSendRequest(user.ID)}>Send request</button>;
+    return <button className="update-profile-btn" onClick={() => handleSendRequest(user.ID)} style={{marginTop:'1.5rem'}}>Send request</button>;
     };
     const { user, about, bio } = userProfile;
     const { isModalOpen, showSuccessMessage,validationStatus } = uiState;

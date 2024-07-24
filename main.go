@@ -65,9 +65,12 @@ func main() {
 	if err != nil {
 		internal.Logger.Fatalf("Database setup failed: %v", err)
 	}
-	defer db.DB.Close()
 
+	defer db.DB.Close()
+	//UNCOMMENT TO INSERT 100 USERS
+	//loadusers.GenerateData()
 	startServer()
+
 }
 
 func startServer() {
@@ -103,7 +106,6 @@ func startServer() {
 	//mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
 	//mux.HandleFunc("/api/chat/sessions/{sessionId}/messages", controllers.JwtMiddleware(controllers.InitSession))
 	//mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))
-
 	internal.Logger.Print("Starting server...", os.Getenv("GO_SERVER_PORT"))
 	internal.Logger.Print(http.ListenAndServe(os.Getenv("GO_SERVER_PORT"), corsMux))
 }
