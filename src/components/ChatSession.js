@@ -85,6 +85,7 @@ const ChatSession = () => {
                 console.log("New messages array:", newMessages);
 
                 setMessages(prevMessages => {
+                    
                     const updatedMessages = [...newMessages, ...prevMessages];
                     return Array.from(new Map(updatedMessages.map(item => [item.id, item])).values());
                 });
@@ -225,6 +226,10 @@ const ChatSession = () => {
             return <p>Multiple people are typing...</p>;
         }
     };
+    const formatTimestamp = (timestamp) => {
+        const date = new Date(timestamp);
+        return date.toUTCString(); 
+    };
 
     return (
         <div>
@@ -234,7 +239,8 @@ const ChatSession = () => {
                     <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
                         <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
                         <span className="message-content">{message.content || message.message}</span>
-                        <span className="timestamp">{new Date(message.timestamp).toLocaleString()}</span>
+                        <span className="timestamp">{formatTimestamp(message.timestamp)}</span>
+                       
                     </div>
                 ))}
             </div>

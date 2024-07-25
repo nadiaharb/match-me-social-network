@@ -48,7 +48,14 @@
 }
 
 /* Mobile styles */
-@media (max-width: 760px) {
- 
+@media (max-width: 900px) {
+ .vertical-nav{
+  background-color: black;
+  
+ }
+ .vertical-nav li a {
+  color:white;
+  
+}
 
 }
