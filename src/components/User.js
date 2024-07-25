@@ -141,12 +141,13 @@ const User = () => {
     const handleSendRequest = async () => {
         try {
 
-
+            console.log("sender", authState.userID, "receiver",userId)
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
                 sender: parseInt(authState.userID, 10),
                 receiver: parseInt(userId, 10),
             });
             await fetchData(`${GO_SERVER}/api/users/${userId}/incominglist`, 'incomingReqs');
+            await fetchData(`${GO_SERVER}/api/users/${userId}/connections`, 'connections');
             setUiState(prevState => ({ ...prevState, showSuccessMessage: true }));
             setTimeout(() => {
                 setUiState(prevState => ({ ...prevState, showSuccessMessage: false }));

@@ -98,7 +98,7 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	case "outgoinglist":
 		HandleOutgoingRequest(w, r, userID)
 	case "incomingreq":
-		internal.Logger.Printf("Handling incoming req via PUT req")
+		//internal.Logger.Printf("Handling incoming req via PUT req")
 		HandleIncomingFriendRequest(w, r, userID)
 	case "connections":
 		HandleConnectionRequest(w, r, userID)

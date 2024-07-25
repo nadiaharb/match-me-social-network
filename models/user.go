@@ -515,6 +515,7 @@ func (user *User) DeleteIncomingRequest(userID int, senderID int) error {
 
 	// Also delete the corresponding outgoing request
 	err = user.DeleteOutgoingRequest(senderID, userID)
+	fmt.Println("518 DELETED OUTG from", senderID, "TO", userID)
 	if err != nil {
 		return fmt.Errorf("error deleting corresponding outgoing request: %v", err)
 	}

@@ -149,6 +149,11 @@ func CreateTables() error {
 			social_media_handles TEXT,
 			FOREIGN KEY (user_id) REFERENCES users(id)
 		);`,
+		`CREATE TABLE IF NOT EXISTS important_fields (
+			user_id INT PRIMARY KEY,
+			field_names TEXT[],
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);`,
 	}
 
 	for _, query := range queries {

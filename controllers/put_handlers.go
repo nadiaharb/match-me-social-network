@@ -225,7 +225,7 @@ func HandleOutgoingRequest(w http.ResponseWriter, r *http.Request, userID int) {
 
 // Refactored for clarity and legibility.
 func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID int) {
-	internal.Logger.Print("Entered handleincomingfriendreq handler")
+	//internal.Logger.Print("Entered handleincomingfriendreq handler")
 
 	var payload struct {
 		Sender   int `json:"sender"`
@@ -244,15 +244,17 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 		internal.Logger.Printf("%v Error: Sender likely invalid", w)
 		return
 	}
-
-	// Ensure the receiver ID from the payload matches the userID from the route
-	internal.Logger.Printf("UserID input: %v ; Payload.Receiver: %v", userID, payload.Receiver)
-	if payload.Sender != userID {
-		w.WriteHeader(http.StatusBadRequest)
-		internal.Logger.Printf("Error: Sender ID mismatch: %v ", w)
-		return
-	}
-
+	/*
+		ITS NOT GONNA WORK CAUSE IN THIS PUT ROUTE WE HAVE LOGGED USER|SO LOGED USER IS THE SENDER
+		ITS NEVER GONNA MATCH TO RECEIVER
+		// Ensure the receiver ID from the payload matches the userID from the route
+		internal.Logger.Printf("UserID input: %v ; Payload.Receiver: %v", userID, payload.Receiver)
+		if payload.Sender != userID {
+			w.WriteHeader(http.StatusBadRequest)
+			internal.Logger.Printf("Error: Sender ID mismatch: %v ", w)
+			return
+		}
+	*/
 	receiver, err := FetchUser(payload.Receiver)
 	if err != nil {
 		internal.Logger.Println("Error fetching receiver:", err)
@@ -292,7 +294,6 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 		}
 		return
 	}
-
 	err = sender.AddOutgoingRequest(sender.ID, receiver.ID)
 	if err != nil {
 		internal.Logger.Println("Error adding outgoing request:", err)
