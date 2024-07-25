@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
-import '../css/app.css';
+import '../css/chat.css';
 import { useParams } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
@@ -232,14 +232,16 @@ const ChatSession = () => {
     };
 
     return (
-        <div>
-            <h1>Chat Session</h1>
-            <div ref={messageContainerRef} className="message-container" style={{ height: '400px', overflowY: 'auto' }}>
+        <div className='chat-wrapper'>
+            <div ref={messageContainerRef} className="message-container">
                 {messages.map((message, index) => (
-                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
-                        <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
-                        <span className="message-content">{message.content || message.message}</span>
-                        <span className="timestamp">{formatTimestamp(message.timestamp)}</span>
+                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'} bubbleWrapper`}>
+                        <div class="inlineContainer">
+                    
+                        <span className="user-id"><i class="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
+                        <div className="otherBubble other">{message.content || message.message}</div>
+                        </div>
+                        <span className="timestamp other own">{formatTimestamp(message.timestamp)}</span>
                        
                     </div>
                 ))}
@@ -263,3 +265,5 @@ const ChatSession = () => {
 };
 
 export default ChatSession;
+
+
