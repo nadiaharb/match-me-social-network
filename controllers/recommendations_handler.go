@@ -10,6 +10,55 @@ import (
 	"strings"
 )
 
+var importanceRatings = map[string]int{
+	"pronouns":                       3,
+	"occupation":                     4,
+	"company":                        3,
+	"industry":                       4,
+	"education_level":                4,
+	"alma_mater":                     3,
+	"languages_spoken":               5,
+	"location":                       5,
+	"hometown":                       3,
+	"nationality":                    4,
+	"ethnicity":                      3,
+	"religious_affiliation":          4,
+	"relationship_status":            5,
+	"children":                       4,
+	"pets":                           3,
+	"hobbies":                        5,
+	"favorite_books":                 3,
+	"favorite_movies":                3,
+	"favorite_tv_shows":              3,
+	"favorite_music_genres":          4,
+	"favorite_sports":                4,
+	"favorite_cuisines":              3,
+	"dietary_preferences":            4,
+	"travel_experience":              3,
+	"bucket_list_destinations":       3,
+	"professional_skills":            4,
+	"certifications":                 3,
+	"awards_achievements":            3,
+	"volunteer_experience":           4,
+	"causes_passionate_about":        4,
+	"political_views":                3,
+	"personality_type":               5,
+	"communication_style_preference": 4,
+	"learning_style":                 3,
+	"life_goals":                     5,
+	"personal_motto":                 3,
+	"biggest_fear":                   2,
+	"greatest_strength":              4,
+	"areas_for_personal_growth":      3,
+	"role_models":                    3,
+	"favorite_quote":                 2,
+	"most_embarrassing_moment":       2,
+	"proudest_accomplishment":        3,
+	"ideal_weekend_activity":         4,
+	"morning_or_night":               3,
+	"social_media_handles":           3,
+}
+
 func CompareUsersLocations(userID int) ([]int, error) {
 	var usersWithinRadius []int
 	// Fetch authenticated user
@@ -131,11 +180,28 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 							if levenshtein(strings.TrimSpace(authItem), strings.TrimSpace(bioItem)) <= 2 {
 								if containsKey(importantFields.FieldNames, key) {
 
-									matchingFields += 20
+									matchingFields += 10
 
 								} else {
 
-									matchingFields += 10
+									// Add points based on the importance rating
+									if rating, exists := importanceRatings[key]; exists {
+										switch rating {
+										case 5:
+											matchingFields += 5
+										case 4:
+											matchingFields += 4
+										case 3:
+											matchingFields += 3
+										case 2:
+											matchingFields += 2
+										case 1:
+											matchingFields += 1
+										}
+
+									} else {
+										matchingFields += 0
+									}
 
 								}
 
@@ -148,10 +214,10 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 		// Count matching connections
 		for _, authConn := range authUserConnections {
 			if contains(userConnections, authConn) {
-				matchingFields += 5
+				matchingFields += 1
 			}
 		}
-		if matchingFields >= 20 {
+		if matchingFields >= 3 {
 			userMatches[userId] = matchingFields
 		}
 

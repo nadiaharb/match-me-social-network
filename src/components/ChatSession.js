@@ -232,24 +232,26 @@ const ChatSession = () => {
     };
 
     return (
-        <div className='chat-wrapper'>
-            <div ref={messageContainerRef} className="message-container">
+        <div className='chat-wrapper' ref={messageContainerRef}>
+        
                 {messages.map((message, index) => (
-                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'} bubbleWrapper`}>
+                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.sender_id=== authState.userID ? 'sent' : 'received'} bubbleWrapper`}>
                         <div class="inlineContainer">
                     
                         <span className="user-id"><i class="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
-                        <div className="otherBubble other">{message.content || message.message}</div>
+                        <div className={message.sender_id === authState.userID ? "ownBubble" : "otherBubble"}>
+                {message.content || message.message}
+            </div>
                         </div>
                         <span className="timestamp other own">{formatTimestamp(message.timestamp)}</span>
-                       
+                 
                     </div>
                 ))}
-            </div>
+           
             <div className="typing-indicator">
                 <TypingIndicator />
             </div>
-            <div className="message-input">
+            <div className="message-input sendbox">
                 <input
                     type="text"
                     value={newMessage}
@@ -258,12 +260,11 @@ const ChatSession = () => {
                     placeholder="Type a message..."
                     disabled={!wsConnected}
                 />
-                <button onClick={sendMessage}>Send</button>
+                <button onClick={sendMessage} className='submit'><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
             </div>
         </div>
     );
 };
 
 export default ChatSession;
-
 

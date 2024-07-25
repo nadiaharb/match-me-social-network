@@ -99,8 +99,6 @@ func CreateTables() error {
 		`CREATE TABLE IF NOT EXISTS bio (
 			user_id INT PRIMARY KEY,
 			full_name VARCHAR(100),
-			age INT,
-			gender VARCHAR(50),
 			pronouns VARCHAR(50),
 			occupation VARCHAR(100),
 			company VARCHAR(100),
@@ -108,7 +106,6 @@ func CreateTables() error {
 			education_level VARCHAR(100),
 			alma_mater TEXT,
 			languages_spoken TEXT,
-			location VARCHAR(100),
 			hometown VARCHAR(100),
 			nationality VARCHAR(100),
 			ethnicity VARCHAR(100),
