@@ -106,6 +106,7 @@ func startServer() {
 	// CHAT ROUTES
 	// How to use ChatSession routes?
 	mux.Handle("/ws/chat/", websocket.Handler(controllers.ChatSession))
+	mux.Handle("/ws/users", websocket.Handler(controllers.WsHandler))
 	//mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
 	//mux.HandleFunc("/api/chat/sessions/{sessionId}/messages", controllers.JwtMiddleware(controllers.InitSession))
 	mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))

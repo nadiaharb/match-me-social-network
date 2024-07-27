@@ -46,7 +46,7 @@ const ChatSession = () => {
     const fetchUserNames = useCallback(async (userIds) => {
         const uniqueUserIds = Array.from(new Set(userIds));
         const unknownUserIds = uniqueUserIds.filter(id => !userNames[id]);
-
+        
         if (unknownUserIds.length > 0) {
             try {
                 const userRequests = unknownUserIds.map(id =>
@@ -130,8 +130,10 @@ const ChatSession = () => {
                 console.log('New chat message:', message);
                 setMessages(prevMessages => [...prevMessages, message]);
                 const userIds = [message.senderId, message.receiverId];
+  
                 await fetchUserNames(userIds);
             } else if (message.type === 'typing') {
+                console.log("tp")
                 handleTypingIndicator(message);
             }
         };

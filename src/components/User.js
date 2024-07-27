@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useRef } from "react";
 import axios from "../axiosConfig";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import UpdateProfileModal from '../utils/profileUtils';
@@ -23,6 +23,8 @@ const User = () => {
     });
     const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
+    const [isOnline, setIsOnline] = useState(false);
+    const socketRef = useRef(null);
 
     const userId = parseInt(paramUserId) || authState.userID;
     const [activeSection, setActiveSection] = useState('about'); // Default to 'about
@@ -87,6 +89,65 @@ const User = () => {
             fetchUserData();
         }
     }, [authState.userID, paramUserId, userId]);
+
+    useEffect(() => {
+
+    
+        const wsProtocol = GO_SERVER.startsWith('https') ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${GO_SERVER.replace(/^https?:\/\//, '')}/ws/users?token=${document.cookie}`;
+        console.log(`Connecting to WebSocket URL: ${wsUrl}`);
+        socketRef.current = new WebSocket(wsUrl);
+
+        // Handle WebSocket connection open event
+        socketRef.current.onopen = () => {
+            console.log('WebSocket connection established');
+            
+            // Start heartbeat (ping) mechanism
+            const pingInterval = setInterval(() => {
+                if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+                    socketRef.current.send(JSON.stringify({ type: 'ping' }));
+                }
+            }, 30000); // Ping every 30 seconds
+    
+            // Cleanup function to clear the ping interval when component unmounts
+            return () => clearInterval(pingInterval);
+        };
+    
+        // Handle WebSocket messages
+        socketRef.current.onmessage = (event) => {
+            try {
+                const message = JSON.parse(event.data);
+                //console.log('Received message:', message, message.type);
+    
+                // Handle 'pong' message to confirm user is online
+                if (message.type === 'pong') {
+                    
+                    setIsOnline(true); // Mark user as online
+                }
+            } catch (error) {
+                console.error('Error parsing message:', error);
+            }
+        };
+    
+        // Handle WebSocket connection closure
+        socketRef.current.onclose = () => {
+            console.log('WebSocket connection closed');
+            setIsOnline(false); // Mark user as offline
+        };
+    
+        // Handle WebSocket errors
+        socketRef.current.onerror = (error) => {
+            console.error('WebSocket error:', error);
+            setIsOnline(false); // Mark user as offline on error
+        };
+    
+        // Cleanup function to close the WebSocket connection when component unmounts
+        return () => {
+            if (socketRef.current) {
+                socketRef.current.close();
+            }
+        };
+    }, [userId]);
 
     const handleUpdateBio = () => {
         navigate(`/update_bio`);
@@ -198,6 +259,7 @@ const User = () => {
                         <div className="profile-header-content">
                             <div className="profile-header-img">
                                 <img src={`${GO_SERVER}${userProfile.user.profile_picture}`} alt="" />
+                               
                             </div>
 
                             <div className="profile-header-info">
@@ -252,6 +314,15 @@ const User = () => {
                         </ul>
                     </div>
                     <div class="profile-container">
+                    {isOnline && (
+    <div className="status-container">                    
+    <div className="online-indicator">
+        <span className="blink"></span>
+        <h4 className="online-text">Online</h4>
+    </div>
+    </div>
+)}
+
                         {activeSection === 'about' && (
                             <div class="row row-space-20">
                                 <div class="col-md-4">
