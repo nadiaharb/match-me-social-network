@@ -63,7 +63,9 @@ Create a .env file in the root directory with the following environment variable
 MATCHER_DB=postgres://<your_postgres_name>:<your_postgres_pswd>@localhost:5432/
 
 GO_SERVER_PORT=:8080
+
 REACT_APP_BACKEND_SERVER=http://localhost:8080
+
 REACT_APP_REACT_SERVER=http://localhost:3000
 
 4. **Run the Server**
