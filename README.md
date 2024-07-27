@@ -40,6 +40,16 @@ Match-Me Web is designed to help users connect with others based on shared inter
 
 ## Setup
 
+### Database Setup
+
+1. **Installation**
+
+You must have PostgreSQL installed and running on  local machine or have access to a PostgreSQL server. Instructions for installing PostgreSQL can be found on the PostgreSQL official website. [Download PostgreSQL](https://www.postgresql.org/download/)
+
+2. **Create and Configure PostgreSQL Database**
+
+The application will handle user and database creation for you, but make sure PostgreSQL is installed and running.
+
 ### Backend Setup
 
 1. **Clone the Repository**
@@ -70,6 +80,8 @@ REACT_APP_REACT_SERVER=http://localhost:3000
 
 4. **Run the Server**
 
+ This will initialize the database and create necessary users and privileges.
+
 ``` bash
 
 go run main.go
@@ -87,20 +99,6 @@ npm install
 ``` bash
 npm start
 ```
-
-### Database Setup
-
-1. **Installation**
-
-You must have PostgreSQL installed and running on  local machine or have access to a PostgreSQL server. Instructions for installing PostgreSQL can be found on the PostgreSQL official website. [Download PostgreSQL](https://www.postgresql.org/download/)
-
-2. **Create and Configure PostgreSQL Database**
-
-The application will handle user and database creation for you, but make sure PostgreSQL is installed and running.
-
-3. **Run the Server**
- This will initialize the database and create necessary users and privileges.
-
 
 ## Usage
 1. **Access the Application**
