@@ -83,7 +83,10 @@ func startServer() {
 
 	// Serve static files from the public directory
 	mux.Handle("/public/", http.StripPrefix("/public/", http.FileServer(http.Dir("./public"))))
-
+	// Route to serve the diagram
+	mux.HandleFunc("/diagram", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "db/diagram.png")
+	})
 	// Unprotected routes!
 	mux.HandleFunc("/api/login", controllers.Login)
 	mux.HandleFunc("/api/logout", controllers.Logout)
