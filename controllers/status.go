@@ -1,10 +1,11 @@
 package controllers
 
 import (
-	"log"
+	"encoding/json"
 	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
+	"sync"
 
 	"golang.org/x/net/websocket"
 )
@@ -15,9 +16,16 @@ type Message struct {
 	Status string `json:"status"`
 }
 
-func WsHandler(ws *websocket.Conn) {
+// Active users map and mutex for concurrency control
+var activeUsers = struct {
+	sync.RWMutex
+	users map[int]*websocket.Conn
+}{users: make(map[int]*websocket.Conn)}
 
-	// Extract the JWT token from the query parameter
+func WsHandler(ws *websocket.Conn) {
+	defer ws.Close()
+	internal.Logger.Println("WebSocket connection closed")
+
 	cookie, err := ws.Request().Cookie("token")
 	if err != nil {
 		if err == http.ErrNoCookie {
@@ -45,51 +53,68 @@ func WsHandler(ws *websocket.Conn) {
 	}
 	internal.Logger.Printf("Token validated. UserID: %d", claims.UserID)
 
-	// Handle WebSocket communication
+	// Add user to active users map
+	activeUsers.Lock()
+	activeUsers.users[claims.UserID] = ws
+	activeUsers.Unlock()
+
+	// Notify about current active users
+	sendActiveUsers(ws)
+
 	HandleConnections(ws, claims)
+
+	// Remove user from active users map on disconnect
+	activeUsers.Lock()
+	delete(activeUsers.users, claims.UserID)
+	activeUsers.Unlock()
 }
 
 func HandleConnections(ws *websocket.Conn, claims *models.Claims) {
 	defer func() {
 		ws.Close()
-		log.Println("WebSocket connection closed")
+		internal.Logger.Println("WebSocket connection closed")
 	}()
 
 	for {
-		var msg Message
-		err := websocket.JSON.Receive(ws, &msg)
+		var msg string
+		err := websocket.Message.Receive(ws, &msg)
 		if err != nil {
 			if err.Error() == "EOF" {
-				log.Println("Client has disconnected")
+				internal.Logger.Println("Client has disconnected")
 			} else {
-				log.Printf("Read error: %v", err)
+				internal.Logger.Printf("Read error: %v", err)
 			}
 			break
 		}
-		switch msg.Type {
-		case "ping":
-			// Respond with a pong message
-			pongMessage := Message{Type: "pong"}
-			err := websocket.JSON.Send(ws, pongMessage)
-			if err != nil {
-				log.Printf("Pong error: %v", err)
-				return
-			}
-		default:
-			// Handle other message types
-			log.Printf("Received message: %s", msg.Type)
 
-			// Send authentication response including UserID
-			response := map[string]interface{}{
-				"type":   "authResponse",
-				"status": "success",
-				"userId": claims.UserID,
-			}
-			err = websocket.JSON.Send(ws, response)
-			if err != nil {
-				log.Printf("Write error: %v", err)
-				break
-			}
+		internal.Logger.Printf("Received message: %s", msg)
+
+		var message map[string]interface{}
+		json.Unmarshal([]byte(msg), &message)
+
+		if message["type"] == "ping" {
+			// Respond with a pong message
+			pongMessage := map[string]string{"type": "pong"}
+			websocket.JSON.Send(ws, pongMessage)
 		}
+
+		sendActiveUsers(ws)
 	}
+}
+
+func sendActiveUsers(ws *websocket.Conn) {
+	activeUsers.RLock()
+	userIDs := make([]int, 0, len(activeUsers.users))
+	for userID := range activeUsers.users {
+		userIDs = append(userIDs, userID)
+	}
+	activeUsers.RUnlock()
+
+	response := map[string]interface{}{
+		"type":    "authResponse",
+		"status":  "success",
+		"userIds": userIDs,
+	}
+
+	websocket.JSON.Send(ws, response)
 }
