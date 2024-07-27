@@ -141,14 +141,21 @@ GET /connections: Returns a list of connected profiles, containing only user IDs
 Online Status Indicator: Shows if a user is online or offline.
 Typing Indicator: Displays when a user is typing in the chat.
 Proximity-Based Recommendations: Recommends users based on their proximity using GPS coordinates.
-To insert 100 Users to db please uncomment this line in main.go
 
+To insert 100 Users to db please uncomment this line in main.go
 
 ``` bash
 
 	//UNCOMMENT TO INSERT 100 USERS
 	//loadusers.GenerateData()
 ```
+
+Route to DB diagram:
+
+``` bash
+http://localhost:8080/diagram
+```
+
 
 
 
