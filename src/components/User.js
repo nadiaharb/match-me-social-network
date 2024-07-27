@@ -117,11 +117,11 @@ const User = () => {
         socketRef.current.onmessage = (event) => {
             try {
                 const message = JSON.parse(event.data);
-                //console.log('Received message:', message, message.type);
+                console.log('Received message:', message, message.type);
     
                 // Handle 'pong' message to confirm user is online
                 if (message.type === 'pong') {
-                    
+                    console.log("User online")
                     setIsOnline(true); // Mark user as online
                 }
             } catch (error) {
@@ -266,11 +266,11 @@ const User = () => {
                                 <h3 className="m-t-sm">{userProfile.user.name}</h3>
                                 {userProfile.location.location ? (
 
-                                    <p className="m-b-sm"><i class="fa fa-globe" aria-hidden="true"></i>  {userProfile.location.location}
-                                        <br></br><i class="fa fa-street-view" aria-hidden="true"></i>  {userProfile.location.radius}km</p>
+                                    <p className="m-b-sm"><i className="fa fa-globe" aria-hidden="true"></i>  {userProfile.location.location}
+                                        <br></br><i className="fa fa-street-view" aria-hidden="true"></i>  {userProfile.location.radius}km</p>
 
                                 ) : (
-                                    <p className="m-b-sm"><i class="fa fa-globe" aria-hidden="true"></i> Location not set</p>
+                                    <p className="m-b-sm"><i className="fa fa-globe" aria-hidden="true"></i> Location not set</p>
                                 )}
                                 {authState.userID === userId && (
                                     <button onClick={handleUpdateProfile} className=" update-profile-btn btn-xs btn-info mb-4">
@@ -313,7 +313,7 @@ const User = () => {
 
                         </ul>
                     </div>
-                    <div class="profile-container">
+                    <div className="profile-container">
                     {isOnline && (
     <div className="status-container">                    
     <div className="online-indicator">
@@ -324,10 +324,10 @@ const User = () => {
 )}
 
                         {activeSection === 'about' && (
-                            <div class="row row-space-20">
-                                <div class="col-md-4">
+                            <div className="row row-space-20">
+                                <div className="col-md-4">
                                     {authState.userID !== userId && getRequestStatusMessage(userProfile.user)}
-                                    <ul class="profile-info-list">
+                                    <ul className="profile-info-list">
 
                                         {userProfile.about ? (
 
@@ -369,28 +369,28 @@ const User = () => {
 
                                         {authState.userID === userId ? (
                                             <>
-                                                <li class="title-li">
+                                                <li className="title-li">
                                                     <Link to={`/connections`}>CONNECTIONS</Link>
                                                 </li>
                                             </>
                                         ) : (
                                             <>
-                                                <li class="title-li">
+                                                <li className="title-li">
                                                     <Link to={`/connections/${userId}`}>CONNECTIONS</Link>
                                                 </li>
 
                                             </>
                                         )}
-                                        <li class="img-list">
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar2.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar3.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar4.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar5.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar6.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar7.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar8.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar1.png" alt="" /></a>
-                                            <a href="#" class="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar2.png" alt="" /></a>
+                                        <li className="img-list">
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar2.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar3.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar4.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar5.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar6.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar7.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar8.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar1.png" alt="" /></a>
+                                            <a href="#" className="m-b-5"><img src="https://bootdey.com/img/Content/avatar/avatar2.png" alt="" /></a>
                                         </li>
                                     </ul>
 

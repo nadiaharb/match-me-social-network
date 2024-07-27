@@ -166,9 +166,6 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 				authStr, ok1 := authValue.(string)
 				bioStr, ok2 := bioValue.(string)
 				if ok1 && ok2 {
-					// Define a regex pattern to split on , or , followed by optional whitespace, or whitespace
-
-					//separator := regexp.MustCompile(`,\s*|,\s+`)
 					separator := regexp.MustCompile(`,\s*`)
 					// Split the values into individual items using the regex pattern
 					authItems := separator.Split(authStr, -1)

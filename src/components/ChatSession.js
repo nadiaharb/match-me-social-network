@@ -238,9 +238,9 @@ const ChatSession = () => {
         
                 {messages.map((message, index) => (
                     <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.sender_id=== authState.userID ? 'sent' : 'received'} bubbleWrapper`}>
-                        <div class="inlineContainer">
+                        <div className="inlineContainer">
                     
-                        <span className="user-id"><i class="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
+                        <span className="user-id"><i className="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
                         <div className={message.sender_id === authState.userID ? "ownBubble" : "otherBubble"}>
                 {message.content || message.message}
             </div>
@@ -262,7 +262,7 @@ const ChatSession = () => {
                     placeholder="Type a message..."
                     disabled={!wsConnected}
                 />
-                <button onClick={sendMessage} className='submit'><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
+                <button onClick={sendMessage} className='submit'><i className="fa fa-chevron-right" aria-hidden="true"></i></button>
             </div>
         </div>
     );

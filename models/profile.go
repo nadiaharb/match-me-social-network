@@ -70,7 +70,7 @@ type Bio struct {
 	Ethnicity                    *string
 	ReligiousAffiliation         *string
 	RelationshipStatus           *string
-	Children                     *bool
+	Children                     *string
 	Pets                         *string
 	Hobbies                      *string
 	FavoriteBooks                *string

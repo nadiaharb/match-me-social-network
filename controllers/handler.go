@@ -8,10 +8,12 @@ import (
 )
 
 // main page
+/*
 func MainPageHandler(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, "./views/index.html")
 
 }
+*/
 
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/")
@@ -89,7 +91,6 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 
 	switch parts[2] {
 	case "profile":
-		// should probably change this to accept ints for simplicity and clarity
 		UpdateUserProfile(w, r, parts[1])
 	case "bio":
 		UpdateUserBio(w, r, userID)
@@ -98,7 +99,7 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	case "outgoinglist":
 		HandleOutgoingRequest(w, r, userID)
 	case "incomingreq":
-		//internal.Logger.Printf("Handling incoming req via PUT req")
+
 		HandleIncomingFriendRequest(w, r, userID)
 	case "connections":
 		HandleConnectionRequest(w, r, userID)
