@@ -264,24 +264,24 @@ const ChatSession = () => {
                         <span className="timestamp">{new Date(message.timestamp).toLocaleString()}</span>
                     </div>
                 ))}
-
-                <div className="typing-indicator">
-                    <TypingIndicator />
-                </div>
-                <div className="message-input sendbox">
-                    <input
-                        type="text"
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
-                        onKeyDown={handleTyping}
-                        placeholder="Type a message..."
-                        disabled={!wsConnected}
-                    />
-                    <button onClick={sendMessage} className='submit'><i className="fa fa-chevron-right" aria-hidden="true"></i></button>
-                </div>
             </div>
-            );
+            <div className="typing-indicator">
+                <TypingIndicator />
+            </div>
+            <div className="message-input sendbox">
+                <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyDown={handleTyping}
+                    placeholder="Type a message..."
+                    disabled={!wsConnected}
+                />
+                <button onClick={sendMessage} className='submit'><i className="fa fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    );
 };
 
-            export default ChatSession;
+export default ChatSession;
 
