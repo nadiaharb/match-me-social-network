@@ -70,6 +70,8 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 			GetUserLocation(w, r, userID)
 		case "important_fields":
 			GetImportantFields(w, r, userID)
+		case "chats":
+			GetChats(w, r, userID)
 		default:
 			http.NotFound(w, r)
 		}

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"match-me-web/db"
 	"match-me-web/internal"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/lib/pq"
@@ -212,4 +214,58 @@ func GetMessageReadBy(messageID int) ([]int, error) {
 	}
 
 	return readBy, nil
+}
+
+func GetChatSessionsByUser(userID int) ([]ChatSession, error) {
+
+	query := `
+		SELECT id, created_at, updated_at, last_message_id, participants::text
+		FROM chat_sessions
+		WHERE $1 = ANY(participants)
+		ORDER BY updated_at DESC
+	`
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var sessions []ChatSession
+
+	for rows.Next() {
+		var session ChatSession
+		var participantsStr string
+
+		err := rows.Scan(&session.ID, &session.CreatedAt, &session.UpdatedAt, &session.LastMessageID, &participantsStr)
+		if err != nil {
+			return nil, err
+		}
+
+		// Parse participantsStr
+		var participants []ChatParticipant
+		participantsArray := strings.Trim(participantsStr, "{}")
+		if participantsArray != "" {
+			ids := strings.Split(participantsArray, ",")
+			for _, idStr := range ids {
+				id, err := strconv.Atoi(strings.TrimSpace(idStr))
+				if err != nil {
+					return nil, err
+				}
+				participants = append(participants, ChatParticipant{
+					UserID:   id,
+					JoinedAt: time.Now(),
+				})
+			}
+		}
+
+		session.Participants = participants
+		sessions = append(sessions, session)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return sessions, nil
 }

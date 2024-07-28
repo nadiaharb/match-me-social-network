@@ -496,6 +496,27 @@ func GetImportantFields(w http.ResponseWriter, r *http.Request, userID int) {
 
 }
 
+func GetChats(w http.ResponseWriter, r *http.Request, userID int) {
+
+	chats, err := models.GetChatSessionsByUser(userID)
+	if err != nil {
+		errors_middleware.HandleError(w, err)
+		return
+	}
+	jsonData, err := json.Marshal(chats)
+	if err != nil {
+		//http.Error(w, "Failed to marshal blacklist to JSON", http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal chats to JSON: %v", err))
+		return
+	}
+
+	// Set content type and send response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonData)
+
+}
+
 func UpdateRecommendations(w http.ResponseWriter, r *http.Request) {
 
 	userID, err := GetUserFromContext(w, r)

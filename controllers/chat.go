@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"match-me-web/db"
+	errors_middleware "match-me-web/errorsMiddleware"
 	"match-me-web/internal"
 	"match-me-web/models"
 	"net/http"
@@ -152,7 +153,10 @@ func InitSession(w http.ResponseWriter, r *http.Request) {
 // GetSessionMessages handles fetching chat messages for a session
 func GetSessionMessages(w http.ResponseWriter, r *http.Request) {
 	internal.Logger.Printf("Get Session Messages handler called")
-
+	userContextID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
 	// Extract sessionID from URL path
 	path := strings.TrimPrefix(r.URL.Path, "/api/chat/sessions/")
 	path = strings.TrimSuffix(path, "/messages")
@@ -178,6 +182,15 @@ func GetSessionMessages(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		internal.Logger.Printf("Failed to fetch chat messages: %v", err)
 		http.Error(w, "Failed to fetch chat messages", http.StatusInternalServerError)
+		return
+	}
+	//Check if user eligible to see chat session
+	firstMessage := messages[0]
+
+	if firstMessage.SenderID != userContextID && firstMessage.ReceiverID != userContextID {
+		internal.Logger.Printf("Unauthorized access attempt by userID: %d", userContextID)
+		w.Header().Set("X-Auth-Status", "Unauthorized")
+		errors_middleware.HandleError(w, fmt.Errorf("unauthorized %v", err))
 		return
 	}
 
