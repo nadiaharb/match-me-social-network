@@ -5,19 +5,22 @@ import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 import axios from "../axiosConfig";
 
+// wsMessages and dbMessages are separate due to time zone processing concerns. It felt more logical to contain dates as UTC and then do any necessary processing on the frontend
+// However our ws messages needed separate processing.
 const MAX_RETRY_ATTEMPTS = 5;
 const RETRY_DELAY = 3000; // 3 seconds
 
 const ChatSession = () => {
     const { sessionId, connectedUserId } = useParams();
     const { authState } = useContext(AuthContext);
-    const [messages, setMessages] = useState([]);
+    const [dbMessages, setDbMessages] = useState([]);
+    const [wsMessages, setWsMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
     const [isTyping, setIsTyping] = useState(false);
     const [typingUsers, setTypingUsers] = useState([]);
     const [wsConnected, setWsConnected] = useState(false);
 
-    const typingTimeoutRef = useRef(null);
+
     const [userNames, setUserNames] = useState(() => {
         const savedUserNames = localStorage.getItem('userNames');
         return savedUserNames ? JSON.parse(savedUserNames) : {};
@@ -27,6 +30,7 @@ const ChatSession = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
 
+    const typingTimeoutRef = useRef(null);
     const socketRef = useRef(null);
     const messageContainerRef = useRef(null);
 
@@ -84,7 +88,7 @@ const ChatSession = () => {
                 const newMessages = response.data.messages.reverse();
                 console.log("New messages array:", newMessages);
 
-                setMessages(prevMessages => {
+                setDbMessages(prevMessages => {
                     const updatedMessages = [...newMessages, ...prevMessages];
                     return Array.from(new Map(updatedMessages.map(item => [item.id, item])).values());
                 });
@@ -124,13 +128,17 @@ const ChatSession = () => {
         socketRef.current.onmessage = async (event) => {
             console.log('WebSocket message received:', event.data);
             const message = JSON.parse(event.data);
-            console.log(`Msg content: ${message.content}`);
+            console.log(`Msg content: ${message.content || message.type}`);
             if (message.type === 'chat') {
                 console.log('New chat message:', message);
-                setMessages(prevMessages => [...prevMessages, message]);
-                const userIds = [message.senderId, message.receiverId];
+                message.timestamp = new Date(message.timestamp).toLocaleString() // Convert UTC to Local time!
+                setWsMessages(prevMessages => [...prevMessages, message]);
+                const userIds = [message.senderId, message.receiverId]; // Fetch receiver also just incase.
                 await fetchUserNames(userIds);
             } else if (message.type === 'typing') {
+                console.log('Handling typing indicators')
+                const userIds = [message.senderId]; // Fetch receiver also just incase.
+                await fetchUserNames(userIds);
                 handleTypingIndicator(message);
             }
         };
@@ -175,7 +183,7 @@ const ChatSession = () => {
             socketRef.current.send(JSON.stringify({
                 type: "typing",
                 sessionId: parseInt(sessionId, 10),
-                userId: authState.userID,
+                senderId: authState.userID,
                 isTyping: true
             }));
         }
@@ -196,41 +204,60 @@ const ChatSession = () => {
     };
 
     const handleTypingIndicator = useCallback((typingMessage) => {
+        console.log("Handling typing")
         setTypingUsers((prevTypingUsers) => {
             const newTypingUsers = new Set(prevTypingUsers);
             if (typingMessage.isTyping) {
-                newTypingUsers.add(typingMessage.userId);
+                console.log("Setting state to isTyping")
+                newTypingUsers.add(typingMessage.senderId);
             } else {
-                newTypingUsers.delete(typingMessage.userId);
+                console.log("Deleting isTyping state")
+                newTypingUsers.delete(typingMessage.senderId);
             }
-            return Array.from(newTypingUsers);
+            console.log(`Typing users: ${newTypingUsers}`)
+            return newTypingUsers;
         });
     }, []);
 
+    useEffect(() => {
+        console.log("State of typingUsers:", Array.from(typingUsers));
+    }, [typingUsers]);
+
     const TypingIndicator = () => {
-        const typingUsersArray = Array.from(typingUsers);
-        if (typingUsersArray.length === 0) {
-            console.log("No typing users")
+        if (typingUsers.length === 0) {
+            console.log("No users typing")
             return null;
         }
 
+        const typingUsersArray = Array.from(typingUsers);
         if (typingUsersArray.length === 1) {
+            console.log(Object.keys(typingUsersArray))
             const typingUser = userNames[typingUsersArray[0]] || typingUsersArray[0];
             return <p>{typingUser} is typing...</p>;
         } else if (typingUsersArray.length === 2) {
             const user1 = userNames[typingUsersArray[0]] || typingUsersArray[0];
             const user2 = userNames[typingUsersArray[1]] || typingUsersArray[1];
             return <p>{user1} and {user2} are typing...</p>;
-        } else {
-            return <p>Multiple people are typing...</p>;
         }
     };
+
 
     return (
         <div>
             <h1>Chat Session</h1>
             <div ref={messageContainerRef} className="message-container" style={{ height: '400px', overflowY: 'auto' }}>
-                {messages.map((message, index) => (
+                {dbMessages.map((message, index) => (
+                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
+                        <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
+                        <span className="message-content">{message.content || message.message}</span>
+                        <span className="timestamp">
+                            {new Date(message.timestamp).toLocaleString(undefined, {
+                                timeZone: 'UTC', // Assuming UTC
+                            })}
+                        </span>
+                    </div>
+                ))}
+                {wsMessages.map((message, index) => (
                     <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
                         <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
                         <span className="message-content">{message.content || message.message}</span>

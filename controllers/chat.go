@@ -27,9 +27,10 @@ type ChatMessage struct {
 }
 
 type TypingIndicator struct {
-	SessionID int  `json:"sessionId"`
-	UserID    int  `json:"userId"`
-	IsTyping  bool `json:"isTyping"`
+	Type      string `json:"type"`
+	SessionID int    `json:"sessionId"`
+	SenderID  int    `json:"senderId"`
+	IsTyping  bool   `json:"isTyping"`
 }
 
 // Active web socket connections the server has to manage
@@ -296,10 +297,10 @@ func handleChatMessage(ws *websocket.Conn, claims *models.Claims, sessionID int,
 		SenderID:   strconv.Itoa(claims.UserID),
 		ReceiverID: strconv.Itoa(int(receiverID)),
 		SessionID:  sessionID,
-		Timestamp:  time.Now(),
+		Timestamp:  time.Now().UTC(),
 		Read:       false,
 	}
-
+	internal.Logger.Printf("Timestamp: %v", chatMsg.Timestamp)
 	broadcastMessage(chatMsg)
 }
 
@@ -362,21 +363,16 @@ func broadcastMessage(msg ChatMessage) {
 	}
 }
 
-func GetMessageHistory(w http.ResponseWriter, r *http.Request) {
-	// Extract sessionId from URL
-	// Validate user's access to this session
-	// Query database for recent messages
-	// Return messages as JSON
-}
-
 // handleTypingIndicator handles broadcasting typing indicators to session participants
 func handleTypingIndicator(ws *websocket.Conn, sessionID int, userID int, msg map[string]interface{}) {
 	isTyping, _ := msg["isTyping"].(bool)
+	internal.Logger.Printf("SessionID: %v, UserID: %v, IsTyping: %v", sessionID, userID, isTyping)
 
 	typingIndicator := TypingIndicator{
 		SessionID: sessionID,
-		UserID:    userID,
+		SenderID:  userID,
 		IsTyping:  isTyping,
+		Type:      "typing",
 	}
 
 	broadcastTypingIndicator(typingIndicator)
@@ -388,7 +384,7 @@ func broadcastTypingIndicator(indicator TypingIndicator) {
 	defer activeConnections.RUnlock()
 	if sessionConns, ok := activeConnections.connections[indicator.SessionID]; ok {
 		for uid, conns := range sessionConns {
-			if uid != indicator.UserID {
+			if uid != indicator.SenderID {
 				for conn := range conns {
 					if err := websocket.JSON.Send(conn, indicator); err != nil {
 						internal.Logger.Printf("Error broadcasting typing indicator in Chat Session %d: %v", indicator.SessionID, err)
