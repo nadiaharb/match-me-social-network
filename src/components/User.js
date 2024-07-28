@@ -183,10 +183,32 @@ const User = () => {
             }
         }
     };
-
+    const startChat = async (connectedUserID) => {
+        try {
+          const response = await axios.post(`/api/chat/sessions/init`, {
+            user1ID: authState.userID,
+            user2ID: connectedUserID
+          });
+          console.log(`User1, User2 ${authState.userID, connectedUserID}`)
+          if (response.data && response.data.sessionID) {
+            navigate(`/chat/${response.data.sessionID}/${connectedUserID}`);
+          } else {
+            console.error('Failed to create chat session');
+          }
+        } catch (error) {
+          console.error('Error starting chat:', error);
+        }
+      };
     const getRequestStatusMessage = (user) => {
         if (userProfile.connections?.connected_users_ids?.includes(parseInt(authState.userID))) {
-            return <span className="msg-span" style={{ color: 'green' }}>You are friends with {user.name}</span>;
+            return <button
+            type="button"
+            style={{ marginTop: '1.5rem' }}
+            className=" update-profile-btn"
+            onClick={() => startChat(userId)}
+          >
+            Start Chatting
+          </button>
         }
         if (userProfile.incomingReqs?.senders_ids?.includes(parseInt(authState.userID))) {
             return <span className="msg-span" style={{ color: 'red' }}>Your request to {user.name} is pending</span>;

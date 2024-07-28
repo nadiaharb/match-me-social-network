@@ -136,14 +136,21 @@ const UpdateBio = () => {
                         if (key !== 'UserID') {
                             return (
                                 <div key={key} className="form-group bio-form">
-                                    <label className="col-lg-3 control-label" htmlFor={key}>
-    {key
+        <label className="col-lg-3 control-label" htmlFor={key}>
+  {key === "Children"
+    ? `${key
         .replace(/([a-z])([A-Z])/g, '$1 $2') 
         .toLowerCase()                    
         .split(' ')                        
         .map(word => word.charAt(0).toUpperCase() + word.slice(1)) 
-        .join(' ')                         
-    }:
+        .join(' ')} (Yes/No)`
+    : key
+        .replace(/([a-z])([A-Z])/g, '$1 $2') 
+        .toLowerCase()                    
+        .split(' ')                        
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1)) 
+        .join(' ')
+  }:
 </label>
                                     <div className="col-lg-7">
                                         <input

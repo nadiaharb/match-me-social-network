@@ -1,137 +1,89 @@
 .chat-wrapper{
-  background: url(http://localhost:8080/public/static/media/background.jpg);
-  background-color: dimgray;
-  background-size: cover;
-  height: 100%;
-  margin-bottom: 12rem;
-  padding-top:8rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 1.7rem;
+    background: url(http://localhost:8080/public/static/media/chat.png);
+    background-color: #1d1d24;
+    background-size: cover;
+    height: 100%;
+    margin-bottom: 12rem;
+    padding-top:8rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 1.7rem;
 
-}
-
-
-.message-container {
-    width: 60%;
-    max-width: 800px;
-    background: rgba(255, 255, 255, 0);
-    border-radius: 10px;
-    padding: 1rem;
-    box-sizing: border-box;
-    overflow-y: auto;
-    margin-bottom: 1rem;
 }
 
 .received{
   align-self: flex-start;
-  display: flex;
-  flex-direction: column;
-
 }
 .sent{
   align-self: flex-end;
 }
 .bubbleWrapper {
-    padding: 10px 10px;
-    display: flex;
-    justify-content: flex-end;
-    flex-direction: column;
-    margin-right: 3rem;
-    margin-left: 3rem;
+      padding: 10px 10px;
+      display: flex;
+      justify-content: flex-end;
+      flex-direction: column;
+      margin-right: 3rem;
+      margin-left: 3rem;
     color: #fff;
-}
-
+  }
 .inlineContainer {
     display: inline-flex;
-}
-
-.inlineContainer.own {
+   
+  }
+  .inlineContainer.own {
     flex-direction: row-reverse;
-}
-
-.inlineIcon {
-    width: 20px;
+  }
+  .inlineIcon {
+    width:20px;
     object-fit: contain;
-}
-
-.ownBubble {
-    min-width: 60px;
-    max-width: 700px;
-    padding: 14px 18px;
+  }
+  .ownBubble {
+      min-width: 60px;
+      max-width: 700px;
+      padding: 14px 18px;
     margin: 6px 8px;
-    background-color: #5b5377;
-    border-radius: 16px 16px 0 16px;
-    border: 1px solid #443f56;
-}
-
-.otherBubble {
-    min-width: 60px;
-    max-width: 700px;
-    padding: 14px 18px;
+      background-color: #5b5377;
+      border-radius: 16px 16px 0 16px;
+      border: 1px solid #443f56;
+   
+  }
+  .otherBubble {
+      min-width: 60px;
+      max-width: 700px;
+      padding: 14px 18px;
     margin: 6px 8px;
-    background-color: #6C8EA4;
-    border-radius: 16px 16px 16px 0;
-    border: 1px solid #54788e;
-}
-
-.own {
-    align-self: flex-end;
-}
-
-.other {
-    align-self: flex-start;
-    margin-left: 5rem;
-}
-
-span.own,
-span.other {
+      background-color: #6C8EA4;
+      border-radius: 16px 16px 16px 0;
+      border: 1px solid #54788e;
+    
+  }
+  .own {
+      align-self: flex-end;
+  }
+  .other {
+      align-self: flex-start;
+      margin-left: 5rem;
+     
+  }
+  span.own,
+  span.other{
     font-size: 14px;
     color: white;
-}
+  }
 
-.message.sent {
-    align-self: flex-end;
-    background-color: #e0e0e0;
-    border: 1px solid #c5c5c5;
-}
 
-.message.received {
-    background: linear-gradient(145deg, #FFDEE9, #B5FFFC);
-    border-radius: 1vw;
-    padding: 0.3vw;
-    border: 1px solid #d9d9d9;
-}
 
-.read-indicator {
-    margin-top: 0.5rem;
-    align-self: flex-end;
-}
-
-.message .message-content {
-    margin-bottom: 0.5rem;
-    color: #555;
-    display: flex;
-}
-
-.message .timestamp {
-    font-size: 1.25rem;
-    align-self: flex-end;
-}
-
-.sendbox {
+  .sendbox
+{
     position: relative;
     border-radius: 0 0 1.5rem 1.5rem;
     padding: 0 0.5rem 0.5rem;
     width: 50%;
     margin-top: 5rem;
 }
-
-.user-id {
-  background-color: #2C3E502B
-}
-.sendbox input {
+.sendbox input
+{
     border: 0;
     outline: 0;
     background: white;
@@ -141,15 +93,14 @@ span.other {
     font-size: 1.5rem;
     color: black;
     height: 4rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
-
-input::placeholder {
+input::placeholder
+{
     font-size: 1.5rem;
     color: rgb(173, 173, 173);
 }
-
-.sendbox button {
+.sendbox button
+{
     position: absolute;
     top: 0.5rem;
     right: 2rem;
@@ -157,17 +108,8 @@ input::placeholder {
     height: 3rem;
     border: none;
     outline: none;
-    background: #4caf50;
+    background: black;
     color: white;
-    border-radius: 50%;
+    border-radius: 100%;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    transition: background-color 0.3s;
-}
-
-.sendbox button:hover {
-    background: #45a049;
 }
