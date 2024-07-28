@@ -47,6 +47,20 @@ const ChatSession = () => {
         return () => container.removeEventListener('scroll', handleScroll);
     }, [currentPage, totalPages]);
 
+    useEffect(() => {
+        const container = messageContainerRef.current;
+        if (container) {
+            container.scrollTop = container.scrollHeight;
+        }
+    }, [dbMessages, wsMessages]);
+
+
+    useEffect(() => {
+        const container = messageContainerRef.current;
+        container.addEventListener('scroll', handleScroll);
+        return () => container.removeEventListener('scroll', handleScroll);
+    }, [currentPage, totalPages]);
+
     const fetchUserNames = useCallback(async (userIds) => {
         const uniqueUserIds = Array.from(new Set(userIds));
         const unknownUserIds = uniqueUserIds.filter(id => !userNames[id]);
@@ -86,7 +100,7 @@ const ChatSession = () => {
             const response = await axios.get(`/api/chat/sessions/${sessionId}/messages?page=${page}&pageSize=20`);
             if (response.data && Array.isArray(response.data.messages)) {
                 const newMessages = response.data.messages.reverse();
-                console.log("New messages array:", newMessages);
+                //console.log("New messages array:", newMessages);
 
                 setDbMessages(prevMessages => {
                     const updatedMessages = [...newMessages, ...prevMessages];
@@ -98,7 +112,6 @@ const ChatSession = () => {
 
                 const userIds = newMessages.flatMap(msg => [msg.sender_id, msg.receiver_id]);
 
-                console.log("User IDs to fetch:", userIds);
 
                 await fetchUserNames(userIds);
             } else {
@@ -129,7 +142,7 @@ const ChatSession = () => {
             console.log('WebSocket message received:', event.data);
             const message = JSON.parse(event.data);
             console.log(`Msg content: ${message.content || message.type}`);
-            if (message.type === 'chat') {
+            if (message.type === 'chat' && !message.read) {
                 console.log('New chat message:', message);
                 message.timestamp = new Date(message.timestamp).toLocaleString() // Convert UTC to Local time!
                 setWsMessages(prevMessages => [...prevMessages, message]);
@@ -140,6 +153,9 @@ const ChatSession = () => {
                 const userIds = [message.senderId]; // Fetch receiver also just incase.
                 await fetchUserNames(userIds);
                 handleTypingIndicator(message);
+            } else if (message.type === 'chat' && message.read) {
+                console.log(`Msg UUID: ${message.UUID}`)
+                handleReadIndicator(message);
             }
         };
 
@@ -167,13 +183,24 @@ const ChatSession = () => {
                 content: newMessage,
                 senderId: authState.userID,
                 receiverId: parseInt(connectedUserId, 10),
-                sessionId: parseInt(sessionId, 10)
+                sessionId: parseInt(sessionId, 10),
             };
 
             socketRef.current.send(JSON.stringify(message));
             setNewMessage('');
         } catch (error) {
             console.error('Error sending message:', error);
+        }
+    };
+
+    const markMessageAsRead = (message) => {
+        if (!message.read && wsConnected) {
+            socketRef.current.send(JSON.stringify({
+                type: "read",
+                sessionId: parseInt(sessionId, 10),
+                messageId: message.id
+            }));
+            handleReadIndicator({ id: message.id }); // Immediately mark as read on the frontend
         }
     };
 
@@ -219,19 +246,32 @@ const ChatSession = () => {
         });
     }, []);
 
-    useEffect(() => {
-        console.log("State of typingUsers:", Array.from(typingUsers));
-    }, [typingUsers]);
+    const handleReadIndicator = useCallback((readMessage) => {
+        setDbMessages((prevMessages) =>
+            prevMessages.map((message) => {
+                if (message.id === readMessage.id) {
+                    return { ...message, read: true };
+                }
+                return message;
+            })
+        );
+        setWsMessages((prevMessages) =>
+            prevMessages.map((message) => {
+                if (message.id === readMessage.id) {
+                    return { ...message, read: true };
+                }
+                return message;
+            })
+        );
+    }, []);
 
     const TypingIndicator = () => {
         if (typingUsers.length === 0) {
-            console.log("No users typing")
             return null;
         }
 
         const typingUsersArray = Array.from(typingUsers);
         if (typingUsersArray.length === 1) {
-            console.log(Object.keys(typingUsersArray))
             const typingUser = userNames[typingUsersArray[0]] || typingUsersArray[0];
             return <p>{typingUser} is typing...</p>;
         } else if (typingUsersArray.length === 2) {
@@ -247,7 +287,9 @@ const ChatSession = () => {
             <h1>Chat Session</h1>
             <div ref={messageContainerRef} className="message-container" style={{ height: '400px', overflowY: 'auto' }}>
                 {dbMessages.map((message, index) => (
-                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
+                    <div key={`${message.id || 'Msg not found'}-${message.timestamp}-${index}`}
+                        className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}
+                        onMouseEnter={() => markMessageAsRead(message)}> {/* Trigger read status on hover */}
                         <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
                         <span className="message-content">{message.content || message.message}</span>
                         <span className="timestamp">
@@ -255,13 +297,21 @@ const ChatSession = () => {
                                 timeZone: 'UTC', // Assuming UTC
                             })}
                         </span>
+                        <span className="read-indicator">
+                            {message.read ? <i className="fa fa-eye" aria-hidden="true"></i> : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
+                        </span>
                     </div>
                 ))}
                 {wsMessages.map((message, index) => (
-                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`} className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}>
+                    <div key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`}
+                        className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}
+                        onMouseEnter={() => markMessageAsRead(message)}> {/* Trigger read status on hover */}
                         <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
                         <span className="message-content">{message.content || message.message}</span>
                         <span className="timestamp">{new Date(message.timestamp).toLocaleString()}</span>
+                        <span className="read-indicator">
+                            {message.read ? <i className="fa fa-eye" aria-hidden="true"></i> : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
+                        </span>
                     </div>
                 ))}
             </div>

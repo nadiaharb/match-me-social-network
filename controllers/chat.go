@@ -16,7 +16,7 @@ import (
 )
 
 type ChatMessage struct {
-	ID         string    `json:"id"` // This is the ID of the ChatMessage.
+	ID         int       `json:"id"` // This is the ID of the ChatMessage.
 	Type       string    `json:"type"`
 	Content    string    `json:"content"`    // This is the message itself
 	SenderID   string    `json:"senderId"`   // This is the senders' ID we can use it to fetch their username
@@ -265,6 +265,8 @@ func handleWebSocket(ws *websocket.Conn, claims *models.Claims, sessionID int) {
 				handleChatMessage(ws, claims, sessionID, msg)
 			case "typing":
 				handleTypingIndicator(ws, sessionID, claims.UserID, msg)
+			case "read":
+				handleReadIndicator(ws, sessionID, claims.UserID, msg)
 			default:
 				internal.Logger.Printf("Unknown message type: %v", msgType)
 			}
@@ -291,7 +293,7 @@ func handleChatMessage(ws *websocket.Conn, claims *models.Claims, sessionID int,
 	}
 
 	chatMsg := ChatMessage{
-		ID:         "", // Set ID if needed
+		//UUID:       uuid.NewString(), // Generate a unique ID, // Set ID if needed
 		Type:       "chat",
 		Content:    content,
 		SenderID:   strconv.Itoa(claims.UserID),
@@ -376,6 +378,36 @@ func handleTypingIndicator(ws *websocket.Conn, sessionID int, userID int, msg ma
 	}
 
 	broadcastTypingIndicator(typingIndicator)
+}
+
+func handleReadIndicator(ws *websocket.Conn, sessionID int, userID int, msg map[string]interface{}) {
+	internal.Logger.Printf("Received msg: %v", msg)
+	messageIDFloat, ok := msg["messageId"].(float64)
+	if !ok {
+		internal.Logger.Printf("Error asserting messageId to float64")
+		return
+	}
+	messageID := int(messageIDFloat)
+
+	internal.Logger.Printf("State of messageID: %v", messageID)
+	// Find and update the message in the database and the session's active connections
+	// This part would include updating the message read status in your database
+	// For simplicity, we assume a function updateMessageReadStatus exists
+
+	if err := models.UpdateMessageReadStatus(sessionID, messageID, true); err != nil {
+		internal.Logger.Printf("Error updating read status for message %d: %v", messageID, err)
+		return
+	}
+
+	// Broadcast the updated message with read status to all clients in the session
+	readIndicator := ChatMessage{
+		ID:        messageID,
+		Type:      "chat",
+		SessionID: sessionID,
+		Read:      true,
+	}
+
+	broadcastMessage(readIndicator)
 }
 
 // broadcastTypingIndicator broadcasts the typing status to other users in the session

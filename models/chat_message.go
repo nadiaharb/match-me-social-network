@@ -17,7 +17,6 @@ type ChatMessage struct {
 	Read       bool      `json:"read"`
 }
 
-// ChatMessageWithUserNames represents a chat message with user names
 type ChatMessageWithUserNames struct {
 	ChatMessage
 	SenderName   string `json:"senderName"`
@@ -166,4 +165,19 @@ func CheckSessionValidity(userID int, sessionID int) (bool, error) {
 	}
 
 	return count > 0, nil
+}
+
+// updateMessageReadStatus updates the read status of a message
+func UpdateMessageReadStatus(sessionID int, messageID int, read bool) error {
+	internal.Logger.Printf("UpdateMessageRead received messageid: %v", messageID)
+	_, err := db.DB.Exec(`
+        UPDATE chat_messages 
+        SET read = $1 
+        WHERE chat_session_id = $2 AND id = $3
+    `, read, sessionID, messageID)
+	if err != nil {
+		internal.Logger.Printf("Error updating read status for message %d: %v", messageID, err)
+		return fmt.Errorf("error updating read status for message %d: %v", messageID, err)
+	}
+	return nil
 }
