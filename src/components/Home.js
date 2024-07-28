@@ -3,12 +3,18 @@ import '../css/home.css';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
+import { OnlineUsersContext } from '../utils/getStatus';
 
 const Home = () => {
     // Use the context inside the functional component
     const { setAuthState, authState } = useContext(AuthContext);
   const [username, setUsername] = useState(''); // State to hold username
   const navigate = useNavigate();
+  const onlineUsers = useContext(OnlineUsersContext);
+  useEffect(() => {
+    console.log('Updated online users:', onlineUsers);
+  }, [onlineUsers]);
+
 
   useEffect(() => {
     // Function to fetch user details
