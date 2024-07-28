@@ -142,7 +142,7 @@ const ChatSession = () => {
             console.log('WebSocket message received:', event.data);
             const message = JSON.parse(event.data);
             console.log(`Msg content: ${message.content || message.type}`);
-            if (message.type === 'chat' && !message.read) {
+            if (message.type === 'chat' && !message.readBy) {
                 console.log('New chat message:', message);
                 message.timestamp = new Date(message.timestamp).toLocaleString() // Convert UTC to Local time!
                 setWsMessages(prevMessages => [...prevMessages, message]);
@@ -153,7 +153,7 @@ const ChatSession = () => {
                 const userIds = [message.senderId]; // Fetch receiver also just incase.
                 await fetchUserNames(userIds);
                 handleTypingIndicator(message);
-            } else if (message.type === 'chat' && message.read) {
+            } else if (message.type === 'chat') {
                 console.log(`Msg UUID: ${message.UUID}`)
                 handleReadIndicator(message);
             }
@@ -194,13 +194,16 @@ const ChatSession = () => {
     };
 
     const markMessageAsRead = (message) => {
-        if (!message.read && wsConnected) {
+
+
+        if (wsConnected && (!message.readBy || !message.readBy.includes(authState.userID))) {
+            console.log('markMessageAsRead called with message:', message);
+            console.log('Marking message as read:', message.id);
             socketRef.current.send(JSON.stringify({
                 type: "read",
                 sessionId: parseInt(sessionId, 10),
                 messageId: message.id
             }));
-            handleReadIndicator({ id: message.id }); // Immediately mark as read on the frontend
         }
     };
 
@@ -250,7 +253,7 @@ const ChatSession = () => {
         setDbMessages((prevMessages) =>
             prevMessages.map((message) => {
                 if (message.id === readMessage.id) {
-                    return { ...message, read: true };
+                    return { ...message, readBy: readMessage.readBy };
                 }
                 return message;
             })
@@ -258,7 +261,7 @@ const ChatSession = () => {
         setWsMessages((prevMessages) =>
             prevMessages.map((message) => {
                 if (message.id === readMessage.id) {
-                    return { ...message, read: true };
+                    return { ...message, readBy: readMessage.readBy };
                 }
                 return message;
             })
@@ -283,22 +286,23 @@ const ChatSession = () => {
 
 
     return (
-        <div>
-            <h1>Chat Session</h1>
-            <div ref={messageContainerRef} className="message-container" style={{ height: '400px', overflowY: 'auto' }}>
+        <div className="chat-wrapper">
+            <h1>Chat</h1>
+            <div ref={messageContainerRef} className="message-container">
                 {dbMessages.map((message, index) => (
                     <div key={`${message.id || 'Msg not found'}-${message.timestamp}-${index}`}
                         className={`message ${message.senderId === authState.userID ? 'sent' : 'received'}`}
                         onMouseEnter={() => markMessageAsRead(message)}> {/* Trigger read status on hover */}
+                        <span className="timestamp">
+                            {new Date(message.timestamp).toLocaleString()}
+                        </span>
                         <span className="user-id">{userNames[message.senderId] || message.senderName}: </span>
                         <span className="message-content">{message.content || message.message}</span>
-                        <span className="timestamp">
-                            {new Date(message.timestamp).toLocaleString(undefined, {
-                                timeZone: 'UTC', // Assuming UTC
-                            })}
-                        </span>
+
                         <span className="read-indicator">
-                            {message.read ? <i className="fa fa-eye" aria-hidden="true"></i> : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
+                            {(Array.isArray(message.readBy) && message.readBy.includes(authState.userID))
+                                ? <i className="fa fa-eye" aria-hidden="true"></i>
+                                : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
                         </span>
                     </div>
                 ))}
@@ -310,7 +314,9 @@ const ChatSession = () => {
                         <span className="message-content">{message.content || message.message}</span>
                         <span className="timestamp">{new Date(message.timestamp).toLocaleString()}</span>
                         <span className="read-indicator">
-                            {message.read ? <i className="fa fa-eye" aria-hidden="true"></i> : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
+                            {(Array.isArray(message.readBy) && message.readBy.includes(authState.userID))
+                                ? <i className="fa fa-eye" aria-hidden="true"></i>
+                                : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
                         </span>
                     </div>
                 ))}
@@ -323,11 +329,19 @@ const ChatSession = () => {
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyDown={handleTyping}
+                    onKeyDown={(e) => {
+                        handleTyping();
+                        if (e.key === 'Enter' && newMessage.length >= 1) {
+                            sendMessage();
+                        }
+                    }}
+                    minLength="1"
                     placeholder="Type a message..."
                     disabled={!wsConnected}
                 />
-                <button onClick={sendMessage} className='submit'><i className="fa fa-chevron-right" aria-hidden="true"></i></button>
+                <button onClick={() => newMessage.length >= 1 && sendMessage()} className='submit' disabled={newMessage.length < 1}>
+                    <i className="fa fa-chevron-right" aria-hidden="true"></i>
+                </button>
             </div>
         </div>
     );

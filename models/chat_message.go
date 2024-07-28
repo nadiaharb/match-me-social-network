@@ -6,6 +6,8 @@ import (
 	"match-me-web/db"
 	"match-me-web/internal"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 type ChatMessage struct {
@@ -15,6 +17,8 @@ type ChatMessage struct {
 	Message    string    `json:"message"`
 	Timestamp  time.Time `json:"timestamp"`
 	Read       bool      `json:"read"`
+	ReadBy     []int     `json:"readBy"` // List of user IDs who have read the message
+
 }
 
 type ChatMessageWithUserNames struct {
@@ -51,6 +55,7 @@ type InitSessionResponse struct {
 	SessionID int `json:"sessionID"`
 }
 
+// InitChatSession initializes a chat session between two users
 func InitChatSession(user1ID, user2ID int) (int, error) {
 	tx, err := db.DB.Begin()
 	if err != nil {
@@ -61,22 +66,13 @@ func InitChatSession(user1ID, user2ID int) (int, error) {
 
 	var sessionID int
 	err = tx.QueryRow(`
-        INSERT INTO chat_sessions (created_at, updated_at) 
-        VALUES (CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) 
-        RETURNING id	
-    `).Scan(&sessionID)
+		INSERT INTO chat_sessions (created_at, updated_at, participants) 
+		VALUES (CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, $1) 
+		RETURNING id	
+	`, pq.Array([]int{user1ID, user2ID})).Scan(&sessionID)
 	if err != nil {
 		internal.Logger.Printf("error creating chat session: %v", err)
 		return 0, fmt.Errorf("error creating chat session: %v", err)
-	}
-
-	_, err = tx.Exec(`
-        INSERT INTO unread_messages (user_id, chat_session_id, count) 
-        VALUES ($1, $3, 0), ($2, $3, 0)
-    `, user1ID, user2ID, sessionID)
-	if err != nil {
-		internal.Logger.Printf("error initializing unread messages: %v", err)
-		return 0, fmt.Errorf("error initializing unread messages: %v", err)
 	}
 
 	if err = tx.Commit(); err != nil {
@@ -91,19 +87,19 @@ func InitChatSession(user1ID, user2ID int) (int, error) {
 func GetChatSessionByParticipants(user1ID, user2ID int) (*ChatSession, error) {
 	var session ChatSession
 	err := db.DB.QueryRow(`
-        SELECT cs.id, cs.created_at, cs.updated_at, cs.last_message_id
-        FROM chat_sessions cs
-        JOIN chat_messages cm1 ON cs.id = cm1.chat_session_id
-        JOIN chat_messages cm2 ON cs.id = cm2.chat_session_id
-        WHERE (cm1.sender_id = $1 AND cm2.receiver_id = $2) OR (cm1.sender_id = $2 AND cm2.receiver_id = $1)
-        LIMIT 1
-    `, user1ID, user2ID).Scan(&session.ID, &session.CreatedAt, &session.UpdatedAt, &session.LastMessageID)
+		SELECT id, created_at, updated_at, last_message_id
+		FROM chat_sessions
+		WHERE $1 = ANY(participants) AND $2 = ANY(participants)
+		LIMIT 1
+	`, user1ID, user2ID).Scan(&session.ID, &session.CreatedAt, &session.UpdatedAt, &session.LastMessageID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
+		internal.Logger.Printf("Error checking for existing session: %v", err)
 		return nil, fmt.Errorf("error checking for existing chat session: %v", err)
 	}
+	internal.Logger.Printf("Found existing session %d for users %d and %d", session.ID, user1ID, user2ID)
 	return &session, nil
 }
 
@@ -122,12 +118,20 @@ func GetChatMessages(sessionID, page, pageSize int) ([]ChatMessage, int, error) 
 		return nil, 0, err
 	}
 
-	// Fetch paginated messages
+	// Fetch paginated messages with readBy information
 	rows, err := db.DB.Query(`
-        SELECT id, sender_id, receiver_id, message, timestamp, read
-        FROM chat_messages
-        WHERE chat_session_id = $1
-        ORDER BY timestamp DESC
+        SELECT 
+            cm.id, 
+            cm.sender_id, 
+            cm.receiver_id, 
+            cm.message, 
+            cm.timestamp, 
+            ARRAY_AGG(rr.user_id) FILTER (WHERE rr.read_at IS NOT NULL) AS read_by
+        FROM chat_messages cm
+        LEFT JOIN read_receipts rr ON cm.id = rr.message_id
+        WHERE cm.chat_session_id = $1
+        GROUP BY cm.id
+        ORDER BY cm.timestamp DESC
         LIMIT $2 OFFSET $3
     `, sessionID, pageSize, offset)
 	if err != nil {
@@ -137,9 +141,14 @@ func GetChatMessages(sessionID, page, pageSize int) ([]ChatMessage, int, error) 
 
 	for rows.Next() {
 		var msg ChatMessage
-		err := rows.Scan(&msg.ID, &msg.SenderID, &msg.ReceiverID, &msg.Message, &msg.Timestamp, &msg.Read)
+		var readBy pq.Int64Array
+		err := rows.Scan(&msg.ID, &msg.SenderID, &msg.ReceiverID, &msg.Message, &msg.Timestamp, &readBy)
 		if err != nil {
 			return nil, 0, err
+		}
+		// Convert pq.Int64Array to []int
+		for _, id := range readBy {
+			msg.ReadBy = append(msg.ReadBy, int(id))
 		}
 		messages = append(messages, msg)
 	}
@@ -147,13 +156,13 @@ func GetChatMessages(sessionID, page, pageSize int) ([]ChatMessage, int, error) 
 	return messages, totalCount, nil
 }
 
-// CheckSessionValidity checks if a user has a valid chat session
+// CheckSessionValidity checks if a user has a valid chat session by verifying messages in that session
 func CheckSessionValidity(userID int, sessionID int) (bool, error) {
 	var count int
 	err := db.DB.QueryRow(`
         SELECT COUNT(*) 
-        FROM unread_messages 
-        WHERE chat_session_id = $1 AND user_id = $2
+        FROM chat_sessions 
+        WHERE id = $1 AND $2 = ANY(participants)
     `, sessionID, userID).Scan(&count)
 
 	if err != nil {
@@ -168,16 +177,39 @@ func CheckSessionValidity(userID int, sessionID int) (bool, error) {
 }
 
 // updateMessageReadStatus updates the read status of a message
-func UpdateMessageReadStatus(sessionID int, messageID int, read bool) error {
-	internal.Logger.Printf("UpdateMessageRead received messageid: %v", messageID)
+func UpdateMessageReadStatus(sessionID int, messageID int, userID int) error {
+	internal.Logger.Printf("UpdateMessageRead received messageID: %v, userID: %v", messageID, userID)
 	_, err := db.DB.Exec(`
-        UPDATE chat_messages 
-        SET read = $1 
-        WHERE chat_session_id = $2 AND id = $3
-    `, read, sessionID, messageID)
+        UPDATE read_receipts 
+        SET read_at = CURRENT_TIMESTAMP
+        WHERE message_id = $1 AND user_id = $2
+    `, messageID, userID)
 	if err != nil {
 		internal.Logger.Printf("Error updating read status for message %d: %v", messageID, err)
 		return fmt.Errorf("error updating read status for message %d: %v", messageID, err)
 	}
 	return nil
+}
+
+func GetMessageReadBy(messageID int) ([]int, error) {
+	var readBy []int
+	rows, err := db.DB.Query(`
+        SELECT user_id 
+        FROM read_receipts 
+        WHERE message_id = $1 AND read_at IS NOT NULL
+    `, messageID)
+	if err != nil {
+		return nil, fmt.Errorf("error fetching read receipts: %v", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var userID int
+		if err := rows.Scan(&userID); err != nil {
+			return nil, fmt.Errorf("error scanning read receipts: %v", err)
+		}
+		readBy = append(readBy, userID)
+	}
+
+	return readBy, nil
 }

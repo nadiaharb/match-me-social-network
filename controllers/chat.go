@@ -23,7 +23,7 @@ type ChatMessage struct {
 	ReceiverID string    `json:"receiverId"` // This is the senders' ID we can use it to fetch their username
 	SessionID  int       `json:"sessionId"`  // This is the related sessions' chat ID
 	Timestamp  time.Time `json:"timestamp"`  // Timestamp as per spec
-	Read       bool      `json:"read"`       // Flag that checks whether message has been read or not
+	ReadBy     []int     `json:"readBy"`     // List of user IDs who have read the message
 }
 
 type TypingIndicator struct {
@@ -287,12 +287,21 @@ func handleChatMessage(ws *websocket.Conn, claims *models.Claims, sessionID int,
 		return
 	}
 
-	if err := saveMessage(claims.UserID, int(receiverID), sessionID, content); err != nil {
+	messageID, err := saveMessage(claims.UserID, int(receiverID), sessionID, content)
+	if err != nil {
 		internal.Logger.Printf("Error saving message: %v", err)
 		return
 	}
 
+	// Fetch read receipts
+	readBy, err := models.GetMessageReadBy(messageID)
+	if err != nil {
+		internal.Logger.Printf("Error getting read_by for message %d: %v", messageID, err)
+		readBy = []int{claims.UserID} // Fallback to initializing with sender's ID
+	}
+
 	chatMsg := ChatMessage{
+		ID: messageID,
 		//UUID:       uuid.NewString(), // Generate a unique ID, // Set ID if needed
 		Type:       "chat",
 		Content:    content,
@@ -300,9 +309,8 @@ func handleChatMessage(ws *websocket.Conn, claims *models.Claims, sessionID int,
 		ReceiverID: strconv.Itoa(int(receiverID)),
 		SessionID:  sessionID,
 		Timestamp:  time.Now().UTC(),
-		Read:       false,
+		ReadBy:     readBy,
 	}
-	internal.Logger.Printf("Timestamp: %v", chatMsg.Timestamp)
 	broadcastMessage(chatMsg)
 }
 
@@ -311,41 +319,43 @@ func validateSender(userID, sessionID int) bool {
 	valid, _ := models.CheckSessionValidity(userID, sessionID)
 	return valid
 }
-func saveMessage(senderID, receiverID, sessionID int, content string) error {
-	timestamp := time.Now()
-	_, err := db.DB.Exec(`
-        INSERT INTO chat_messages (sender_id, receiver_id, message, timestamp, chat_session_id, read) 
-        VALUES ($1, $2, $3, $4, $5, $6)
-    `, senderID, receiverID, content, timestamp, sessionID, false)
+
+func saveMessage(senderID, receiverID, sessionID int, content string) (int, error) {
+	timestamp := time.Now().UTC()
+	var messageID int
+	err := db.DB.QueryRow(`
+        INSERT INTO chat_messages (sender_id, receiver_id, message, timestamp, chat_session_id) 
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id
+    `, senderID, receiverID, content, timestamp, sessionID).Scan(&messageID)
 	if err != nil {
 		internal.Logger.Printf("Error saving message: %v", err)
-		return fmt.Errorf("error saving message: %v", err)
+		return 0, fmt.Errorf("error saving message: %v", err)
 	}
 
 	// Update the last_message_id in the chat_sessions table
 	_, err = db.DB.Exec(`
         UPDATE chat_sessions 
-        SET last_message_id = (SELECT id FROM chat_messages WHERE chat_session_id = $1 ORDER BY timestamp DESC LIMIT 1),
+        SET last_message_id = $1,
             updated_at = $2
-        WHERE id = $1
-    `, sessionID, timestamp)
+        WHERE id = $3
+    `, messageID, timestamp, sessionID)
 	if err != nil {
 		internal.Logger.Printf("Error updating chat session: %v", err)
-		return fmt.Errorf("error updating chat session: %v", err)
+		return 0, fmt.Errorf("error updating chat session: %v", err)
 	}
 
-	// Increment the unread message count for the receiver
+	// Initialize read receipts for the new message
 	_, err = db.DB.Exec(`
-        UPDATE unread_messages 
-        SET count = count + 1
-        WHERE user_id = $1 AND chat_session_id = $2
-    `, receiverID, sessionID)
+        INSERT INTO read_receipts (message_id, user_id, read_at) 
+        VALUES ($1, $2, NULL), ($1, $3, NULL)
+    `, messageID, senderID, receiverID)
 	if err != nil {
-		internal.Logger.Printf("Error updating unread message count: %v", err)
-		return fmt.Errorf("error updating unread message count: %v", err)
+		internal.Logger.Printf("Error initializing read receipts: %v", err)
+		return 0, fmt.Errorf("error initializing read receipts: %v", err)
 	}
 
-	return nil
+	return messageID, nil
 }
 
 func broadcastMessage(msg ChatMessage) {
@@ -390,12 +400,17 @@ func handleReadIndicator(ws *websocket.Conn, sessionID int, userID int, msg map[
 	messageID := int(messageIDFloat)
 
 	internal.Logger.Printf("State of messageID: %v", messageID)
-	// Find and update the message in the database and the session's active connections
-	// This part would include updating the message read status in your database
-	// For simplicity, we assume a function updateMessageReadStatus exists
 
-	if err := models.UpdateMessageReadStatus(sessionID, messageID, true); err != nil {
+	// Update the read status in the read_receipts table
+	if err := models.UpdateMessageReadStatus(sessionID, messageID, userID); err != nil {
 		internal.Logger.Printf("Error updating read status for message %d: %v", messageID, err)
+		return
+	}
+
+	// Fetch updated read receipts
+	readBy, err := models.GetMessageReadBy(messageID)
+	if err != nil {
+		internal.Logger.Printf("Error fetching read receipts for message %d: %v", messageID, err)
 		return
 	}
 
@@ -404,7 +419,7 @@ func handleReadIndicator(ws *websocket.Conn, sessionID int, userID int, msg map[
 		ID:        messageID,
 		Type:      "chat",
 		SessionID: sessionID,
-		Read:      true,
+		ReadBy:    readBy,
 	}
 
 	broadcastMessage(readIndicator)

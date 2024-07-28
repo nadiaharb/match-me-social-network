@@ -21,7 +21,8 @@ func CreateTables() error {
 			id SERIAL PRIMARY KEY,
 			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			last_message_id INT
+			last_message_id INT,
+			participants INT[] NOT NULL
 		);`,
 		// 3. Create chat_messages table
 		`CREATE TABLE IF NOT EXISTS chat_messages (
@@ -31,7 +32,6 @@ func CreateTables() error {
 			message TEXT NOT NULL,
 			timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			chat_session_id INT NOT NULL,
-			read BOOLEAN NOT NULL DEFAULT FALSE,
 			FOREIGN KEY (chat_session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE
 		);`,
 		// 4. Create recommendations table
@@ -82,14 +82,14 @@ func CreateTables() error {
 			FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
 			PRIMARY KEY (user_id)
 		);`,
-		// 10. Create unread_messages table
-		`CREATE TABLE IF NOT EXISTS unread_messages (
-			user_id INT NOT NULL,
-			chat_session_id INT NOT NULL,
-			count INT NOT NULL DEFAULT 0,
-			FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-			FOREIGN KEY (chat_session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE,
-			PRIMARY KEY (user_id, chat_session_id)
+		// 10. Create read_receipts table
+		`CREATE TABLE IF NOT EXISTS read_receipts (
+			message_id INT,
+			user_id INT,
+			read_at TIMESTAMP,
+			PRIMARY KEY (message_id, user_id),
+			FOREIGN KEY (message_id) REFERENCES chat_messages(id) ON DELETE CASCADE,
+			FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 		);`,
 		// 11. Create bio table
 		`CREATE TABLE IF NOT EXISTS bio (
