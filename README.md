@@ -1,55 +1,163 @@
-I think we should change our DB schema entirely, it is not a good idea to store bios and about_me directly inside the users table as they require more data than a single field.
+# Match-Me Web
 
-TO BE FIXED:
-1.BIO remove unnecessary fields 
+**Match-Me Web** is a full-stack recommendation application designed to connect users based on their profile information. Whether you’re looking for a love interest, professional connections, or even a buddy for a hobby, Match-Me Web facilitates meaningful connections using a sophisticated recommendation algorithm.
 
-TO-DO:
-1. Lets make sure we display a minimal dashboard with user data as per spec via accessing user.id from JWT
-2. Real-Time Chat making sure backend is used that data exchange is secure
+## Table of Contents
 
-Thoughts:
-apis.go should probably be renamed and moved to services layer to better align with MVCS principles since this is more or less the layer that handles API base logic.
-Consider migrating /home contents as a dashboard partially? Idk? bad/good idea?
-
-Consider error handling for db calls.
-
-If the id is not found, or the user does not have permission to view that profile, it must return HTTP404. DONE
-
-The user can specify preference which target biographical data points. DONE
-
-The email address is not shown, except to the owner of the profile.
-
-The email address is not returned in API calls for other users
-
-Chats are ordered with the most recently active chat first.
-Both users see the same chat history.
-The chat history API data is paginated.
-The realtime implementation does not rely on polling.
-Chat is only possible between connected profiles.
-The chat works in real time.
-Chat messages feature a date and time.
-An unread message icon appears when new chat messages are received in real time.
-A chat history can be reached from the connected user's profile.
-// BONUS
-A typing in progress indicator is shown.
-An offline/online indicator is shown on profile and chat views.
+1. [Project Overview](#project-overview)
+2. [Features](#features)
+3. [Technical Requirements](#technical-requirements)
+4. [Setup](#setup)
+   - [Backend Setup](#backend-setup)
+   - [Frontend Setup](#frontend-setup)
+   - [Database Setup](#database-setup)
+5. [Usage](#usage)
+6. [Endpoints](#endpoints)
+7. [Additional Features](#additional-features)
 
 
-The application is secure. Information is appropriately shown to the correct authenticated users only. DONE
-A method was provided to load fictitious users into the system (minimum 100). // Just change the existing one
-// Check backend compatibility
-Users can only see profile information when properly allowed.  DONE
+## Project Overview
 
-    They are recommended
-    There is an outstanding connection request
-    They are connected
+Match-Me Web is designed to help users connect with others based on shared interests, preferences, and characteristics. Users can register, log in, complete their profiles, view recommendations, connect with others, and chat.
+
+## Features
+
+- **Registration & Login**: Secure user registration and login using JWT and bcrypt for password hashing.
+- **Profile Management**: Users can create, modify, and complete their profiles with biographical information and preferences.
+- **Recommendations**: Users receive a list of up to 10 recommendations based on their profiles.
+- **Connections**: Users can request, accept, or dismiss connection requests.
+- **Chat**: Real-time chat functionality for connected users, with chat history and notifications for unread messages.
+- **Location-Based Matching**: Users receive recommendations based on proximity, with adjustable radius settings.
+- **Real-Time Notifications**: Indicators for online status and typing activity.
+
+## Technical Requirements
+
+- **Backend**: Implemented in Go.
+- **Frontend**: Implemented in React.
+- **Database**: PostgreSQL.
+- **Security**: Passwords are hashed with bcrypt, and JWTs manage sessions.
+- **Responsiveness**: Application is responsive and works on both mobile and desktop browsers.
+
+## Setup
+
+### Database Setup
+
+1. **Installation**
+
+You must have PostgreSQL installed and running on  local machine or have access to a PostgreSQL server. Instructions for installing PostgreSQL can be found on the PostgreSQL official website. [Download PostgreSQL](https://www.postgresql.org/download/)
+
+2. **Create and Configure PostgreSQL Database**
+
+The application will handle user and database creation for you, but make sure PostgreSQL is installed and running.
+
+### Backend Setup
+
+1. **Clone the Repository**
+
+   ```bash
+   git clone https://gitea.kood.tech/nadzeyaharbuzava/match-me.git
+   cd match-me-web
+   ```
+
+2. **Install Go Dependencies**
+    
+``` bash
+
+go mode tidy
+```
+
+3. **Configure Environment Variables**
+
+Create a .env file in the root directory with the following environment variables:
+
+MATCHER_DB=postgres://<your_postgres_name>:<your_postgres_pswd>@localhost:5432/
+
+GO_SERVER_PORT=:8080
+
+REACT_APP_BACKEND_SERVER=http://localhost:8080
+
+REACT_APP_REACT_SERVER=http://localhost:3000
+
+4. **Run the Server**
+
+ This will initialize the database and create necessary users and privileges.
+
+``` bash
+
+go run main.go
+```
+### Frontend Setup
+
+1. **Install NPM Dependencies**
+
+ ``` bash
+
+npm install
+```
+2. **Run the Frontend**
+
+``` bash
+npm start
+```
+
+## Usage
+1. **Access the Application**
+
+Frontend: Open http://localhost:3000 in your browser.
+Backend: The API is available at http://localhost:8080.
+
+2. **Registration**
+
+Create a new account with a unique email address and password.
+
+3. **Login**
+
+Log in with your registered email and password.
+
+4. **Complete Profile**
+
+Update your bio information and set the location.
+
+5.  **View Recommendations**
+
+Access your recommendations and decide to connect or dismiss potential matches.
+
+6. **Connect & Chat**
+
+Send connection requests, accept or reject them, and start chatting with connected users.
+
+## Endpoints
+
+GET /users/{id}: Returns the user's name and profile picture.
+GET /users/{id}/profile: Returns the user's "about me" information.
+GET /users/{id}/bio: Returns the user's biographical data.
+GET /me: Shortcut to /users/{id} for the authenticated user.
+GET /me/profile: Shortcut to /users/{id}/profile for the authenticated user.
+GET /me/bio: Shortcut to /users/{id}/bio for the authenticated user.
+GET /recommendations: Returns a maximum of 10 recommendations, containing only user IDs.
+GET /connections: Returns a list of connected profiles, containing only user IDs.
+
+## Additional Features
+
+Online Status Indicator: Shows if a user is online or offline.
+Typing Indicator: Displays when a user is typing in the chat.
+Proximity-Based Recommendations: Recommends users based on their proximity using GPS coordinates.
+
+To insert 100 Users to db please uncomment this line in main.go
+
+``` bash
+
+	//UNCOMMENT TO INSERT 100 USERS
+	//loadusers.GenerateData()
+```
+
+Route to DB diagram:
+
+``` bash
+http://localhost:8080/diagram
+```
 
 
-The users endpoints return HTTP404 when the id is not found. DONE
-
-This includes when the user is not allowed to see a profile. This is not quite how HTTP404 is described, but it means that a bad actor cannot distinguish between "does not exist", and "has blocked the user".
 
 
-The application is responsive for mobile and desktop browsers.
 
-Recommendations handling should be made less intensive.  DONE

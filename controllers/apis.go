@@ -9,18 +9,6 @@ import (
 	"strings"
 )
 
-/*
-
-   /users/{id}: which returns the user's name and link to the profile picture.
-   /users/{id}/profile: which returns the users "about me" type information.
-   /users/{id}/bio: which returns the users biographical data (the data used to power recommendations).
-   /me: which is a shortcut to /users/{id} for the authenticated user. You should also implement /me/profile and /me/bio.
-   /recommendations: which returns a maximum of 10 recommendations, containing only the id and nothing else.
-   /connections: which returns a list connected profiles, containing only the id and nothing else.
-
-
-*/
-
 func FetchAllUsers() ([]models.User, error) {
 	// Query to fetch all users
 	query := "SELECT id, name, profile_picture, about_me, email FROM users"
@@ -157,6 +145,7 @@ func FetchConnections(userID int) ([]models.Connection, error) {
 	return connections, nil
 }
 
+// api/bio
 func FetchUserBio(userID int) (models.Bio, error) {
 	// Query to check if user exists
 	userExistsQuery := `SELECT COUNT(1) FROM users WHERE id = $1`
@@ -456,37 +445,6 @@ func FetchUserLocation(userID int) (*models.Location, error) {
 	return &location, nil
 }
 
-/*
-	func FetchUsersLocationsExcludingID(userID int) ([]models.Location, error) {
-		var locations []models.Location
-
-		query := `
-	        SELECT user_id, latitude, longitude, radius
-	        FROM location
-	        WHERE user_id != $1 AND location != ''
-	    `
-
-		rows, err := db.DB.Query(query, userID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to fetch users' locations: %v", err)
-		}
-		defer rows.Close()
-
-		for rows.Next() {
-			var loc models.Location
-			if err := rows.Scan(&loc.UserID, &loc.Latitude, &loc.Longitude, &loc.Radius); err != nil {
-				return nil, fmt.Errorf("error scanning row: %v", err)
-			}
-			locations = append(locations, loc)
-		}
-
-		if err := rows.Err(); err != nil {
-			return nil, fmt.Errorf("error iterating rows: %v", err)
-		}
-
-		return locations, nil
-	}
-*/
 func FetchUsersLocationsExcludingIDs(userIDs []int) ([]models.Location, error) {
 	var locations []models.Location
 

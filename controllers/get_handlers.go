@@ -247,14 +247,6 @@ func GetUserLocation(w http.ResponseWriter, r *http.Request, userID int) {
 	w.Write(jsonResponse)
 }
 
-// /me/ME functionality needs the logic to check user authorization
-// We just reroute to GetUser and extract ID from ctx
-
-// Since ctx values are retained as int IDs, I cannot use the original GetUser as this scrambles the data.
-
-// Would need a specific JSON method or some other way to ensure 490 is not converted to ASCI and in turn via rune conversion to the letter Q for example
-// HM, dont understand what previous comment means/This
-// IS this function used even
 func GetUserbyID(w http.ResponseWriter, r *http.Request, id int) {
 	user, err := FetchUser(id)
 	if err != nil {

@@ -125,7 +125,6 @@ func Register(w http.ResponseWriter, r *http.Request) {
 }
 
 // /api/logout
-// No real conditional checks here, this is just used for clearing the existing token basically
 func Logout(w http.ResponseWriter, r *http.Request) {
 	internal.Logger.Printf("Logout called!")
 

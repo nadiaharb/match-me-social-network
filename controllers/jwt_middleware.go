@@ -48,10 +48,8 @@ func JwtMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		// Put the user ID in the context
-		// We have loaded in *models.Claims for ref
 		ctx := context.WithValue(r.Context(), userCtx, claims)
-		// Call the next handler with the new context
+
 		next.ServeHTTP(w, r.WithContext(ctx))
 	}
 }

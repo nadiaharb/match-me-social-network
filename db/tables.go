@@ -2,13 +2,9 @@ package db
 
 import (
 	"database/sql"
-	"fmt"
 	"match-me-web/internal"
-	"math/rand"
-	"time"
 )
 
-// Lets make sure all table init logic is in one file, it really really helps legibility
 func CreateTables() error {
 	queries := []string{
 		// 1. Create users table
@@ -99,8 +95,6 @@ func CreateTables() error {
 		`CREATE TABLE IF NOT EXISTS bio (
 			user_id INT PRIMARY KEY,
 			full_name VARCHAR(100),
-			age INT,
-			gender VARCHAR(50),
 			pronouns VARCHAR(50),
 			occupation VARCHAR(100),
 			company VARCHAR(100),
@@ -108,13 +102,12 @@ func CreateTables() error {
 			education_level VARCHAR(100),
 			alma_mater TEXT,
 			languages_spoken TEXT,
-			location VARCHAR(100),
 			hometown VARCHAR(100),
 			nationality VARCHAR(100),
 			ethnicity VARCHAR(100),
 			religious_affiliation VARCHAR(100),
 			relationship_status VARCHAR(100),
-			children BOOLEAN,
+			children VARCHAR(50),
 			pets TEXT,
 			hobbies TEXT,
 			favorite_books TEXT,
@@ -147,6 +140,12 @@ func CreateTables() error {
 			ideal_weekend_activity TEXT,
 			morning_or_night VARCHAR(50),
 			social_media_handles TEXT,
+			FOREIGN KEY (user_id) REFERENCES users(id)
+		);`,
+		//12. create important_fields table
+		`CREATE TABLE IF NOT EXISTS important_fields (
+			user_id INT PRIMARY KEY,
+			field_names TEXT[],
 			FOREIGN KEY (user_id) REFERENCES users(id)
 		);`,
 	}
@@ -187,33 +186,4 @@ func constraintExists(DB *sql.DB, tableName, constraintName string) bool {
 		internal.Logger.Fatalf("Failed to check if constraint exists: %v", err)
 	}
 	return exists
-}
-
-// This is used for testing!
-func InsertRandomUsers(count int) error {
-	// Seed the random number generator
-	rand.Seed(time.Now().UnixNano())
-
-	for i := 0; i < count; i++ {
-		name := fmt.Sprintf("User%d", rand.Intn(10000))
-		email := fmt.Sprintf("%s@example.com", name)
-		password := fmt.Sprintf("pass%d", rand.Intn(10000))
-		aboutMe := fmt.Sprintf("About %s", name)
-		bio := fmt.Sprintf("Bio for %s", name)
-		profilePicture := ("https://localhost:8080/public/static/profile_default.jpg")
-
-		query := `
-            INSERT INTO users (name, email, password, about_me, bio, profile_picture)
-            VALUES ($1, $2, $3, $4, $5, $6)
-        `
-
-		_, err := DB.Exec(query, name, email, password, aboutMe, bio, profilePicture)
-		if err != nil {
-			internal.Logger.Printf("Failed to insert random user: %v", err)
-			return err
-		}
-	}
-
-	internal.Logger.Printf("Successfully inserted %d random users", count)
-	return nil
 }

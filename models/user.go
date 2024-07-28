@@ -35,7 +35,6 @@ func (user *User) AddUser() error {
 		return fmt.Errorf("error inserting user into database: %v", err)
 	}
 
-	// Optionally, you can update the user's ID if you need it
 	user.ID = userID
 	//set the name field to user+userId e.g. user123
 	user.Name = fmt.Sprintf("user%d", userID)
@@ -86,8 +85,6 @@ func GetUserNamesByIDs(userIDs []int) (map[int]string, error) {
 	return userNames, nil
 }
 
-// Should probably be refactored into separate functions.
-// ?? What should be refactored into separate functions?
 // update bio, about me or profile pic
 func (user *User) UpdateUser(userID int, name, aboutMe, profilePicture string) error {
 	query := `
@@ -515,6 +512,7 @@ func (user *User) DeleteIncomingRequest(userID int, senderID int) error {
 
 	// Also delete the corresponding outgoing request
 	err = user.DeleteOutgoingRequest(senderID, userID)
+	fmt.Println("518 DELETED OUTG from", senderID, "TO", userID)
 	if err != nil {
 		return fmt.Errorf("error deleting corresponding outgoing request: %v", err)
 	}
@@ -689,30 +687,6 @@ func (user *User) DeleteFromBlackList(userID int, blacklistedID int) error {
 	return nil
 }
 
-//Helpers
-
-// parse PSQL integer array into  slice of integers
-func ParseIntArray(arrStr string) ([]int, error) {
-	var result []int
-
-	// Remove curly braces and split by comma
-	arrStr = strings.Trim(arrStr, "{}")
-	if arrStr == "" {
-		return result, nil
-	}
-
-	arr := strings.Split(arrStr, ",")
-	for _, str := range arr {
-		num, err := strconv.Atoi(strings.TrimSpace(str))
-		if err != nil {
-			return nil, err
-		}
-		result = append(result, num)
-	}
-
-	return result, nil
-}
-
 // format  slice of ints into PSQL integer array format
 func FormatIntArray(arr []int) string {
 	var buf bytes.Buffer
@@ -788,4 +762,28 @@ func (user *User) DeleteImportantFields() error {
 	}
 
 	return nil
+}
+
+//Helpers
+
+// parse PSQL integer array into  slice of integers
+func ParseIntArray(arrStr string) ([]int, error) {
+	var result []int
+
+	// Remove curly braces and split by comma
+	arrStr = strings.Trim(arrStr, "{}")
+	if arrStr == "" {
+		return result, nil
+	}
+
+	arr := strings.Split(arrStr, ",")
+	for _, str := range arr {
+		num, err := strconv.Atoi(strings.TrimSpace(str))
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, num)
+	}
+
+	return result, nil
 }

@@ -100,8 +100,8 @@ func GenerateData() error {
 			gofakeit.RandomString(Nationalities),                              //nationality
 			gofakeit.RandomString(Ethnicities),                                //ethnicity
 			gofakeit.RandomString(Religions),                                  //religious affiliation
-			gofakeit.RandomString([]string{"Single", "Married", "Divorced", "In a Relationship", "Other"}), //relationship status
-			gofakeit.Bool(), //children
+			gofakeit.RandomString([]string{"Single", "Married", "Divorced", "In a Relationship", "Other"}),                                  //relationship status
+			gofakeit.RandomString([]string{"Yes", "No"}),                                                                                    //children
 			gofakeit.RandomString([]string{"dog", "cat", "hamster", "rabbit", "guinea pig", "parrot", "fish", "turtle", "snake", "ferret"}), //pets
 			gofakeit.Hobby(),                                //hobby
 			gofakeit.Book().Title,                           //favorite books

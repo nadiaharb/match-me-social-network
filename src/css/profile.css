@@ -319,3 +319,43 @@ body .fc-widget-header a {
     font-style: italic;
     font-weight: bold;
 }
+.status-container {
+    display: flex;
+    align-items: center;
+   
+}
+
+.online-indicator {
+    display: flex; /* Use flexbox to align children (span) */
+    align-items: center; /* Center items vertically */
+    justify-content: center; /* Center items horizontally */
+    width: auto; /* Adjust width to fit contents */
+    height: auto; /* Adjust height to fit contents */
+    margin-right: 10px;
+}
+
+span.blink {
+    display: block;
+    width: 15px;
+    height: 15px;
+    background-color: #0fcc45;
+    opacity: 0.7;
+    border-radius: 50%;
+    animation: blink 1s linear infinite;
+}
+
+h4.online-text {
+    font-family: 'Rubik', sans-serif;
+    font-weight: 400;
+    text-shadow: 0px 3px 6px rgba(150, 150, 150, 0.2);
+    cursor: pointer;
+    margin-left: 2rem;
+}
+
+/* Animations */
+@keyframes blink {
+    100% { 
+        transform: scale(2, 2); 
+        opacity: 0;
+    }
+}

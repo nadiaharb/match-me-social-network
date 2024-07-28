@@ -1,0 +1,115 @@
+.chat-wrapper{
+    background: url(http://localhost:8080/public/static/media/chat.png);
+    background-color: dimgray;
+    background-size: cover;
+    height: 100%;
+    margin-bottom: 12rem;
+    padding-top:8rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 1.7rem;
+
+}
+
+.received{
+  align-self: flex-start;
+}
+.sent{
+  align-self: flex-end;
+}
+.bubbleWrapper {
+      padding: 10px 10px;
+      display: flex;
+      justify-content: flex-end;
+      flex-direction: column;
+      margin-right: 3rem;
+      margin-left: 3rem;
+    color: #fff;
+  }
+.inlineContainer {
+    display: inline-flex;
+   
+  }
+  .inlineContainer.own {
+    flex-direction: row-reverse;
+  }
+  .inlineIcon {
+    width:20px;
+    object-fit: contain;
+  }
+  .ownBubble {
+      min-width: 60px;
+      max-width: 700px;
+      padding: 14px 18px;
+    margin: 6px 8px;
+      background-color: #5b5377;
+      border-radius: 16px 16px 0 16px;
+      border: 1px solid #443f56;
+   
+  }
+  .otherBubble {
+      min-width: 60px;
+      max-width: 700px;
+      padding: 14px 18px;
+    margin: 6px 8px;
+      background-color: #6C8EA4;
+      border-radius: 16px 16px 16px 0;
+      border: 1px solid #54788e;
+    
+  }
+  .own {
+      align-self: flex-end;
+  }
+  .other {
+      align-self: flex-start;
+      margin-left: 5rem;
+     
+  }
+  span.own,
+  span.other{
+    font-size: 14px;
+    color: white;
+  }
+
+
+
+  .sendbox
+{
+    position: relative;
+    border-radius: 0 0 1.5rem 1.5rem;
+    padding: 0 0.5rem 0.5rem;
+    width: 50%;
+    margin-top: 5rem;
+}
+.sendbox input
+{
+    border: 0;
+    outline: 0;
+    background: white;
+    width: 100%;
+    padding: 1rem;
+    border-radius: 2rem;
+    font-size: 1.5rem;
+    color: black;
+    height: 4rem;
+}
+input::placeholder
+{
+    font-size: 1.5rem;
+    color: rgb(173, 173, 173);
+}
+.sendbox button
+{
+    position: absolute;
+    top: 0.5rem;
+    right: 2rem;
+    width: 3rem;
+    height: 3rem;
+    border: none;
+    outline: none;
+    background: black;
+    color: white;
+    border-radius: 100%;
+    cursor: pointer;
+}
