@@ -6,6 +6,7 @@ import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 import { getUserLocation } from '../utils/getLocation'
 import '../css/profile.css'
+import { OnlineUsersContext } from '../utils/getStatus';
 const User = () => {
     const { authState } = useContext(AuthContext);
     const [userProfile, setUserProfile] = useState({
@@ -23,12 +24,22 @@ const User = () => {
     });
     const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
-    const [isOnline, setIsOnline] = useState(false);
-    const socketRef = useRef(null);
+   
+  
 
     const userId = parseInt(paramUserId) || authState.userID;
     const [activeSection, setActiveSection] = useState('about'); // Default to 'about
-
+    const [isOnline, setIsOnline] = useState(false);
+    const onlineUsers = useContext(OnlineUsersContext);
+    useEffect(() => {
+    //  console.log('Updated online users:', onlineUsers);
+      if (onlineUsers[userId]) {
+        setIsOnline(true);
+      } else {
+       setIsOnline(false);
+      
+      }
+    }, [onlineUsers]);
     const handleSectionClick = (section) => {
         setActiveSection(section);
     };
@@ -90,59 +101,6 @@ const User = () => {
         }
     }, [authState.userID, paramUserId, userId]);
 
-    useEffect(() => {
-        const wsProtocol = GO_SERVER.startsWith('https') ? 'wss:' : 'ws:';
-        const wsUrl = `${wsProtocol}//${GO_SERVER.replace(/^https?:\/\//, '')}/ws/users?token=${document.cookie}`;
-        console.log(`Connecting to WebSocket URL: ${wsUrl}`);
-        
-        socketRef.current = new WebSocket(wsUrl);
-
-        socketRef.current.onopen = () => {
-            console.log('WebSocket connection established');
-            setIsOnline(true);
-
-            // Start heartbeat (ping) mechanism
-            const pingInterval = setInterval(() => {
-                if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-                    socketRef.current.send(JSON.stringify({ type: 'ping' }));
-                }
-            }, 30000); // Ping every 30 seconds
-
-            return () => clearInterval(pingInterval); // Clean up interval on unmount
-        };
-
-        socketRef.current.onmessage = (event) => {
-            const message = JSON.parse(event.data);
-        console.log('Received message:', message);
-
-        if (message.type === 'pong') {
-            console.log('Received pong from server');
-           // setIsOnline(true); // Mark user as online
-        } else  {
-            const activeUserIds = message.userIds;
-            if (activeUserIds.includes(userId)) {
-                setIsOnline(true); // Mark user as online
-            } else {
-                setIsOnline(false); // Mark user as offline
-            }
-        }
-        };
-
-        socketRef.current.onclose = () => {
-            console.log('WebSocket connection closed');
-            setIsOnline(false); // Mark as offline
-        };
-
-        socketRef.current.onerror = (error) => {
-            console.error('WebSocket error:', error);
-        };
-
-        return () => {
-            if (socketRef.current) {
-                socketRef.current.close();
-            }
-        };
-    }, [userId])
 
     const handleUpdateBio = () => {
         navigate(`/update_bio`);
@@ -309,14 +267,12 @@ const User = () => {
                         </ul>
                     </div>
                     <div className="profile-container">
-                    {isOnline && (
-    <div className="status-container">                    
-    <div className="online-indicator">
-        <span className="blink"></span>
-        <h4 className="online-text">Online</h4>
-    </div>
-    </div>
-)}
+                    <div className="status-container">
+  <div className="online-indicator">
+    <span className="blink" style={{ backgroundColor: isOnline ? '#0fcc45' : 'red' }}></span>
+    <h4 className="online-text">{isOnline ? 'Online' : 'Offline'}</h4>
+  </div>
+</div>
 
                         {activeSection === 'about' && (
                             <div className="row row-space-20">

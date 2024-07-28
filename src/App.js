@@ -18,6 +18,7 @@ import SetLocation from './components/SetLocation';
 import Navigation from './components/common/Navigation';
 import Header from './components/common/Header';
 import Footer from './components/common/Footer';
+import { OnlineUsersProvider } from './utils/getStatus';
 
 function App() {
   return (
@@ -48,10 +49,6 @@ function App() {
             <Route path="/incoming_requests" element={<IncomingRequests />} />
             <Route path="/outgoing_requests" element={<OutgoingRequests />} />
             <Route path="/blacklist" element={<Blacklist />} />
-
-
-
-
             <Route path="/incoming_requests/:userId" element={<IncomingRequests />} />
             <Route path="/outgoing_requests/:userId" element={<OutgoingRequests />} />
           </Routes>
@@ -71,7 +68,13 @@ function ConditionalLayout({ children }) {
       <div className="main-content">
         {!isLoginPage && <Navigation />}
         <div className="content">
-          {children}
+          {isLoginPage ? (
+            children
+          ) : (
+            <OnlineUsersProvider>
+              {children}
+            </OnlineUsersProvider>
+          )}
         </div>
       </div>
       {!isLoginPage && <Footer />}
