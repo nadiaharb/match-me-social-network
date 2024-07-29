@@ -72,6 +72,8 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 			GetImportantFields(w, r, userID)
 		case "chats":
 			GetChats(w, r, userID)
+		case "improvedchats":
+			GetChatsWithNotifications(w, r, userID)
 		default:
 			http.NotFound(w, r)
 		}

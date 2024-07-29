@@ -2,7 +2,6 @@ package models
 
 import (
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"match-me-web/db"
 	"match-me-web/internal"
@@ -114,49 +113,37 @@ func GetChatSessionByParticipants(user1ID, user2ID int) (*ChatSession, error) {
 // GetSortedChatSessions retrieves chat sessions for a user sorted by the number of unread messages.
 func GetSortedChatSessions(userID int) ([]ChatSessionWithUnreadCount, error) {
 	query := `
-        SELECT 
-            cs.id,
-            cs.created_at,
-            cs.updated_at,
-            cs.last_message_id,
-            (
-                SELECT COUNT(*)
-                FROM chat_messages cm
-                LEFT JOIN read_receipts rr ON cm.id = rr.message_id
-                WHERE cm.chat_session_id = cs.id AND rr.user_id = $1 AND rr.read_at IS NULL
-            ) AS unread_messages_count,
-            ARRAY(
-                SELECT json_build_object(
-                    'user_id', u.id,
-                    'joined_at', cp.joined_at
-                )
-                FROM unnest(cs.participants) WITH ORDINALITY as p(user_id, ord)
-                JOIN users u ON u.id = p.user_id
-                JOIN chat_participants cp ON cp.user_id = u.id
-                WHERE cs.id = cp.chat_session_id
-                ORDER BY ord
-            ) AS participants
-        FROM 
-            chat_sessions cs
-        WHERE 
-            $1 = ANY(cs.participants)
-        ORDER BY 
-            unread_messages_count DESC, 
-            cs.updated_at DESC;
-    `
+		SELECT 
+			cs.id,
+			cs.created_at,
+			cs.updated_at,
+			cs.last_message_id,
+			(
+				SELECT COUNT(*)
+				FROM chat_messages cm
+				LEFT JOIN read_receipts rr ON cm.id = rr.message_id AND rr.user_id = $1
+				WHERE cm.chat_session_id = cs.id AND rr.read_at IS NULL
+			) AS unread_messages_count,
+			cs.participants
+		FROM 
+			chat_sessions cs
+		WHERE 
+			$1 = ANY(cs.participants)
+		ORDER BY 
+			unread_messages_count DESC,
+			cs.updated_at DESC;
+	`
 
 	rows, err := db.DB.Query(query, userID)
 	if err != nil {
-		internal.Logger.Printf("Error retrieving chat sessions: %v", err)
 		return nil, fmt.Errorf("error retrieving chat sessions: %v", err)
 	}
 	defer rows.Close()
 
 	var sessions []ChatSessionWithUnreadCount
-
 	for rows.Next() {
 		var session ChatSessionWithUnreadCount
-		var participants []byte // To store the JSON array of participants
+		var participantsArray []string
 
 		err := rows.Scan(
 			&session.ID,
@@ -164,21 +151,29 @@ func GetSortedChatSessions(userID int) ([]ChatSessionWithUnreadCount, error) {
 			&session.UpdatedAt,
 			&session.LastMessageID,
 			&session.UnreadMessagesCount,
-			&participants,
+			pq.Array(&participantsArray),
 		)
 		if err != nil {
-			internal.Logger.Printf("Error scanning chat session: %v", err)
 			return nil, fmt.Errorf("error scanning chat session: %v", err)
 		}
 
-		// Parse participants JSON array
-		err = json.Unmarshal(participants, &session.Participants)
-		if err != nil {
-			internal.Logger.Printf("Error parsing participants JSON: %v", err)
-			return nil, fmt.Errorf("error parsing participants JSON: %v", err)
+		// Convert participantsArray to []int
+		session.Participants = make([]ChatParticipant, len(participantsArray))
+		for i, participantIDStr := range participantsArray {
+			participantID, err := strconv.Atoi(participantIDStr)
+			if err != nil {
+				return nil, fmt.Errorf("error converting participant ID: %v", err)
+			}
+			session.Participants[i] = ChatParticipant{
+				UserID: participantID,
+			}
 		}
 
 		sessions = append(sessions, session)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over chat session rows: %v", err)
 	}
 
 	return sessions, nil

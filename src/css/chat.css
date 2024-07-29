@@ -12,6 +12,15 @@
 
 }
 
+.unread-messages {
+  background-color: #f44336; /* Red color */
+  color: white;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 1rem;
+  margin-top: 10px;
+}
+
 .received{
   align-self: flex-start;
 }

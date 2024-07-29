@@ -287,80 +287,80 @@ const ChatSession = () => {
 
     return (
         <div ref={messageContainerRef} className="chat-wrapper">
-          {dbMessages.map((message, index) => (
-            <div
-              key={`${message.id || 'Msg not found'}-${message.timestamp}-${index}`}
-              className={`message ${message.sender_id=== authState.userID ? 'sent' : 'received'} bubbleWrapper`}
-              onMouseEnter={() => markMessageAsRead(message)}
-            >
-                 <div className="inlineContainer">
-                    
-                    <span className="user-id"><i className="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
-                    <div className={message.sender_id === authState.userID ? "ownBubble" : "otherBubble"}>
-                    {message.content || message.message}
-        </div>
-        <span className="read-indicator">
-                {(Array.isArray(message.readBy) && message.readBy.includes(authState.userID))
-                  ? <i className="fa fa-eye" aria-hidden="true" style={{color:'green', paddingTop:'2rem'}}></i>
-                  : <i className="fa fa-eye-slash" aria-hidden="true" style={{color:'red', paddingTop:'2rem'}}></i>}
-              </span>
+            {dbMessages.map((message, index) => (
+                <div
+                    key={`${message.id || 'Msg not found'}-${message.timestamp}-${index}`}
+                    className={`message ${message.sender_id === authState.userID ? 'sent' : 'received'} bubbleWrapper`}
+                    onMouseEnter={() => markMessageAsRead(message)}
+                >
+                    <div className="inlineContainer">
+
+                        <span className="user-id"><i className="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
+                        <div className={message.sender_id === authState.userID ? "ownBubble" : "otherBubble"}>
+                            {message.content || message.message}
+                        </div>
+                        <span className="read-indicator">
+                            {(Array.isArray(message.readBy) && message.readBy.includes(authState.userID))
+                                ? <i className="fa fa-eye" aria-hidden="true" style={{ color: 'green', paddingTop: '2rem' }}></i>
+                                : <i className="fa fa-eye-slash" aria-hidden="true" style={{ color: 'red', paddingTop: '2rem' }}></i>}
+                        </span>
                     </div>
-              <span className="timestamp other own">
-                {new Date(message.timestamp).toLocaleString()}
-              </span>
-              
-            </div>
-          ))}
-          {wsMessages.map((message, index) => (
-            <div
-              key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`}
-             
-              className={`message ${String(message.senderId) === String(authState.userID) ? 'sent' : 'received'} bubbleWrapper`}
-              onMouseEnter={() => markMessageAsRead(message)}
-            >
-                  <div className="inlineContainer">
-                    
-                    <span className="user-id"><i className="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
-                    <div className={String(message.senderId) === String(authState.userID) ? "ownBubble" : "otherBubble"}>
-                    {message.content || message.message} {message.senderId}
-        </div>
-        <span className="read-indicator">
-                {(Array.isArray(message.readBy) && message.readBy.includes(authState.userID))
-                  ? <i className="fa fa-eye" aria-hidden="true"></i>
-                  : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
-              </span>
+                    <span className="timestamp other own">
+                        {new Date(message.timestamp).toLocaleString()}
+                    </span>
+
+                </div>
+            ))}
+            {wsMessages.map((message, index) => (
+                <div
+                    key={`${message.id || 'Key not found'}-${message.timestamp}-${index}`}
+
+                    className={`message ${String(message.senderId) === String(authState.userID) ? 'sent' : 'received'} bubbleWrapper`}
+                    onMouseEnter={() => markMessageAsRead(message)}
+                >
+                    <div className="inlineContainer">
+
+                        <span className="user-id"><i className="fa fa-user-circle" aria-hidden="true"></i> {userNames[message.senderId] || message.senderName}: </span>
+                        <div className={String(message.senderId) === String(authState.userID) ? "ownBubble" : "otherBubble"}>
+                            {message.content || message.message}
+                        </div>
+                        <span className="read-indicator">
+                            {(Array.isArray(message.readBy) && message.readBy.includes(authState.userID))
+                                ? <i className="fa fa-eye" aria-hidden="true"></i>
+                                : <i className="fa fa-eye-slash" aria-hidden="true"></i>}
+                        </span>
                     </div>
-              
-             
-              <span className="timestamp other own">{new Date(message.timestamp).toLocaleString()}</span>
-             
+
+
+                    <span className="timestamp other own">{new Date(message.timestamp).toLocaleString()}</span>
+
+                </div>
+            ))}
+            <div className="typing-indicator">
+                <TypingIndicator />
             </div>
-          ))}
-          <div className="typing-indicator">
-            <TypingIndicator />
-          </div>
-          <div className="message-input sendbox">
-            <input
-              type="text"
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyDown={(e) => {
-                handleTyping();
-                if (e.key === 'Enter' && newMessage.length >= 1) {
-                  sendMessage();
-                }
-              }}
-              minLength="1"
-              placeholder="Type a message..."
-              disabled={!wsConnected}
-            />
-            <button onClick={() => newMessage.length >= 1 && sendMessage()} className="submit" disabled={newMessage.length < 1}>
-              <i className="fa fa-chevron-right" aria-hidden="true"></i>
-            </button>
-          </div>
+            <div className="message-input sendbox">
+                <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyDown={(e) => {
+                        handleTyping();
+                        if (e.key === 'Enter' && newMessage.length >= 1) {
+                            sendMessage();
+                        }
+                    }}
+                    minLength="1"
+                    placeholder="Type a message..."
+                    disabled={!wsConnected}
+                />
+                <button onClick={() => newMessage.length >= 1 && sendMessage()} className="submit" disabled={newMessage.length < 1}>
+                    <i className="fa fa-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
-      );
-      
+    );
+
 };
 
 export default ChatSession;

@@ -11,21 +11,29 @@ const Chats = () => {
   const userId = authState.userID;
   const navigate = useNavigate();
   const onlineUsers = useContext(OnlineUsersContext);
+  // Effect to run when `chats` data changes
+  useEffect(() => {
+    // This will run whenever `chats` or any of its properties change
+    console.log('Chats data updated:', chats);
 
+    // Optionally, perform other side effects here
+    // e.g., logging, updating other parts of the state, etc.
 
+  }, [chats]); // Dependency array - runs effect when `chats` changes
 
   useEffect(() => {
     const fetchChats = async () => {
       try {
-        const response = await axios.get(`${GO_SERVER}/api/users/${userId}/chats`, {
-          headers: {
-            Authorization: `Bearer ${authState.token}`
-          }
-        });
+        const response = await axios.get(`/api/users/${userId}/improvedchats`);
 
         const chatsData = response.data;
         setChats(chatsData);
         console.log('Data about chats:', JSON.stringify(chatsData, null, 2));
+        chatsData.forEach((chat, index) => {
+          console.log(`Chat ${index}:`, chat);
+          console.log(`Unread Messages Count for Chat ${index}:`, chat.unread_messages_count);
+        });
+        console.log(`${chatsData}`)
 
         // Fetch participants for each chat
         const updatedChats = await Promise.all(chatsData.map(async (chat) => {
@@ -35,11 +43,7 @@ const Chats = () => {
           // Fetch details for remaining participants
           const participantsDetails = await Promise.all(participants.map(async (participant) => {
             try {
-              const participantResponse = await axios.get(`${GO_SERVER}/api/users/${participant.user_id}`, {
-                headers: {
-                  Authorization: `Bearer ${authState.token}`
-                }
-              });
+              const participantResponse = await axios.get(`/api/users/${participant.user_id}`);
               return {
                 ...participant,
                 details: participantResponse.data
@@ -85,7 +89,7 @@ const Chats = () => {
 
   return (
     <div className="recs-container">
-      {chats ? (
+      {chats.length > 0 ? (
         <ul className="recs-ul">
           {chats.map(chat => (
             <li key={chat.id}>
@@ -95,7 +99,7 @@ const Chats = () => {
                   {chat.participants.map(participant => (
                     <div key={participant.user_id} className="participant-info">
                       <img
-                        src={`${GO_SERVER}${participant.details?.profile_picture || '/path/to/default/profile/pic'}`}
+                        src={`${GO_SERVER}${participant.details?.profile_picture || `${GO_SERVER}public/static/media/logo.png`}`}
                         alt="Profile"
                         className="thumbnail"
                       />
@@ -123,6 +127,12 @@ const Chats = () => {
                       </button>
                     </div>
                   ))}
+                  {/* Display unread message count if greater than 0 */}
+                  {chat.unread_messages_count > 0 && (
+                    <div className="unread-messages">
+                      <span>{chat.unread_messages_count} unread messages</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </li>
