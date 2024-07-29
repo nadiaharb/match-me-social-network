@@ -69,11 +69,12 @@ func FetchUser(userID int) (models.User, error) {
 
 // /api/recommendations
 func FetchRecommendations(userID int) ([]models.Recommendation, error) {
-	// Query to fetch recommended user IDs and points for the user from the database
 	query := `
          SELECT user_id, recommendation_id, points
         FROM recommendations
         WHERE user_id = $1
+        ORDER BY points DESC
+        LIMIT 10
     `
 
 	rows, err := db.DB.Query(query, userID)
@@ -99,10 +100,7 @@ func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("error iterating over recommendation rows: %v", err)
 	}
-	if len(recommendations) > 10 {
-		// Add functionality to return best matches
-		recommendations = recommendations[:10]
-	}
+
 	return recommendations, nil
 }
 

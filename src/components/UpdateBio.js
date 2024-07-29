@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useContext } from 'react';
-//import axios from 'axios';
 import axios from "../axiosConfig"
 import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import '../css/updateBio.css'
 import { GO_SERVER } from '../config';
+import { OnlineUsersContext } from '../utils/getStatus';
 
 const UpdateBio = () => {
     const { authState } = useContext(AuthContext);
@@ -13,6 +13,10 @@ const UpdateBio = () => {
     const [importantFields, setImportantFields] = useState({});
     const userId = authState.userID;
     const navigate = useNavigate();
+    const onlineUsers = useContext(OnlineUsersContext);
+    useEffect(() => {
+      //console.log('Updated online users:', onlineUsers);
+    }, [onlineUsers]);
 
     useEffect(() => {
         if (!authState.isLoading){

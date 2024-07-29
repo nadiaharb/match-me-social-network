@@ -12,7 +12,7 @@ const Home = () => {
   const navigate = useNavigate();
   const onlineUsers = useContext(OnlineUsersContext);
   useEffect(() => {
-    console.log('Updated online users:', onlineUsers);
+    //console.log('Updated online users:', onlineUsers);
   }, [onlineUsers]);
 
 

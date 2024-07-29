@@ -29,6 +29,9 @@ const Chats = () => {
         const chatsData = response.data;
         setChats(chatsData);
         console.log('Data about chats:', JSON.stringify(chatsData, null, 2));
+        if (chatsData==null){
+            return
+        }
         chatsData.forEach((chat, index) => {
           console.log(`Chat ${index}:`, chat);
           console.log(`Unread Messages Count for Chat ${index}:`, chat.unread_messages_count);
@@ -89,7 +92,7 @@ const Chats = () => {
 
   return (
     <div className="recs-container">
-      {chats.length > 0 ? (
+      {chats ? (
         <ul className="recs-ul">
           {chats.map(chat => (
             <li key={chat.id}>

@@ -7,8 +7,8 @@ export function getUserLocation() {
               function(position) {
                   const latitude = position.coords.latitude;
                   const longitude = position.coords.longitude;
-                  console.log("Latitude:", latitude);
-                  console.log("Longitude:", longitude);
+                 // console.log("Latitude:", latitude);
+                 // console.log("Longitude:", longitude);
 
                   // Fetch location name based on latitude and longitude using Google Maps API
                   fetch(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=AIzaSyDE1hu_PzY2NNjuZXWGrr7mmBQoX7y7kh0`)
@@ -20,7 +20,7 @@ export function getUserLocation() {
                       })
                       .then(data => {
                           if (data.results && data.results.length > 0) {
-                              console.log(data.results);
+                             // console.log(data.results);
                               const addressComponents = data.results[0].address_components;
                               let cityName = '';
 
@@ -33,7 +33,7 @@ export function getUserLocation() {
                                   }
                               }
 
-                              console.log("City Name:", cityName);
+                             // console.log("City Name:", cityName);
                               resolve(cityName);
                           } else {
                               console.error("No location found for the given coordinates.");

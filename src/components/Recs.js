@@ -3,11 +3,16 @@ import '../css/recs.css'
 import axios from "../axiosConfig"
 import { REACT_SERVER, GO_SERVER } from '../config';
 import { AuthContext } from './AuthContext';
+import { OnlineUsersContext } from '../utils/getStatus';
+
 const Recs = () => {
     const { authState } = useContext(AuthContext);
     const currentUserId = authState.userID;
     const [userRecs, setUserRecs] = useState([]);
-
+    const onlineUsers = useContext(OnlineUsersContext);
+    useEffect(() => {
+      //console.log('Updated online users:', onlineUsers);
+    }, [onlineUsers]);
     useEffect(() => {
         const fetchUserData = async () => {
             try {
@@ -19,7 +24,6 @@ const Recs = () => {
                 // Fetch recommendations
                 const responseRecs = await axios.get(`${GO_SERVER}/recommendations`);
                 const { recommended_users_ids } = responseRecs.data;
-
                 const fetchUserDetails = async (userId) => {
                     try {
                         const [userResponse, profileResponse] = await Promise.all([
@@ -93,7 +97,6 @@ const Recs = () => {
             const responseRecs = await axios.get(`${GO_SERVER}/update_recommendations`);
             const updatedRecsResponse = await axios.get(`${GO_SERVER}/recommendations`);
             const { recommended_users_ids } = updatedRecsResponse.data;
-
             if (recommended_users_ids.length === 0) {
                 document.getElementById("no-rec-msg").style.display = 'block';
                 document.getElementById("no-rec-msg").innerHTML = `

@@ -11,10 +11,10 @@ export function OnlineUsersProvider({ children })  {
   useEffect(() => {
     const wsProtocol = GO_SERVER.startsWith('https') ? 'wss:' : 'ws:';
     const wsUrl = `${wsProtocol}//${GO_SERVER.replace(/^https?:\/\//, '')}/ws/users?token=${document.cookie}`;
-    console.log(`Connecting to WebSocket URL: ${wsUrl}`);
+    //console.log(`Connecting to WebSocket URL: ${wsUrl}`);
     socketRef.current = new WebSocket(wsUrl);
     socketRef.current.onopen = () => {
-        console.log('WebSocket connection established');
+       // console.log('WebSocket connection established');
         
         // Start heartbeat (ping) mechanism
         const pingInterval = setInterval(() => {
