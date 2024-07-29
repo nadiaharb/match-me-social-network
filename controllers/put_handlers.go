@@ -338,6 +338,13 @@ func HandleConnectionRequest(w http.ResponseWriter, r *http.Request, userID int)
 
 	sender.DeleteConnection(sender.ID, receiver.ID)
 	receiver.DeleteConnection(receiver.ID, sender.ID)
+	sessionId, err := models.GetSessionIDByUsers(sender.ID, receiver.ID)
+	if err != nil {
+		fmt.Println("Error fetching session:", err)
+		http.Error(w, "Failed to fetch session", http.StatusInternalServerError)
+		return
+	}
+	models.DeleteSessionAndMessagesByID(sessionId)
 
 }
 func HandleRecommendationRequest(w http.ResponseWriter, r *http.Request, userID int) {
