@@ -14,7 +14,7 @@ const Chats = () => {
   // Effect to run when `chats` data changes
   useEffect(() => {
     // This will run whenever `chats` or any of its properties change
-    console.log('Chats data updated:', chats);
+   // console.log('Chats data updated:', chats);
 
     // Optionally, perform other side effects here
     // e.g., logging, updating other parts of the state, etc.
@@ -28,16 +28,17 @@ const Chats = () => {
 
         const chatsData = response.data;
         setChats(chatsData);
-        console.log('Data about chats:', JSON.stringify(chatsData, null, 2));
+      //  console.log('Data about chats:', JSON.stringify(chatsData, null, 2));
         if (chatsData==null){
             return
         }
+        /*
         chatsData.forEach((chat, index) => {
-          console.log(`Chat ${index}:`, chat);
-          console.log(`Unread Messages Count for Chat ${index}:`, chat.unread_messages_count);
+        //  console.log(`Chat ${index}:`, chat);
+          //console.log(`Unread Messages Count for Chat ${index}:`, chat.unread_messages_count);
         });
         console.log(`${chatsData}`)
-
+        */
         // Fetch participants for each chat
         const updatedChats = await Promise.all(chatsData.map(async (chat) => {
           // Exclude the current userId from participants
@@ -75,7 +76,7 @@ const Chats = () => {
 
   const startChat = async (connectedUserID) => {
     try {
-      console.log(`User1, User2: ${authState.userID}, ${connectedUserID}`);
+     // console.log(`User1, User2: ${authState.userID}, ${connectedUserID}`);
       const response = await axios.post(`/api/chat/sessions/init`, {
         user1ID: authState.userID,
         user2ID: connectedUserID

@@ -15,7 +15,7 @@ const ProtectedRoute = ({ children }) => {
     if (!delayedRender || authState.authState.isLoading) {
         return <div>Loading...</div>; // or a loading spinner
     }
-    console.log(`Protected route:${Object.keys(authState)}; authState: ${authState.authState} isAuth: ${authState.isAuthenticated}`)
+   // console.log(`Protected route:${Object.keys(authState)}; authState: ${authState.authState} isAuth: ${authState.isAuthenticated}`)
     if (!authState.authState.isAuthenticated) {
         // Redirect to login, but save the location they were trying to access
         return <Navigate to="/login" state={{ from: location }} replace />;
