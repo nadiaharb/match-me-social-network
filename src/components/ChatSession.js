@@ -96,6 +96,9 @@ const ChatSession = () => {
         try {
             console.log("Trying to fetch messages.")
             const response = await axios.get(`/api/chat/sessions/${sessionId}/messages?page=${page}&pageSize=20`);
+             if (response.data==null){
+                return
+             }
             if (response.data && Array.isArray(response.data.messages)) {
                 const newMessages = response.data.messages.reverse();
                 //console.log("New messages array:", newMessages);

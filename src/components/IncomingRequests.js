@@ -6,6 +6,7 @@ import { GO_SERVER } from '../config';
 import AcceptRequest from '../utils/incomingListUtils';
 import { AuthContext } from './AuthContext';
 import { REACT_SERVER } from '../config';
+import { OnlineUsersContext } from '../utils/getStatus';
 
 const IncomingRequests = () => {
     const { authState } = useContext(AuthContext);
@@ -20,6 +21,10 @@ const IncomingRequests = () => {
     const [incomingReqs, setIncomingReqs] = useState(null)
    
     const userId =authState.userID;
+    const onlineUsers = useContext(OnlineUsersContext);
+    useEffect(() => {
+      //console.log('Updated online users:', onlineUsers);
+    }, [onlineUsers]);
     useEffect(() => {
         if (!authState.isLoading) {
             const userId = authState.userID;

@@ -115,7 +115,7 @@ const User = () => {
             const cityName = await getUserLocation();
 
             if (cityName) {
-                console.log("Received City Name:", cityName);
+                //console.log("Received City Name:", cityName);
                 const userId = authState.userID;
                 const location = cityName;
                 const radius = 30;
@@ -155,7 +155,7 @@ const User = () => {
     const handleSendRequest = async () => {
         try {
 
-            console.log("sender", authState.userID, "receiver",userId)
+            //console.log("sender", authState.userID, "receiver",userId)
             await axios.put(`${GO_SERVER}/api/users/${authState.userID}/incomingreq`, {
                 sender: parseInt(authState.userID, 10),
                 receiver: parseInt(userId, 10),
@@ -189,7 +189,7 @@ const User = () => {
             user1ID: authState.userID,
             user2ID: connectedUserID
           });
-          console.log(`User1, User2 ${authState.userID, connectedUserID}`)
+         // console.log(`User1, User2 ${authState.userID, connectedUserID}`)
           if (response.data && response.data.sessionID) {
             navigate(`/chat/${response.data.sessionID}/${connectedUserID}`);
           } else {

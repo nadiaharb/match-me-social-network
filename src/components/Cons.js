@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
 import axios from "../axiosConfig"
 import { AuthContext } from './AuthContext';
-
+import { OnlineUsersContext } from '../utils/getStatus';
 
 const Cons = () => {
   const { authState } = useContext(AuthContext);
@@ -16,7 +16,10 @@ const Cons = () => {
   const [uiState, setUiState] = useState({
     validationStatus: null
   });
-
+  const onlineUsers = useContext(OnlineUsersContext);
+  useEffect(() => {
+    //console.log('Updated online users:', onlineUsers);
+  }, [onlineUsers]);
   useEffect(() => {
 
     if (!authState.isLoading && authState.userID !== null) {

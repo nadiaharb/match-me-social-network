@@ -1,16 +1,19 @@
 import React, {useEffect,useState, useContext} from 'react';
 import '../css/recs.css'
 import axios from "../axiosConfig"
-import { useParams } from 'react-router-dom';
 import { REACT_SERVER, GO_SERVER } from '../config';
 import { AuthContext } from './AuthContext';
-
+import { OnlineUsersContext } from '../utils/getStatus';
 
 const OutgoingRequests =()=>{
     const { authState } = useContext(AuthContext);
     const [outgoingReqs, setOutgoingReqs]=useState(null)
     
    const userId = authState.userID;
+   const onlineUsers = useContext(OnlineUsersContext);
+   useEffect(() => {
+    //console.log('Updated online users:', onlineUsers);
+  }, [onlineUsers]);
     useEffect (()=>{
         if (!authState.isLoading){
             const userId = authState.userID;

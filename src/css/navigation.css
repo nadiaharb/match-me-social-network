@@ -57,5 +57,9 @@
   color:white;
   
 }
+.vertical-nav li.active a {
+  color: #666;
+
+}
 
 }

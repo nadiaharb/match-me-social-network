@@ -184,6 +184,14 @@ func GetSessionMessages(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to fetch chat messages", http.StatusInternalServerError)
 		return
 	}
+	if len(messages) == 0 {
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(nil); err != nil {
+			internal.Logger.Printf("Failed to write response: %v", err)
+			http.Error(w, "Failed to write response", http.StatusInternalServerError)
+		}
+		return
+	}
 	//Check if user eligible to see chat session
 	firstMessage := messages[0]
 

@@ -110,7 +110,6 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, userID int) {
 }
 
 func GetRecommendations(w http.ResponseWriter, r *http.Request) {
-
 	userID, err := GetUserFromContext(w, r)
 	if err != nil {
 		return
