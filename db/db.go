@@ -10,6 +10,7 @@ import (
 
 var DB *sql.DB
 
+// Init db
 func InitDb(logger *log.Logger, mainDb *sql.DB, dataSourceName string) error {
 	// Check if the user 'matchertest' exists in the PostgreSQL cluster
 	var userExists bool
@@ -78,6 +79,7 @@ func InitDb(logger *log.Logger, mainDb *sql.DB, dataSourceName string) error {
 	return nil
 }
 
+// Check if db already exists
 func isDatabaseExistsError(err error) bool {
 	if err, ok := err.(*pq.Error); ok {
 		return err.Code.Name() == "duplicate_database"

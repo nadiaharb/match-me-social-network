@@ -7,7 +7,6 @@ import (
 	errors_middleware "match-me-web/errorsMiddleware"
 	"match-me-web/internal"
 	"match-me-web/models"
-	"match-me-web/services"
 	"net/http"
 	"sort"
 )
@@ -184,7 +183,7 @@ func GetUserBio(w http.ResponseWriter, r *http.Request, userID int) {
 	}
 
 	// Create a map to hold non-empty fields
-	bioMap := services.CreateNonEmptyBioMap(bio)
+	bioMap := models.CreateNonEmptyBioMap(bio)
 	if bioMap["user_id"] == 0 {
 		bioMap["user_id"] = userID
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"match-me-web/internal"
 	"match-me-web/locations"
+	"match-me-web/utility"
 
 	"match-me-web/models"
 	"match-me-web/services"
@@ -18,7 +19,7 @@ const (
 )
 
 func UpdateUserProfile(w http.ResponseWriter, r *http.Request, userIDStr string) {
-	userID, err := services.ConvertToInt(userIDStr, w)
+	userID, err := utility.ConvertToInt(userIDStr, w)
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
@@ -275,7 +276,7 @@ func HandleIncomingFriendRequest(w http.ResponseWriter, r *http.Request, userID 
 		http.Error(w, "Failed to fetch sender", http.StatusInternalServerError)
 		return
 	}
-	if services.ContainsId(senderIncomingReqs.SendersIDs, receiver.ID) {
+	if utility.ContainsId(senderIncomingReqs.SendersIDs, receiver.ID) {
 		sender.DeleteIncomingRequest(sender.ID, receiver.ID)
 		receiver.DeleteOutgoingRequest(receiver.ID, sender.ID)
 		sender.AddConnection(sender.ID, receiver.ID)
@@ -338,7 +339,7 @@ func HandleConnectionRequest(w http.ResponseWriter, r *http.Request, userID int)
 
 	sender.DeleteConnection(sender.ID, receiver.ID)
 	receiver.DeleteConnection(receiver.ID, sender.ID)
-	sessionId, err := models.GetSessionIDByUsers(sender.ID, receiver.ID)
+	sessionId, err := models.GetChatSessionIDByUsers(sender.ID, receiver.ID)
 	if err != nil {
 		fmt.Println("Error fetching session:", err)
 		http.Error(w, "Failed to fetch session", http.StatusInternalServerError)

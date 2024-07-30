@@ -6,7 +6,6 @@ import (
 
 	"match-me-web/locations"
 	"match-me-web/models"
-	"match-me-web/services"
 	"strings"
 )
 
@@ -120,7 +119,7 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch bio for auth user %d: %v", authUserId, err)
 	}
-	authUserBioMap := services.CreateNonEmptyBioMap(authUserBio)
+	authUserBioMap := models.CreateNonEmptyBioMap(authUserBio)
 	if authUserBioMap["user_id"] == 0 {
 		authUserBioMap["user_id"] = authUserId
 	}
@@ -150,7 +149,7 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 			return nil, fmt.Errorf("failed to fetch bio for user %d: %v", userId, err)
 		}
 
-		bioMap := services.CreateNonEmptyBioMap(bio)
+		bioMap := models.CreateNonEmptyBioMap(bio)
 		if bioMap["user_id"] == 0 {
 			bioMap["user_id"] = userId
 		}

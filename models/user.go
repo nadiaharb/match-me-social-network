@@ -1,13 +1,12 @@
 package models
 
 import (
-	"bytes"
 	"database/sql"
 	"fmt"
 	"log"
 	"match-me-web/db"
 	"match-me-web/internal"
-	"strconv"
+	"match-me-web/utility"
 	"strings"
 
 	"github.com/lib/pq"
@@ -63,20 +62,11 @@ func (user User) DeleteUser() error {
 	return nil
 }
 
-func GetUserByID(userID int) (string, error) {
-	var username string
-	err := db.DB.QueryRow(`SELECT name FROM users WHERE id = $1`, userID).Scan(&username)
-	if err != nil {
-		return "", fmt.Errorf("error fetching user by ID: %v", err)
-	}
-	return username, nil
-}
-
 // GetUserNamesByIDs fetches user names by their IDs using the existing GetUserByID function
 func GetUserNamesByIDs(userIDs []int) (map[int]string, error) {
 	userNames := make(map[int]string)
 	for _, userID := range userIDs {
-		username, err := GetUserByID(userID)
+		username, err := getUserByID(userID)
 		if err != nil {
 			return nil, fmt.Errorf("error fetching user by ID %d: %v", userID, err)
 		}
@@ -474,7 +464,7 @@ func (user *User) DeleteIncomingRequest(userID int, senderID int) error {
 		return fmt.Errorf("error checking existing incoming request: %v", err)
 	}
 
-	senders, err := ParseIntArray(sendersArray)
+	senders, err := utility.ParseIntArray(sendersArray)
 	if err != nil {
 		return fmt.Errorf("error parsing senders array: %v", err)
 	}
@@ -496,7 +486,7 @@ func (user *User) DeleteIncomingRequest(userID int, senderID int) error {
 	senders = append(senders[:indexToDelete], senders[indexToDelete+1:]...)
 
 	// Convert senders slice back to PostgreSQL array format
-	sendersArray = FormatIntArray(senders)
+	sendersArray = utility.FormatIntArray(senders)
 
 	// Update the incoming request with the modified senders array
 	updateQuery := `
@@ -538,7 +528,7 @@ func (user *User) DeleteOutgoingRequest(userID int, receiverID int) error {
 		return fmt.Errorf("error checking existing outgoing request: %v", err)
 	}
 
-	receivers, err := ParseIntArray(receiversArray)
+	receivers, err := utility.ParseIntArray(receiversArray)
 	if err != nil {
 		return fmt.Errorf("error parsing receivers array: %v", err)
 	}
@@ -558,7 +548,7 @@ func (user *User) DeleteOutgoingRequest(userID int, receiverID int) error {
 
 	receivers = append(receivers[:indexToDelete], receivers[indexToDelete+1:]...)
 
-	receiversArray = FormatIntArray(receivers)
+	receiversArray = utility.FormatIntArray(receivers)
 
 	updateQuery := `
         UPDATE outgoing_requests
@@ -651,7 +641,7 @@ func (user *User) DeleteFromBlackList(userID int, blacklistedID int) error {
 		return fmt.Errorf("error checking existing black list: %v", err)
 	}
 
-	receivers, err := ParseIntArray(blackListedArray)
+	receivers, err := utility.ParseIntArray(blackListedArray)
 	if err != nil {
 		return fmt.Errorf("error parsing receivers array: %v", err)
 	}
@@ -671,7 +661,7 @@ func (user *User) DeleteFromBlackList(userID int, blacklistedID int) error {
 
 	receivers = append(receivers[:indexToDelete], receivers[indexToDelete+1:]...)
 
-	blackListedArray = FormatIntArray(receivers)
+	blackListedArray = utility.FormatIntArray(receivers)
 
 	updateQuery := `
         UPDATE black_list
@@ -685,20 +675,6 @@ func (user *User) DeleteFromBlackList(userID int, blacklistedID int) error {
 	}
 
 	return nil
-}
-
-// format  slice of ints into PSQL integer array format
-func FormatIntArray(arr []int) string {
-	var buf bytes.Buffer
-	buf.WriteString("{")
-	for i, num := range arr {
-		if i > 0 {
-			buf.WriteString(",")
-		}
-		buf.WriteString(strconv.Itoa(num))
-	}
-	buf.WriteString("}")
-	return buf.String()
 }
 
 // UpsertLocation inserts or updates a location record in the database
@@ -764,92 +740,11 @@ func (user *User) DeleteImportantFields() error {
 	return nil
 }
 
-//Helpers
-
-// parse PSQL integer array into  slice of integers
-func ParseIntArray(arrStr string) ([]int, error) {
-	var result []int
-
-	// Remove curly braces and split by comma
-	arrStr = strings.Trim(arrStr, "{}")
-	if arrStr == "" {
-		return result, nil
-	}
-
-	arr := strings.Split(arrStr, ",")
-	for _, str := range arr {
-		num, err := strconv.Atoi(strings.TrimSpace(str))
-		if err != nil {
-			return nil, err
-		}
-		result = append(result, num)
-	}
-
-	return result, nil
-}
-
-// move to chat_messages.go
-func GetSessionIDByUsers(userID1, userID2 int) (int, error) {
-	var sessionID int
-
-	query := `
-        SELECT id
-        FROM chat_sessions
-        WHERE $1 = ANY(participants) AND $2 = ANY(participants);
-    `
-
-	err := db.DB.QueryRow(query, userID1, userID2).Scan(&sessionID)
+func getUserByID(userID int) (string, error) {
+	var username string
+	err := db.DB.QueryRow(`SELECT name FROM users WHERE id = $1`, userID).Scan(&username)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return 0, nil // No rows found, return 0 or handle as needed
-		}
-		return 0, err // Return any other error
+		return "", fmt.Errorf("error fetching user by ID: %v", err)
 	}
-
-	return sessionID, nil
-}
-
-func DeleteSessionAndMessagesByID(sessionID int) error {
-
-	tx, err := db.DB.Begin()
-	if err != nil {
-		return err
-	}
-
-	defer func() {
-		if err != nil {
-			tx.Rollback()
-		}
-	}()
-
-	// First, delete all messages associated with the session ID
-	deleteMessagesQuery := `DELETE FROM chat_messages WHERE chat_session_id = $1;`
-	_, err = tx.Exec(deleteMessagesQuery, sessionID)
-	if err != nil {
-		return err
-	}
-
-	// Then, delete the session
-	deleteSessionQuery := `DELETE FROM chat_sessions WHERE id = $1;`
-	result, err := tx.Exec(deleteSessionQuery, sessionID)
-	if err != nil {
-		return err
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rowsAffected == 0 {
-		return fmt.Errorf("no session found with ID %d", sessionID)
-	}
-
-	// Commit the transaction
-	err = tx.Commit()
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return username, nil
 }

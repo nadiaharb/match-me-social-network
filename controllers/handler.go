@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"match-me-web/internal"
-	"match-me-web/services"
+	"match-me-web/utility"
 	"net/http"
 	"strings"
 )
@@ -36,7 +36,7 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 	switch {
 
 	case len(parts) == 2 && parts[0] == "users":
-		userID, err := services.ConvertToInt(parts[1], w)
+		userID, err := utility.ConvertToInt(parts[1], w)
 		if err != nil {
 			internal.Logger.Println("Error:", err)
 			return
@@ -46,7 +46,7 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		GetMe(w, r)
 
 	case len(parts) == 3:
-		userID, err := services.ConvertToInt(parts[1], w)
+		userID, err := utility.ConvertToInt(parts[1], w)
 		if err != nil {
 			internal.Logger.Println("Error:", err)
 			return
@@ -87,7 +87,7 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		http.NotFound(w, r)
 		return
 	}
-	userID, err := services.ConvertToInt(parts[1], w)
+	userID, err := utility.ConvertToInt(parts[1], w)
 	if err != nil {
 		internal.Logger.Println("Error:", err)
 		return
@@ -131,7 +131,7 @@ func ValidateProfileViewWrapper(next http.HandlerFunc) http.HandlerFunc {
 		switch {
 
 		case len(parts) >= 3:
-			requestedProfileId, err = services.ConvertToInt(parts[2], w)
+			requestedProfileId, err = utility.ConvertToInt(parts[2], w)
 			if err != nil {
 				internal.Logger.Println("Error:", err)
 				return

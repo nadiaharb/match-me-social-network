@@ -110,6 +110,26 @@ func GetChatSessionByParticipants(user1ID, user2ID int) (*ChatSession, error) {
 	return &session, nil
 }
 
+func GetChatSessionIDByUsers(userID1, userID2 int) (int, error) {
+	var sessionID int
+
+	query := `
+        SELECT id
+        FROM chat_sessions
+        WHERE $1 = ANY(participants) AND $2 = ANY(participants);
+    `
+
+	err := db.DB.QueryRow(query, userID1, userID2).Scan(&sessionID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return 0, nil // No rows found, return 0 or handle as needed
+		}
+		return 0, err // Return any other error
+	}
+
+	return sessionID, nil
+}
+
 // GetSortedChatSessions retrieves chat sessions for a user sorted by the number of unread messages.
 func GetSortedChatSessions(userID int) ([]ChatSessionWithUnreadCount, error) {
 	query := `
@@ -269,6 +289,7 @@ func UpdateMessageReadStatus(sessionID int, messageID int, userID int) error {
 	return nil
 }
 
+// Gets the read receipts for any read messages.
 func GetMessageReadBy(messageID int) ([]int, error) {
 	var readBy []int
 	rows, err := db.DB.Query(`
@@ -292,6 +313,7 @@ func GetMessageReadBy(messageID int) ([]int, error) {
 	return readBy, nil
 }
 
+// Gets chat sessions for specified user
 func GetChatSessionsByUser(userID int) ([]ChatSession, error) {
 
 	query := `
@@ -344,4 +366,49 @@ func GetChatSessionsByUser(userID int) ([]ChatSession, error) {
 	}
 
 	return sessions, nil
+}
+
+func DeleteSessionAndMessagesByID(sessionID int) error {
+
+	tx, err := db.DB.Begin()
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if err != nil {
+			tx.Rollback()
+		}
+	}()
+
+	// First, delete all messages associated with the session ID
+	deleteMessagesQuery := `DELETE FROM chat_messages WHERE chat_session_id = $1;`
+	_, err = tx.Exec(deleteMessagesQuery, sessionID)
+	if err != nil {
+		return err
+	}
+
+	// Then, delete the session
+	deleteSessionQuery := `DELETE FROM chat_sessions WHERE id = $1;`
+	result, err := tx.Exec(deleteSessionQuery, sessionID)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return fmt.Errorf("no session found with ID %d", sessionID)
+	}
+
+	// Commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
