@@ -7,8 +7,6 @@ import axios from "../axiosConfig";
 
 // wsMessages and dbMessages are separate due to time zone processing concerns. It felt more logical to contain dates as UTC and then do any necessary processing on the frontend
 // However our ws messages needed separate processing.
-const MAX_RETRY_ATTEMPTS = 5;
-const RETRY_DELAY = 3000; // 3 seconds
 
 const ChatSession = () => {
     const { sessionId, connectedUserId } = useParams();
@@ -142,7 +140,7 @@ const ChatSession = () => {
             console.log('WebSocket message received:', event.data);
             const message = JSON.parse(event.data);
             console.log(`Msg content: ${message.content || message.type}`);
-            if (message.type === 'chat' && !message.readBy) {
+            if (message.type === 'chat' && message.content.length >= 1) { // length filter added to discard read indicator updates as blank messages being added.
                 console.log('New chat message:', message);
                 message.timestamp = new Date(message.timestamp).toLocaleString() // Convert UTC to Local time!
                 setWsMessages(prevMessages => [...prevMessages, message]);
@@ -184,9 +182,11 @@ const ChatSession = () => {
                 senderId: authState.userID,
                 receiverId: parseInt(connectedUserId, 10),
                 sessionId: parseInt(sessionId, 10),
+                readBy: [authState.userID], // Mark as read by the sender
             };
 
             socketRef.current.send(JSON.stringify(message));
+            //markMessageAsRead(message);
             setNewMessage('');
         } catch (error) {
             console.error('Error sending message:', error);
@@ -196,7 +196,7 @@ const ChatSession = () => {
     const markMessageAsRead = (message) => {
 
 
-        if (wsConnected && (!message.readBy || !message.readBy.includes(authState.userID))) {
+        if (wsConnected && (!message.readBy.includes(authState.userID))) {
             console.log('markMessageAsRead called with message:', message);
             console.log('Marking message as read:', message.id);
             socketRef.current.send(JSON.stringify({

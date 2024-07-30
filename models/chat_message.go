@@ -122,7 +122,7 @@ func GetSortedChatSessions(userID int) ([]ChatSessionWithUnreadCount, error) {
 				SELECT COUNT(*)
 				FROM chat_messages cm
 				LEFT JOIN read_receipts rr ON cm.id = rr.message_id AND rr.user_id = $1
-				WHERE cm.chat_session_id = cs.id AND rr.read_at IS NULL
+				WHERE cm.chat_session_id = cs.id AND (rr.read_at IS NULL OR rr.user_id != $1)
 			) AS unread_messages_count,
 			cs.participants
 		FROM 
@@ -255,11 +255,13 @@ func CheckSessionValidity(userID int, sessionID int) (bool, error) {
 // updateMessageReadStatus updates the read status of a message
 func UpdateMessageReadStatus(sessionID int, messageID int, userID int) error {
 	internal.Logger.Printf("UpdateMessageRead received messageID: %v, userID: %v", messageID, userID)
+
 	_, err := db.DB.Exec(`
-        UPDATE read_receipts 
-        SET read_at = CURRENT_TIMESTAMP
-        WHERE message_id = $1 AND user_id = $2
-    `, messageID, userID)
+		INSERT INTO read_receipts (message_id, user_id, read_at)
+		VALUES ($1, $2, CURRENT_TIMESTAMP)
+		ON CONFLICT (message_id, user_id) 
+		DO UPDATE SET read_at = EXCLUDED.read_at
+	`, messageID, userID)
 	if err != nil {
 		internal.Logger.Printf("Error updating read status for message %d: %v", messageID, err)
 		return fmt.Errorf("error updating read status for message %d: %v", messageID, err)

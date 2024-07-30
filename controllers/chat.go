@@ -300,7 +300,23 @@ func handleChatMessage(ws *websocket.Conn, claims *models.Claims, sessionID int,
 		return
 	}
 
-	messageID, err := saveMessage(claims.UserID, int(receiverID), sessionID, content)
+	// Convert msg["readBy"] to a []string
+	readByInterface, ok := msg["readBy"].([]interface{})
+	internal.Logger.Printf("%v", readByInterface...)
+	if !ok {
+		internal.Logger.Printf("readBy is not a valid array")
+		return
+	}
+
+	readByIncoming := make([]float64, len(readByInterface))
+	for i, v := range readByInterface {
+		readByIncoming[i], ok = v.(float64)
+		if !ok {
+			internal.Logger.Printf("%v of length %v is not a valid int", readByIncoming[i], len(readByIncoming))
+			return
+		}
+	}
+	messageID, err := saveMessage(claims.UserID, int(receiverID), sessionID, content, readByIncoming)
 	if err != nil {
 		internal.Logger.Printf("Error saving message: %v", err)
 		return
@@ -333,7 +349,7 @@ func validateSender(userID, sessionID int) bool {
 	return valid
 }
 
-func saveMessage(senderID, receiverID, sessionID int, content string) (int, error) {
+func saveMessage(senderID, receiverID, sessionID int, content string, readBy []float64) (int, error) {
 	timestamp := time.Now().UTC()
 	var messageID int
 	err := db.DB.QueryRow(`
@@ -359,13 +375,30 @@ func saveMessage(senderID, receiverID, sessionID int, content string) (int, erro
 	}
 
 	// Initialize read receipts for the new message
+	// Read receipt for the sender with current timestamp
 	_, err = db.DB.Exec(`
         INSERT INTO read_receipts (message_id, user_id, read_at) 
-        VALUES ($1, $2, NULL), ($1, $3, NULL)
-    `, messageID, senderID, receiverID)
+        VALUES ($1, $2, $3)
+    `, messageID, senderID, timestamp)
 	if err != nil {
-		internal.Logger.Printf("Error initializing read receipts: %v", err)
-		return 0, fmt.Errorf("error initializing read receipts: %v", err)
+		internal.Logger.Printf("Error initializing read receipt for sender: %v", err)
+		return 0, fmt.Errorf("error initializing read receipt for sender: %v", err)
+	}
+
+	// Read receipts for additional participants with NULL read_at
+	// Read receipts for additional participants with NULL read_at
+	for _, userID := range readBy {
+		if int(userID) != senderID {
+			internal.Logger.Print("Inserting userID")
+			_, err = db.DB.Exec(`
+                INSERT INTO read_receipts (message_id, user_id, read_at) 
+                VALUES ($1, $2, NULL)
+            `, messageID, userID)
+			if err != nil {
+				internal.Logger.Printf("Error initializing read receipt for user %d: %v", userID, err)
+				return 0, fmt.Errorf("error initializing read receipt for user %d: %v", userID, err)
+			}
+		}
 	}
 
 	return messageID, nil
