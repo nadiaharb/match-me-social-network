@@ -11,7 +11,7 @@ const Recs = () => {
     const [userRecs, setUserRecs] = useState([]);
     const onlineUsers = useContext(OnlineUsersContext);
     useEffect(() => {
-      //console.log('Updated online users:', onlineUsers);
+        //console.log('Updated online users:', onlineUsers);
     }, [onlineUsers]);
     useEffect(() => {
         const fetchUserData = async () => {

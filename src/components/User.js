@@ -24,21 +24,21 @@ const User = () => {
     });
     const { userId: paramUserId } = useParams();
     const navigate = useNavigate();
-   
-  
+
+
 
     const userId = parseInt(paramUserId) || authState.userID;
     const [activeSection, setActiveSection] = useState('about'); // Default to 'about
     const [isOnline, setIsOnline] = useState(false);
     const onlineUsers = useContext(OnlineUsersContext);
     useEffect(() => {
-    //  console.log('Updated online users:', onlineUsers);
-      if (onlineUsers[userId]) {
-        setIsOnline(true);
-      } else {
-       setIsOnline(false);
-      
-      }
+        //  console.log('Updated online users:', onlineUsers);
+        if (onlineUsers[userId]) {
+            setIsOnline(true);
+        } else {
+            setIsOnline(false);
+
+        }
     }, [onlineUsers]);
     const handleSectionClick = (section) => {
         setActiveSection(section);
@@ -185,30 +185,30 @@ const User = () => {
     };
     const startChat = async (connectedUserID) => {
         try {
-          const response = await axios.post(`/api/chat/sessions/init`, {
-            user1ID: authState.userID,
-            user2ID: connectedUserID
-          });
-         // console.log(`User1, User2 ${authState.userID, connectedUserID}`)
-          if (response.data && response.data.sessionID) {
-            navigate(`/chat/${response.data.sessionID}/${connectedUserID}`);
-          } else {
-            console.error('Failed to create chat session');
-          }
+            const response = await axios.post(`/api/chat/sessions/init`, {
+                user1ID: authState.userID,
+                user2ID: connectedUserID
+            });
+            // console.log(`User1, User2 ${authState.userID, connectedUserID}`)
+            if (response.data && response.data.sessionID) {
+                navigate(`/chat/${response.data.sessionID}/${connectedUserID}`);
+            } else {
+                console.error('Failed to create chat session');
+            }
         } catch (error) {
-          console.error('Error starting chat:', error);
+            console.error('Error starting chat:', error);
         }
-      };
+    };
     const getRequestStatusMessage = (user) => {
         if (userProfile.connections?.connected_users_ids?.includes(parseInt(authState.userID))) {
             return <button
-            type="button"
-            style={{ marginTop: '1.5rem' }}
-            className=" update-profile-btn"
-            onClick={() => startChat(userId)}
-          >
-            Start Chatting
-          </button>
+                type="button"
+                style={{ marginTop: '1.5rem' }}
+                className=" update-profile-btn"
+                onClick={() => startChat(userId)}
+            >
+                Start Chatting
+            </button>
         }
         if (userProfile.incomingReqs?.senders_ids?.includes(parseInt(authState.userID))) {
             return <span className="msg-span" style={{ color: 'red' }}>Your request to {user.name} is pending</span>;
@@ -234,7 +234,7 @@ const User = () => {
                         <div className="profile-header-content">
                             <div className="profile-header-img">
                                 <img src={`${GO_SERVER}${userProfile.user.profile_picture}`} alt="" />
-                               
+
                             </div>
 
                             <div className="profile-header-info">
@@ -289,12 +289,12 @@ const User = () => {
                         </ul>
                     </div>
                     <div className="profile-container">
-                    <div className="status-container">
-  <div className="online-indicator">
-    <span className="blink" style={{ backgroundColor: isOnline ? '#0fcc45' : 'red' }}></span>
-    <h4 className="online-text">{isOnline ? 'Online' : 'Offline'}</h4>
-  </div>
-</div>
+                        <div className="status-container">
+                            <div className="online-indicator">
+                                <span className="blink" style={{ backgroundColor: isOnline ? '#0fcc45' : 'red' }}></span>
+                                <h4 className="online-text">{isOnline ? 'Online' : 'Offline'}</h4>
+                            </div>
+                        </div>
 
                         {activeSection === 'about' && (
                             <div className="row row-space-20">

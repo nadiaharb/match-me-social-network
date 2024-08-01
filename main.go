@@ -2,13 +2,16 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 	"log"
 	"match-me-web/controllers"
 	"match-me-web/db"
 	errors_middleware "match-me-web/errorsMiddleware"
 	"match-me-web/internal"
+	loadusers "match-me-web/loadUsers"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 	"golang.org/x/net/websocket"
@@ -62,14 +65,26 @@ func main() {
 	if err != nil {
 		internal.Logger.Fatalf("Database setup failed: %v", err)
 	}
-	err = db.CreateTables()
-	if err != nil {
-		internal.Logger.Fatalf("Database setup failed: %v", err)
+
+	if promptYesNo("Would you like to clear the database? (y/n): ") {
+		err = loadusers.DeleteDb()
+		if err != nil {
+			internal.Logger.Fatalf("Failed to clear database: %v", err)
+		}
+		internal.Logger.Println("Database cleared successfully.")
+	} else {
+		err = db.CreateTables()
+		if err != nil {
+			internal.Logger.Fatalf("Database setup failed: %v", err)
+		}
+		// Prompt user to load users
+		if promptYesNo("Would you like to load users? (y/n): ") {
+			loadusers.GenerateData()
+			internal.Logger.Println("Users loaded successfully.")
+		}
 	}
 
 	defer db.DB.Close()
-	//UNCOMMENT TO INSERT 100 USERS
-	//loadusers.GenerateData()
 	startServer()
 
 }
@@ -114,4 +129,23 @@ func startServer() {
 
 	internal.Logger.Print("Starting server...", os.Getenv("GO_SERVER_PORT"))
 	internal.Logger.Print(http.ListenAndServe(os.Getenv("GO_SERVER_PORT"), corsMux))
+}
+
+func promptYesNo(prompt string) bool {
+	var response string
+	for {
+		internal.Logger.Print(prompt)
+		_, err := fmt.Scanln(&response)
+		if err != nil {
+			internal.Logger.Printf("Error reading input: %v", err)
+			continue
+		}
+		response = strings.ToLower(strings.TrimSpace(response))
+		if response == "y" || response == "yes" {
+			return true
+		} else if response == "n" || response == "no" {
+			return false
+		}
+		internal.Logger.Println("Please enter 'y' or 'n'")
+	}
 }

@@ -143,3 +143,46 @@ func GenerateData() error {
 
 	return nil
 }
+
+// DeleteDb drops all tables in the database.
+func DeleteDb() error {
+	// List of tables to be dropped
+	tables := []string{
+		"bio",
+		"location",
+		"users",
+		"chat_sessions",
+		"chat_messages",
+		"recommendations",
+		"connections",
+		"outgoing_requests",
+		"incoming_requests",
+		"black_list",
+		"read_receipts",
+		"important_fields",
+	}
+
+	// Begin a transaction
+	tx, err := db.DB.Begin()
+	if err != nil {
+		return fmt.Errorf("error starting transaction: %w", err)
+	}
+
+	// Iterate over tables and drop them
+	for _, table := range tables {
+		query := fmt.Sprintf("DROP TABLE IF EXISTS %s CASCADE", table)
+		_, err := tx.Exec(query)
+		if err != nil {
+			tx.Rollback() // Rollback transaction in case of an error
+			return fmt.Errorf("error dropping table %s: %w", table, err)
+		}
+	}
+
+	// Commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		return fmt.Errorf("error committing transaction: %w", err)
+	}
+
+	return nil
+}
