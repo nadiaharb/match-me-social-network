@@ -42,7 +42,7 @@ func GenerateData() error {
 		name := gofakeit.Name()
 		email := gofakeit.Email()
 		password := name // Using name as password for simplicity
-		profilePicture := ""
+		profilePicture := "/public/static/profile_pics/default_user.jpg"
 		var userID int
 		err := db.DB.QueryRow(`
             INSERT INTO users (name, profile_picture, about_me, email, password)
