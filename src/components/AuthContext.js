@@ -25,7 +25,7 @@ export const AuthProvider = ({ children }) => {
 
             if (response.ok) {
                 const data = await response.json();
-                console.log("Auth Response is OK")
+               // console.log("Auth Response is OK")
                 setAuthState({
                     isAuthenticated: true,
                     userID: data.userID,
@@ -56,7 +56,7 @@ export const AuthProvider = ({ children }) => {
         };
 
         fetchAuth();
-        console.log('Auth state:', authState); // Debug log
+        //console.log('Auth state:', authState); // Debug log
     }, []);
 
     /*const getCookie = (name) => {

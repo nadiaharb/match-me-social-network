@@ -11,9 +11,10 @@
    - [Backend Setup](#backend-setup)
    - [Frontend Setup](#frontend-setup)
    - [Database Setup](#database-setup)
-5. [Usage](#usage)
-6. [Endpoints](#endpoints)
-7. [Additional Features](#additional-features)
+5. [Run Servers](#run-servers)
+6. [Usage](#usage)
+7. [Endpoints](#endpoints)
+8. [Additional Features](#additional-features)
 
 
 ## Project Overview
@@ -78,14 +79,6 @@ REACT_APP_BACKEND_SERVER=http://localhost:8080
 
 REACT_APP_REACT_SERVER=http://localhost:3000
 
-4. **Run the Server**
-
- This will initialize the database and create necessary users and privileges.
-
-``` bash
-
-go run main.go
-```
 ### Frontend Setup
 
 1. **Install NPM Dependencies**
@@ -94,6 +87,21 @@ go run main.go
 
 npm install
 ```
+
+
+## **Run Servers**
+
+Both the backend and frontend servers need to be running for the application to work.
+
+1. **Run the Backend**
+
+ This will initialize the database and create necessary users and privileges.
+
+``` bash
+
+go run main.go
+```
+
 2. **Run the Frontend**
 
 ``` bash
@@ -104,7 +112,7 @@ npm start
 1. **Access the Application**
 
 Frontend: Open http://localhost:3000 in your browser.
-Backend: The API is available at http://localhost:8080.
+Backend: The APIs is available at http://localhost:8080.
 
 2. **Registration**
 

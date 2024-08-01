@@ -94,7 +94,7 @@ const ChatSession = () => {
 
     const fetchMessages = useCallback(async (page = 1) => {
         try {
-            console.log("Trying to fetch messages.")
+          //  console.log("Trying to fetch messages.")
             const response = await axios.get(`/api/chat/sessions/${sessionId}/messages?page=${page}&pageSize=20`);
              if (response.data==null){
                 return
@@ -130,38 +130,38 @@ const ChatSession = () => {
     useEffect(() => {
         const wsProtocol = GO_SERVER.startsWith('https') ? 'wss:' : 'ws:';
         const wsUrl = `${wsProtocol}//${GO_SERVER.replace(/^https?:\/\//, '')}/ws/chat/${sessionId}?token=${document.cookie}`;
-        console.log(`Connecting to WebSocket URL: ${wsUrl}`);
+       // console.log(`Connecting to WebSocket URL: ${wsUrl}`);
 
         socketRef.current = new WebSocket(wsUrl);
 
         socketRef.current.onopen = () => {
-            console.log('WebSocket connection established');
+            //console.log('WebSocket connection established');
             setWsConnected(true);
         };
 
         socketRef.current.onmessage = async (event) => {
-            console.log('WebSocket message received:', event.data);
+          //  console.log('WebSocket message received:', event.data);
             const message = JSON.parse(event.data);
-            console.log(`Msg content: ${message.content || message.type}`);
+            //console.log(`Msg content: ${message.content || message.type}`);
             if (message.type === 'chat' && message.content.length >= 1) { // length filter added to discard read indicator updates as blank messages being added.
-                console.log('New chat message:', message);
+              //  console.log('New chat message:', message);
                 message.timestamp = new Date(message.timestamp).toLocaleString() // Convert UTC to Local time!
                 setWsMessages(prevMessages => [...prevMessages, message]);
                 const userIds = [message.senderId, message.receiverId]; // Fetch receiver also just incase.
                 await fetchUserNames(userIds);
             } else if (message.type === 'typing') {
-                console.log('Handling typing indicators')
+               // console.log('Handling typing indicators')
                 const userIds = [message.senderId]; // Fetch receiver also just incase.
                 await fetchUserNames(userIds);
                 handleTypingIndicator(message);
             } else if (message.type === 'chat') {
-                console.log(`Msg UUID: ${message.UUID}`)
+               // console.log(`Msg UUID: ${message.UUID}`)
                 handleReadIndicator(message);
             }
         };
 
         socketRef.current.onclose = () => {
-            console.log('WebSocket connection closed');
+          //  console.log('WebSocket connection closed');
             setWsConnected(false);
         };
 
@@ -200,8 +200,8 @@ const ChatSession = () => {
 
 
         if (wsConnected && (!message.readBy.includes(authState.userID))) {
-            console.log('markMessageAsRead called with message:', message);
-            console.log('Marking message as read:', message.id);
+          //  console.log('markMessageAsRead called with message:', message);
+           // console.log('Marking message as read:', message.id);
             socketRef.current.send(JSON.stringify({
                 type: "read",
                 sessionId: parseInt(sessionId, 10),
@@ -237,17 +237,17 @@ const ChatSession = () => {
     };
 
     const handleTypingIndicator = useCallback((typingMessage) => {
-        console.log("Handling typing")
+      //  console.log("Handling typing")
         setTypingUsers((prevTypingUsers) => {
             const newTypingUsers = new Set(prevTypingUsers);
             if (typingMessage.isTyping) {
-                console.log("Setting state to isTyping")
+              //  console.log("Setting state to isTyping")
                 newTypingUsers.add(typingMessage.senderId);
             } else {
-                console.log("Deleting isTyping state")
+              //  console.log("Deleting isTyping state")
                 newTypingUsers.delete(typingMessage.senderId);
             }
-            console.log(`Typing users: ${newTypingUsers}`)
+         //   console.log(`Typing users: ${newTypingUsers}`)
             return newTypingUsers;
         });
     }, []);

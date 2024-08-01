@@ -17,7 +17,7 @@ import (
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Set CORS headers
-		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000") // Replace with your React app's URL
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-CSRF-Token")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
@@ -107,11 +107,8 @@ func startServer() {
 	mux.Handle("/api/users/", controllers.JwtMiddleware(controllers.ValidateProfileViewWrapper(http.HandlerFunc(controllers.UserHandler))))
 
 	// CHAT ROUTES
-	// How to use ChatSession routes?
 	mux.Handle("/ws/chat/", websocket.Handler(controllers.ChatSession))
 	mux.Handle("/ws/users", websocket.Handler(controllers.WsHandler))
-	//mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.ChatSession))
-	//mux.HandleFunc("/api/chat/sessions/{sessionId}/messages", controllers.JwtMiddleware(controllers.InitSession))
 	mux.HandleFunc("/api/chat/sessions/init", controllers.JwtMiddleware(controllers.InitSession))
 	mux.HandleFunc("/api/chat/sessions/", controllers.JwtMiddleware(controllers.GetSessionMessages))
 
