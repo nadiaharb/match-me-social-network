@@ -63,7 +63,7 @@ The application will handle user and database creation for you, but make sure Po
     
 ``` bash
 
-go mode tidy
+go mod tidy
 ```
 
 3. **Configure Environment Variables**
