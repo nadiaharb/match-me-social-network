@@ -63,7 +63,6 @@ The application will handle user and database creation for you, but make sure Po
 2. **Install Go Dependencies**
     
 ``` bash
-
 go mod tidy
 ```
 
@@ -84,7 +83,6 @@ REACT_APP_REACT_SERVER=http://localhost:3000
 1. **Install NPM Dependencies**
 
  ``` bash
-
 npm install
 ```
 
@@ -98,21 +96,21 @@ Both the backend and frontend servers need to be running for the application to 
  This will initialize the database and create necessary users and privileges.
 
 ``` bash
-
-go run main.go
+go run match-me-web
 ```
 
 2. **Run the Frontend**
 
 ``` bash
-npm start
+npm run start
 ```
 
 ## Usage
+
 1. **Access the Application**
 
-Frontend: Open http://localhost:3000 in your browser.
-Backend: The APIs is available at http://localhost:8080.
+   - **Frontend**: Open [http://localhost:3000](http://localhost:3000) in your browser.
+   - **Backend**: The APIs are available at [http://localhost:8080](http://localhost:8080).
 
 2. **Registration**
 
@@ -136,27 +134,34 @@ Send connection requests, accept or reject them, and start chatting with connect
 
 ## Endpoints
 
-GET /users/{id}: Returns the user's name and profile picture.
-GET /users/{id}/profile: Returns the user's "about me" information.
-GET /users/{id}/bio: Returns the user's biographical data.
-GET /me: Shortcut to /users/{id} for the authenticated user.
-GET /me/profile: Shortcut to /users/{id}/profile for the authenticated user.
-GET /me/bio: Shortcut to /users/{id}/bio for the authenticated user.
-GET /recommendations: Returns a maximum of 10 recommendations, containing only user IDs.
-GET /connections: Returns a list of connected profiles, containing only user IDs.
+- **GET /users/{id}**: Returns the user's name and profile picture.
+- **GET /users/{id}/profile**: Returns the user's "about me" information.
+- **GET /users/{id}/bio**: Returns the user's biographical data.
+- **GET /me**: Shortcut to /users/{id} for the authenticated user.
+- **GET /me/profile**: Shortcut to /users/{id}/profile for the authenticated user.
+- **GET /me/bio**: Shortcut to /users/{id}/bio for the authenticated user.
+- **GET /recommendations**: Returns a maximum of 10 recommendations, containing only user IDs.
+- **GET /connections**: Returns a list of connected profiles, containing only user IDs.
 
-## Additional Features
 
-Online Status Indicator: Shows if a user is online or offline.
-Typing Indicator: Displays when a user is typing in the chat.
-Proximity-Based Recommendations: Recommends users based on their proximity using GPS coordinates.
+# Additional Features
 
-To insert 100 Users to db please uncomment this line in main.go
+- **Online Status Indicator**:  
+  Easily see if a user is online or offline, providing real-time updates on their availability.
 
-``` bash
+- **Typing Indicator**:  
+  Know when a user is actively typing in the chat, allowing for more dynamic and engaging conversations.
 
-	//UNCOMMENT TO INSERT 100 USERS
-	//loadusers.GenerateData()
+- **Proximity-Based Recommendations**:  
+  Get user recommendations based on proximity, leveraging GPS coordinates to connect you with nearby users.
+
+## Database Setup
+
+To populate the database with 100 users, you need to uncomment a specific line in the `main.go` file:
+
+```go
+// UNCOMMENT TO INSERT 100 USERS
+// loadusers.GenerateData()
 ```
 
 Route to DB diagram:
