@@ -15,43 +15,43 @@ const UpdateBio = () => {
     const navigate = useNavigate();
     const onlineUsers = useContext(OnlineUsersContext);
     useEffect(() => {
-      //console.log('Updated online users:', onlineUsers);
+        //console.log('Updated online users:', onlineUsers);
     }, [onlineUsers]);
 
     useEffect(() => {
-        if (!authState.isLoading){
+        if (!authState.isLoading) {
             const userId = authState.userID;
-        const fetchData = async () => {
-            try {
-                const [bioResponse, importantFieldsResponse] = await Promise.all([
-                    axios.get(`${GO_SERVER}/api/users/${userId}/fullbio`),
-                    axios.get(`${GO_SERVER}/api/users/${userId}/important_fields`)
-                ]);
+            const fetchData = async () => {
+                try {
+                    const [bioResponse, importantFieldsResponse] = await Promise.all([
+                        axios.get(`${GO_SERVER}/api/users/${userId}/fullbio`),
+                        axios.get(`${GO_SERVER}/api/users/${userId}/important_fields`)
+                    ]);
 
-                const bioData = bioResponse.data;
-                 // Initialize formData with fetched bio data
-                 setFormData(bioData);
+                    const bioData = bioResponse.data;
+                    // Initialize formData with fetched bio data
+                    setFormData(bioData);
 
-                // Initialize important fields state with fetched data
-                const initialImportantFields = {};
-                if (importantFieldsResponse.data && importantFieldsResponse.data.field_names) {
-                    importantFieldsResponse.data.field_names.forEach(field => {
-                        const cleanedFieldName = field.replace(/[{}]/g, '').trim();
-                        initialImportantFields[cleanedFieldName] = true;
-                    });
+                    // Initialize important fields state with fetched data
+                    const initialImportantFields = {};
+                    if (importantFieldsResponse.data && importantFieldsResponse.data.field_names) {
+                        importantFieldsResponse.data.field_names.forEach(field => {
+                            const cleanedFieldName = field.replace(/[{}]/g, '').trim();
+                            initialImportantFields[cleanedFieldName] = true;
+                        });
+                    }
+
+                    setImportantFields(initialImportantFields);
+
+                    setIsLoading(false);
+                } catch (error) {
+                    console.error('Error fetching data:', error);
+                    setIsLoading(false);
                 }
+            };
 
-                setImportantFields(initialImportantFields);
-
-                setIsLoading(false);
-            } catch (error) {
-                console.error('Error fetching data:', error);
-                setIsLoading(false);
-            }
-        };
-
-        fetchData();
-    }
+            fetchData();
+        }
     }, [userId]);
 
     const handleChange = (e) => {
@@ -71,7 +71,7 @@ const UpdateBio = () => {
     };
 
     const handleSubmit = async (e) => {
-       
+
         e.preventDefault();
         // Count the number of filled fields
         const filledFieldsCount = Object.keys(formData).filter(key => {
@@ -85,19 +85,19 @@ const UpdateBio = () => {
         //console.log(filledFieldsCount)
         // Check if at least 5 fields are filled
         if (filledFieldsCount < 6) {
-            alert('Please fill at least 5 fields so we can match u better');
+            alert('Please fill in at least 5 fields so that we can find proper matches for you');
             return; // Prevent form submission if condition not met
         }
-      
+
 
         try {
             // Collect fields marked as important]\
-           
+
             const importantFieldsArray = Object.keys(importantFields).filter(key => importantFields[key]);
             // Update bio data
             await axios.put(`${GO_SERVER}/api/users/${userId}/bio`, formData);
 
-            
+
 
             // Update important fields
             await axios.put(`${GO_SERVER}/api/users/${userId}/important_fields`, { fields: importantFieldsArray });
@@ -119,75 +119,75 @@ const UpdateBio = () => {
 
     return (
         <div className="container bootstrap snippets bootdey bio">
-        <h1 className="text-primary">Update Your Bio</h1>
-        <hr></hr>
-        <div className="row">
-            <div className="col-md-9 personal-info">   
-                <form onSubmit={handleSubmit} className="form-horizontal">
-                    <div className="form-group header-row bio-form">
-                        <div className="col-lg-3">
-                            <strong></strong>
+            <h1 className="text-primary">Update Your Bio</h1>
+            <hr></hr>
+            <div className="row">
+                <div className="col-md-9 personal-info">
+                    <form onSubmit={handleSubmit} className="form-horizontal">
+                        <div className="form-group header-row bio-form">
+                            <div className="col-lg-3">
+                                <strong></strong>
+                            </div>
+                            <div className="col-lg-7">
+                                <strong></strong>
+                            </div>
+                            <div className="col-lg-2">
+                                <strong>Mark As Important</strong>
+                            </div>
                         </div>
-                        <div className="col-lg-7">
-                            <strong></strong>
-                        </div>
-                        <div className="col-lg-2">
-                            <strong>Mark As Important</strong>
-                        </div>
-                    </div>
-                    {Object.keys(formData).map((key) => {
-                        // Exclude the UserID field
-                        if (key !== 'UserID') {
-                            return (
-                                <div key={key} className="form-group bio-form">
-        <label className="col-lg-3 control-label" htmlFor={key}>
-  {key === "Children"
-    ? `${key
-        .replace(/([a-z])([A-Z])/g, '$1 $2') 
-        .toLowerCase()                    
-        .split(' ')                        
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1)) 
-        .join(' ')} (Yes/No)`
-    : key
-        .replace(/([a-z])([A-Z])/g, '$1 $2') 
-        .toLowerCase()                    
-        .split(' ')                        
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1)) 
-        .join(' ')
-  }:
-</label>
-                                    <div className="col-lg-7">
-                                        <input
-                                            className="form-control"
-                                            type="text"
-                                            id={key}
-                                            name={key}
-                                            value={formData[key] || ''}
-                                            onChange={handleChange}
-                                        />
+                        {Object.keys(formData).map((key) => {
+                            // Exclude the UserID field
+                            if (key !== 'UserID') {
+                                return (
+                                    <div key={key} className="form-group bio-form">
+                                        <label className="col-lg-3 control-label" htmlFor={key}>
+                                            {key === "Children"
+                                                ? `${key
+                                                    .replace(/([a-z])([A-Z])/g, '$1 $2')
+                                                    .toLowerCase()
+                                                    .split(' ')
+                                                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                                                    .join(' ')} (Yes/No)`
+                                                : key
+                                                    .replace(/([a-z])([A-Z])/g, '$1 $2')
+                                                    .toLowerCase()
+                                                    .split(' ')
+                                                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                                                    .join(' ')
+                                            }:
+                                        </label>
+                                        <div className="col-lg-7">
+                                            <input
+                                                className="form-control"
+                                                type="text"
+                                                id={key}
+                                                name={key}
+                                                value={formData[key] || ''}
+                                                onChange={handleChange}
+                                            />
+                                        </div>
+                                        <div className="col-lg-2">
+                                            <input
+                                                type="checkbox"
+                                                id={`${key}-important`}
+                                                name={key}
+                                                checked={importantFields[key] || false}
+                                                onChange={handleCheckboxChange}
+                                            />
+                                        </div>
                                     </div>
-                                    <div className="col-lg-2">
-                                        <input
-                                            type="checkbox"
-                                            id={`${key}-important`}
-                                            name={key}
-                                            checked={importantFields[key] || false}
-                                            onChange={handleCheckboxChange}
-                                        />
-                                    </div>
-                                </div>
-                            );
-                        }
-                        return null; // Render nothing for UserID
-                    })}
-                    <button type="submit" className="btn btn-default" style={{ marginTop: '5rem' }}>Update Bio</button>
-                    <button type="button" className="btn btn-default" onClick={handleCancel}>Cancel</button>
-                </form>
+                                );
+                            }
+                            return null; // Render nothing for UserID
+                        })}
+                        <button type="submit" className="btn btn-default" style={{ marginTop: '5rem' }}>Update Bio</button>
+                        <button type="button" className="btn btn-default" onClick={handleCancel}>Cancel</button>
+                    </form>
+                </div>
             </div>
         </div>
-    </div>
-    
-    
+
+
     );
 };
 
