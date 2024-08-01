@@ -37,8 +37,6 @@ func UpdateUserProfile(w http.ResponseWriter, r *http.Request, userIDStr string)
 	name := r.FormValue("name")
 	aboutMe := r.FormValue("aboutMe")
 
-	// Handle file upload
-
 	profilePicPath, err := services.HandleFileUpload(r, userIDStr)
 	if err != nil && err != http.ErrMissingFile {
 		fmt.Println("Error handling file upload:", err)
@@ -64,6 +62,10 @@ func UpdateUserProfile(w http.ResponseWriter, r *http.Request, userIDStr string)
 
 	if profilePicPath != "" {
 		updateUser.ProfilePicture = "/" + profilePicPath
+	}
+
+	if r.FormValue("resetProfilePic") == "true" {
+		updateUser.ProfilePicture = "/" + "public/static/profile_pics/default_user.jpg"
 	}
 
 	// Update user in the database
