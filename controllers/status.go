@@ -3,31 +3,27 @@ package controllers
 import (
 	"log"
 	"match-me-web/internal"
-	"net/http"
 	"sync"
 
 	"golang.org/x/net/websocket"
 )
 
-var onlineUsers sync.Map
-var onlineUsersMutex sync.Mutex
+var (
+	onlineUsers     sync.Map
+	onlineUsersChan = make(chan struct{}, 1)
+)
 
 type Message struct {
-	Type    string `json:"type"`
-	UserID  int    `json:"userId"`
-	Payload any    `json:"payload"`
+	Type    string      `json:"type"`
+	UserID  int         `json:"userId"`
+	Payload interface{} `json:"payload"`
 }
 
 func WsHandler(ws *websocket.Conn) {
 	cookie, err := ws.Request().Cookie("token")
 	if err != nil {
-		if err == http.ErrNoCookie {
-			ws.Close()
-			internal.Logger.Print("Token cookie is missing")
-			return
-		}
 		ws.Close()
-		internal.Logger.Printf("Error retrieving token cookie: %v", err)
+		internal.Logger.Print("Token cookie is missing")
 		return
 	}
 
@@ -37,27 +33,22 @@ func WsHandler(ws *websocket.Conn) {
 		internal.Logger.Print("Token is empty")
 		return
 	}
-	// Validate the token
+
 	claims, err := ValidateJWTForChat(token)
 	if err != nil {
 		ws.Close()
 		internal.Logger.Printf("Invalid token: %v", err)
 		return
 	}
-	internal.Logger.Printf("Token validated. UserID: %d", claims.UserID)
 
 	userID := claims.UserID
-	log.Printf("Token validated. UserID: %d", userID)
-
-	// Track user connection
 	onlineUsers.Store(userID, ws)
-	broadcastOnlineUsers() // Broadcast the updated list of online users
+	triggerBroadcastOnlineUsers()
 
 	defer func() {
 		onlineUsers.Delete(userID)
 		ws.Close()
-		log.Println("WebSocket connection closed")
-		broadcastOnlineUsers() // Broadcast the updated list of online users
+		triggerBroadcastOnlineUsers()
 	}()
 
 	for {
@@ -72,22 +63,15 @@ func WsHandler(ws *websocket.Conn) {
 			break
 		}
 
-		switch msg.Type {
-		case "ping":
-			// Respond with a pong message
-			pongMessage := Message{Type: "pong"}
-			err := websocket.JSON.Send(ws, pongMessage)
+		if msg.Type == "ping" {
+			err := websocket.JSON.Send(ws, Message{Type: "pong"})
 			if err != nil {
 				log.Printf("Pong error: %v", err)
 				return
 			}
-
-			// Update online status
 			onlineUsers.Store(userID, ws)
-
-		default:
+		} else {
 			log.Printf("Received message: %s", msg.Type)
-
 			response := map[string]interface{}{
 				"type":   "authResponse",
 				"status": "success",
@@ -102,31 +86,31 @@ func WsHandler(ws *websocket.Conn) {
 	}
 }
 
-func broadcastOnlineUsers() {
-	onlineUsersMutex.Lock()
-	defer onlineUsersMutex.Unlock()
-
-	users := make(map[int]string)
-	onlineUsers.Range(func(key, value interface{}) bool {
-		userID := key.(int)
-		users[userID] = "online"
-		return true
-	})
-
-	message := Message{
-		Type:    "onlineUsers",
-		Payload: users,
+func triggerBroadcastOnlineUsers() {
+	select {
+	case onlineUsersChan <- struct{}{}:
+	default:
 	}
-
-	onlineUsers.Range(func(key, value interface{}) bool {
-		ws := value.(*websocket.Conn)
-		err := websocket.JSON.Send(ws, message)
-		if err != nil {
-			log.Printf("Error broadcasting online users: %v", err)
-		}
-		return true
-	})
 }
+
+func broadcastOnlineUsers() {
+	for range onlineUsersChan {
+		users := getOnlineUsers()
+		message := Message{
+			Type:    "onlineUsers",
+			Payload: users,
+		}
+		onlineUsers.Range(func(key, value interface{}) bool {
+			ws := value.(*websocket.Conn)
+			err := websocket.JSON.Send(ws, message)
+			if err != nil {
+				log.Printf("Error broadcasting online users: %v", err)
+			}
+			return true
+		})
+	}
+}
+
 func getOnlineUsers() map[int]string {
 	users := make(map[int]string)
 	onlineUsers.Range(func(key, _ interface{}) bool {
@@ -140,11 +124,6 @@ func getOnlineUsers() map[int]string {
 	return users
 }
 
-func sendOnlineUsers(ws *websocket.Conn) {
-	users := getOnlineUsers()
-	onlineMessage := Message{Type: "onlineUsers", Payload: users}
-	err := websocket.JSON.Send(ws, onlineMessage)
-	if err != nil {
-		log.Printf("Error sending online users: %v", err)
-	}
+func init() {
+	go broadcastOnlineUsers()
 }
