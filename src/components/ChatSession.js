@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { AuthContext } from './AuthContext';
 import { GO_SERVER } from '../config';
 import axios from "../axiosConfig";
-
+import { OnlineUsersContext } from '../utils/getStatus';
 // wsMessages and dbMessages are separate due to time zone processing concerns. It felt more logical to contain dates as UTC and then do any necessary processing on the frontend
 // However our ws messages needed separate processing.
 
@@ -17,6 +17,7 @@ const ChatSession = () => {
     const [isTyping, setIsTyping] = useState(false);
     const [typingUsers, setTypingUsers] = useState([]);
     const [wsConnected, setWsConnected] = useState(false);
+    const onlineUsers = useContext(OnlineUsersContext);
 
 
     const [userNames, setUserNames] = useState(() => {
@@ -73,7 +74,7 @@ const ChatSession = () => {
                 );
 
                 const userResponses = await Promise.all(userRequests);
-
+            console.log(userRequests.data)
                 const newUserNames = userResponses.reduce((acc, response) => {
                     if (response && response.data) {
                         acc[response.data.id] = response.data.name;
@@ -290,7 +291,16 @@ const ChatSession = () => {
 
     return (
         <div ref={messageContainerRef} className="chat-wrapper">
+            <div className="online-indicator">
+            <span className="user-id" style={{color:"white", paddingRight:'2rem'}}><i className="fa fa-user-circle" aria-hidden="true" style={{color:"white"}}></i> {userNames[connectedUserId]} </span>
+                          <span className="blink" style={{
+                            backgroundColor: onlineUsers[connectedUserId] ? '#0fcc45' : 'red'
+                          }}></span>
+             <h4 className="online-text" style={{color:"white"}}>{onlineUsers[connectedUserId] ? 'Online' : 'Offline'}</h4>
+            </div>
             {dbMessages.map((message, index) => (
+                
+               
                 <div
                     key={`${message.id || 'Msg not found'}-${message.timestamp}-${index}`}
                     className={`message ${message.sender_id === authState.userID ? 'sent' : 'received'} bubbleWrapper`}
@@ -313,6 +323,7 @@ const ChatSession = () => {
                     </span>
 
                 </div>
+                
             ))}
             {wsMessages.map((message, index) => (
                 <div

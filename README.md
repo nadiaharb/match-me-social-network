@@ -14,7 +14,8 @@
 5. [Run Servers](#run-servers)
 6. [Usage](#usage)
 7. [Endpoints](#endpoints)
-8. [Additional Features](#additional-features)
+8. [Matching Algorithm](#matching-algorithm)
+9. [Additional Features](#additional-features)
 
 
 ## Project Overview
@@ -93,13 +94,31 @@ Both the backend and frontend servers need to be running for the application to 
 
 1. **Run the Backend**
 
- This will initialize the database and create necessary users and privileges.
+This step will initialize the database and create the necessary users and privileges. When you run the command, you will be prompted to configure your database setup.
 
 ``` bash
 go run match-me-web
 ```
+2. **Prompts Explained**:
+  
+  - **Prompt 1: Clear the Database**:
+``` bash
+  Would you like to clear the database? (y/n):
+```
+If you choose y (yes): The existing database will be cleared, and all current data will be removed.
 
-2. **Run the Frontend**
+If you choose n (no): The database will not be cleared, and existing data will be preserved.
+
+ - **Prompt 2: Load Users (Only if you chose n in the previous step)**:
+``` bash
+  Would you like to load users? (y/n):
+```
+If you choose y (yes): The system will load 100 fake users into the database.
+
+If you choose n (no): No users will be loaded, and the database will remain as it was.
+
+
+3. **Run the Frontend**
 
 ``` bash
 npm run start
@@ -124,11 +143,16 @@ Log in with your registered email and password.
 
 Update your bio information and set the location.
 
-5.  **View Recommendations**
+5. **Complete Preferences**
+
+Update your preferences.
+
+
+6.  **View Recommendations**
 
 Access your recommendations and decide to connect or dismiss potential matches.
 
-6. **Connect & Chat**
+7. **Connect & Chat**
 
 Send connection requests, accept or reject them, and start chatting with connected users.
 
@@ -142,6 +166,21 @@ Send connection requests, accept or reject them, and start chatting with connect
 - **GET /me/bio**: Shortcut to /users/{id}/bio for the authenticated user.
 - **GET /recommendations**: Returns a maximum of 10 recommendations, containing only user IDs.
 - **GET /connections**: Returns a list of connected profiles, containing only user IDs.
+
+# Matching Algorithm
+
+## The algorithm will:
+
+- **Filter Users by Location**: 
+It will first filter users based on their location.
+- **Match Preferences with Bio Information**:
+It will then compare your preferences with the bio information of other users. If someone’s bio matches your preferences, they will be recommended to you. However, if your bio doesn’t match their preferences, you will not be recommended to them.
+- **Friend Requests**:
+You can send a friend request to users who are recommended to you. They will decide whether to accept or reject your request.
+
+- **Recommendation Scoring**:
+Recommendations start from a base score of 3 points for one field match but can be adjusted to a higher score (e.g., starting from 10 points) for stronger matches.
+
 
 
 # Additional Features
