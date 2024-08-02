@@ -557,7 +557,7 @@ func GetChats(w http.ResponseWriter, r *http.Request, userID int) {
 }
 
 func GetChatsWithNotifications(w http.ResponseWriter, r *http.Request, userID int) {
-	chats, err := models.GetSortedChatSessions(userID)
+	chats, err := models.GetSortedChatSessionsByRecentActivity(userID)
 	if err != nil {
 		errors_middleware.HandleError(w, err)
 		return

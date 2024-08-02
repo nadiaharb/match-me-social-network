@@ -131,7 +131,7 @@ func GetChatSessionIDByUsers(userID1, userID2 int) (int, error) {
 }
 
 // GetSortedChatSessions retrieves chat sessions for a user sorted by the number of unread messages.
-func GetSortedChatSessions(userID int) ([]ChatSessionWithUnreadCount, error) {
+func GetSortedChatSessionsByUnreadMessageCount(userID int) ([]ChatSessionWithUnreadCount, error) {
 	query := `
 		SELECT 
 			cs.id,
@@ -152,6 +152,81 @@ func GetSortedChatSessions(userID int) ([]ChatSessionWithUnreadCount, error) {
 		ORDER BY 
 			unread_messages_count DESC,
 			cs.updated_at DESC;
+	`
+
+	rows, err := db.DB.Query(query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("error retrieving chat sessions: %v", err)
+	}
+	defer rows.Close()
+
+	var sessions []ChatSessionWithUnreadCount
+	for rows.Next() {
+		var session ChatSessionWithUnreadCount
+		var participantsArray []string
+
+		err := rows.Scan(
+			&session.ID,
+			&session.CreatedAt,
+			&session.UpdatedAt,
+			&session.LastMessageID,
+			&session.UnreadMessagesCount,
+			pq.Array(&participantsArray),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("error scanning chat session: %v", err)
+		}
+
+		// Convert participantsArray to []int
+		session.Participants = make([]ChatParticipant, len(participantsArray))
+		for i, participantIDStr := range participantsArray {
+			participantID, err := strconv.Atoi(participantIDStr)
+			if err != nil {
+				return nil, fmt.Errorf("error converting participant ID: %v", err)
+			}
+			session.Participants[i] = ChatParticipant{
+				UserID: participantID,
+			}
+		}
+
+		sessions = append(sessions, session)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over chat session rows: %v", err)
+	}
+
+	return sessions, nil
+}
+
+// GetSortedChatSessionsByActivity returns chat sessions sorted by the most recent message activity
+func GetSortedChatSessionsByRecentActivity(userID int) ([]ChatSessionWithUnreadCount, error) {
+	query := `
+		SELECT 
+			cs.id,
+			cs.created_at,
+			cs.updated_at,
+			cs.last_message_id,
+			(
+				SELECT COUNT(*)
+				FROM chat_messages cm
+				LEFT JOIN read_receipts rr ON cm.id = rr.message_id AND rr.user_id = $1
+				WHERE cm.chat_session_id = cs.id AND (rr.read_at IS NULL OR rr.user_id != $1)
+			) AS unread_messages_count,
+			cs.participants
+		FROM 
+			chat_sessions cs
+		WHERE 
+			$1 = ANY(cs.participants)
+		ORDER BY 
+			COALESCE(
+				(
+					SELECT MAX(cm.timestamp)
+					FROM chat_messages cm
+					WHERE cm.chat_session_id = cs.id
+				), 
+				cs.updated_at
+			) DESC;
 	`
 
 	rows, err := db.DB.Query(query, userID)
