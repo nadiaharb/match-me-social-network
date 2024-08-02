@@ -748,3 +748,110 @@ func getUserByID(userID int) (string, error) {
 	}
 	return username, nil
 }
+
+func (bio *Bio) UpdateSearchBio(userID int) error {
+	var exists int
+	err := db.DB.QueryRow("SELECT COUNT(1) FROM search_bio WHERE user_id = $1", userID).Scan(&exists)
+	if err != nil {
+		return fmt.Errorf("error checking bio existence: %v", err)
+	}
+	if exists > 0 {
+		// Bio exists, update it
+		query := `
+    UPDATE search_bio
+    SET 
+        pronouns = $2,
+        occupation = $3,
+        company = $4,
+        industry = $5,
+        education_level = $6,
+        alma_mater = $7,
+        languages_spoken = $8,
+        hometown = $9,
+        nationality = $10,
+        ethnicity = $11,
+        religious_affiliation = $12,
+        relationship_status = $13,
+        children = $14,
+        pets = $15,
+        hobbies = $16,
+        favorite_books = $17,
+        favorite_movies = $18,
+        favorite_tv_shows = $19,
+        favorite_music_genres = $20,
+        favorite_sports = $21,
+        favorite_cuisines = $22,
+        dietary_preferences = $23,
+        travel_experience = $24,
+        bucket_list_destinations = $25,
+        professional_skills = $26,
+        certifications = $27,
+        awards_achievements = $28,
+        volunteer_experience = $29,
+        causes_passionate_about = $30,
+        political_views = $31,
+        personality_type = $32,
+        communication_style_preference = $33,
+        learning_style = $34,
+        life_goals = $35,
+        personal_motto = $36,
+        biggest_fear = $37,
+        greatest_strength = $38,
+        areas_for_personal_growth = $39,
+        role_models = $40,
+        favorite_quote = $41,
+        most_embarrassing_moment = $42,
+        proudest_accomplishment = $43,
+        ideal_weekend_activity = $44,
+        morning_or_night = $45,
+        social_media_handles = $46
+    WHERE user_id = $1;
+`
+		_, err := db.DB.Exec(query, userID, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
+			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Hometown, bio.Nationality, bio.Ethnicity,
+			bio.ReligiousAffiliation, bio.RelationshipStatus, bio.Children, bio.Pets, bio.Hobbies, bio.FavoriteBooks,
+			bio.FavoriteMovies, bio.FavoriteTVShows, bio.FavoriteMusicGenres, bio.FavoriteSports, bio.FavoriteCuisines,
+			bio.DietaryPreferences, bio.TravelExperience, bio.BucketListDestinations, bio.ProfessionalSkills, bio.Certifications,
+			bio.AwardsAchievements, bio.VolunteerExperience, bio.CausesPassionateAbout, bio.PoliticalViews, bio.PersonalityType,
+			bio.CommunicationStylePreference, bio.LearningStyle, bio.LifeGoals, bio.PersonalMotto, bio.BiggestFear,
+			bio.GreatestStrength, bio.AreasForPersonalGrowth, bio.RoleModels, bio.FavoriteQuote, bio.MostEmbarrassingMoment,
+			bio.ProudestAccomplishment, bio.IdealWeekendActivity, bio.MorningOrNight, bio.SocialMediaHandles)
+
+		if err != nil {
+			return fmt.Errorf("error updating bio in database: %v", err)
+		}
+	} else {
+		// Bio does not exist, insert it
+		query := `
+    INSERT INTO search_bio (
+        user_id, pronouns, occupation, company, industry, education_level, alma_mater, 
+        languages_spoken, hometown, nationality, ethnicity, religious_affiliation, relationship_status, 
+        children, pets, hobbies, favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
+        favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, bucket_list_destinations, 
+        professional_skills, certifications, awards_achievements, volunteer_experience, causes_passionate_about, 
+        political_views, personality_type, communication_style_preference, learning_style, life_goals, 
+        personal_motto, biggest_fear, greatest_strength, areas_for_personal_growth, role_models, favorite_quote, 
+        most_embarrassing_moment, proudest_accomplishment, ideal_weekend_activity, morning_or_night, social_media_handles
+    ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 
+        $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, 
+        $39, $40, $41, $42, $43, $44, $45, $46
+    );
+`
+		_, err := db.DB.Exec(query, userID, bio.Pronouns, bio.Occupation, bio.Company, bio.Industry,
+			bio.EducationLevel, bio.AlmaMater, bio.LanguagesSpoken, bio.Hometown, bio.Nationality, bio.Ethnicity,
+			bio.ReligiousAffiliation, bio.RelationshipStatus, bio.Children, bio.Pets, bio.Hobbies, bio.FavoriteBooks,
+			bio.FavoriteMovies, bio.FavoriteTVShows, bio.FavoriteMusicGenres, bio.FavoriteSports, bio.FavoriteCuisines,
+			bio.DietaryPreferences, bio.TravelExperience, bio.BucketListDestinations, bio.ProfessionalSkills, bio.Certifications,
+			bio.AwardsAchievements, bio.VolunteerExperience, bio.CausesPassionateAbout, bio.PoliticalViews, bio.PersonalityType,
+			bio.CommunicationStylePreference, bio.LearningStyle, bio.LifeGoals, bio.PersonalMotto, bio.BiggestFear,
+			bio.GreatestStrength, bio.AreasForPersonalGrowth, bio.RoleModels, bio.FavoriteQuote, bio.MostEmbarrassingMoment,
+			bio.ProudestAccomplishment, bio.IdealWeekendActivity, bio.MorningOrNight, bio.SocialMediaHandles)
+
+		if err != nil {
+			return fmt.Errorf("error inserting bio into database: %v", err)
+		}
+	}
+
+	return nil
+}

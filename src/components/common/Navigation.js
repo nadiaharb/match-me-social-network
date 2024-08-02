@@ -28,7 +28,10 @@ const Navigation = () => {
           <a href="/connections"><i className="fa fa-users" aria-hidden="true"></i> Connections</a>
         </li>
         <li className={location.pathname === '/update_bio' ? 'active' : ''}>
-          <a href="/update_bio"><i className="fa fa-tasks" aria-hidden="true"></i> Update Preferences</a>
+          <a href="/update_bio"><i className="fa fa-tasks" aria-hidden="true"></i> Update Your Bio</a>
+        </li>
+        <li className={location.pathname === '/update_search_bio' ? 'active' : ''}>
+          <a href="/update_search_bio"><i className="fa fa-tasks" aria-hidden="true"></i> Update Preferences</a>
         </li>
         <li className={location.pathname === '/incoming_requests' ? 'active' : ''}>
           <a href="/incoming_requests"><i className="fa fa-arrow-circle-right" aria-hidden="true"></i> Incoming Requests</a>

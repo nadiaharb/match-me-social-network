@@ -48,6 +48,14 @@ func GetAllUsers() ([]models.User, error) {
 
 // UserHandler assistant
 func GetUser(w http.ResponseWriter, r *http.Request, userID int) {
+	userFromContextID, err := GetUserFromContext(w, r)
+	if err != nil {
+		return
+	}
+	if userFromContextID == userID {
+		GetMe(w, r)
+		return
+	}
 	user, err := FetchUser(userID)
 	if err != nil {
 		errors_middleware.HandleError(w, err)
@@ -60,7 +68,7 @@ func GetUser(w http.ResponseWriter, r *http.Request, userID int) {
 	}{
 		ID:             user.ID,
 		Name:           user.Name,
-		ProfilePicture: user.ProfilePicture,
+		ProfilePicture: "http://localhost:8080" + user.ProfilePicture,
 	}
 
 	// Convert response to JSON
@@ -273,7 +281,40 @@ func GetMe(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	GetUser(w, r, userID)
+	user, err := FetchUser(userID)
+	if err != nil {
+		errors_middleware.HandleError(w, err)
+		return
+	}
+	email, err := FetchUserEmail(userID)
+	if err != nil {
+		errors_middleware.HandleError(w, err)
+		return
+	}
+	user.Email = email
+	response := struct {
+		ID             int    `json:"id"`
+		Name           string `json:"name"`
+		ProfilePicture string `json:"profile_picture"`
+		Email          string `json:"email"`
+	}{
+		ID:             user.ID,
+		Name:           user.Name,
+		ProfilePicture: "http://localhost:8080" + user.ProfilePicture,
+		Email:          user.Email,
+	}
+
+	// Convert response to JSON
+	jsonResponse, err := json.Marshal(response)
+	if err != nil {
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal user to JSON: %v", err))
+		return
+	}
+
+	// Set content-type and write response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonResponse)
 }
 
 func GetMeProfile(w http.ResponseWriter, r *http.Request) {
@@ -541,4 +582,28 @@ func UpdateRecommendations(w http.ResponseWriter, r *http.Request) {
 	}
 	SettleRecommendations(userID)
 	GetRecommendations(w, r)
+}
+
+func GetFullUserSearchBio(w http.ResponseWriter, r *http.Request, userID int) {
+	bio, err := FetchUserSearchBio(userID)
+	if err != nil {
+		errors_middleware.HandleError(w, err)
+		return
+	}
+
+	if bio.UserID == 0 {
+		bio.UserID = userID
+	}
+	// Convert connections slice to JSON
+	jsonResponse, err := json.Marshal(bio)
+	if err != nil {
+		//http.Error(w, fmt.Sprintf("Failed to marshal connections to JSON: %v", err), http.StatusInternalServerError)
+		errors_middleware.HandleError(w, fmt.Errorf("failed to marshal bio to JSON: %v", err))
+		return
+	}
+
+	// Set content-type and write response
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(jsonResponse)
 }

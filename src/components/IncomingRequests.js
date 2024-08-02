@@ -63,7 +63,7 @@ const IncomingRequests = () => {
                             <div className="top-icons"></div>
                             <div className="profile">
                                 <img
-                                    src={`${GO_SERVER}${user.ProfilePicture}`}
+                                    src={`${ GO_SERVER }${user.ProfilePicture}`}
                                     alt={user.Name}
                                     className="thumbnail"
                                 />

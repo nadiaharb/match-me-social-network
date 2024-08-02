@@ -139,6 +139,76 @@ func GenerateData() error {
 			fmt.Println(err)
 			return fmt.Errorf("error inserting bio: %w", err)
 		}
+
+		// Generate fake search_bio data
+		_, err = db.DB.Exec(`
+		INSERT INTO search_bio (
+			user_id, pronouns, occupation, company, industry, education_level,
+			alma_mater, languages_spoken, hometown, nationality, ethnicity, religious_affiliation,
+			relationship_status, children, pets, hobbies, favorite_books, favorite_movies, 
+			favorite_tv_shows, favorite_music_genres, favorite_sports, favorite_cuisines, 
+			dietary_preferences, travel_experience, bucket_list_destinations, professional_skills, 
+			certifications, awards_achievements, volunteer_experience, causes_passionate_about, 
+			political_views, personality_type, communication_style_preference, learning_style, 
+			life_goals, personal_motto, biggest_fear, greatest_strength, areas_for_personal_growth, 
+			role_models, favorite_quote, most_embarrassing_moment, proudest_accomplishment, 
+			ideal_weekend_activity, morning_or_night, social_media_handles
+		) VALUES (
+			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, 
+			$21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, 
+			$39, $40, $41, $42, $43, $44, $45, $46
+		)`, userID,
+
+			gofakeit.RandomString([]string{"She,Her", "He,His", "Them,They"}), //pronouns
+			gofakeit.RandomString(Occupations),                                //occupation
+			gofakeit.Company(),                                                //company
+			gofakeit.RandomString(Industries),                                 //industry
+			gofakeit.RandomString(EducationLevels),                            //education
+			gofakeit.RandomString(AlmaMaters),                                 //alma mater
+			gofakeit.RandomString(Languages),                                  //languages spoken
+			gofakeit.RandomString(Cities),                                     //hometown
+			gofakeit.RandomString(Nationalities),                              //nationality
+			gofakeit.RandomString(Ethnicities),                                //ethnicity
+			gofakeit.RandomString(Religions),                                  //religious affiliation
+			gofakeit.RandomString([]string{"Single", "Married", "Divorced", "In a Relationship", "Other"}),                                  //relationship status
+			gofakeit.RandomString([]string{"Yes", "No"}),                                                                                    //children
+			gofakeit.RandomString([]string{"dog", "cat", "hamster", "rabbit", "guinea pig", "parrot", "fish", "turtle", "snake", "ferret"}), //pets
+			gofakeit.Hobby(),                                //hobby
+			gofakeit.Book().Title,                           //favorite books
+			gofakeit.Movie().Name,                           //favorite movies
+			gofakeit.RandomString(TvShows),                  //favorite tv shows
+			gofakeit.RandomString(MusicGenres),              //favorite music genres
+			gofakeit.RandomString(Sports),                   //favorite sports
+			gofakeit.RandomString(Cuisines),                 //favorite cuisines
+			gofakeit.RandomString(Diets),                    //dietary preferences
+			gofakeit.RandomString(TravelDestinations),       //travel experience
+			gofakeit.RandomString(FutureTravelDestinations), //bucket list destinations
+			gofakeit.RandomString(ProfessionalSkills),       //professional skills
+			gofakeit.Sentence(3),                            //certifications
+			gofakeit.Sentence(3),                            //awards achievements
+			gofakeit.RandomString(VolunteerExperience),      //volunteer experience
+			gofakeit.Sentence(3),                            //causes passionate about
+			gofakeit.RandomString(PoliticalViews),           //political views
+			gofakeit.RandomString([]string{"Introvert", "Extrovert", "Ambivert", "Analytical", "Driver", "Amiable", "Expressive", "Perfectionist", "Reformer", "Helper", "Achiever", "Individualist", "Investigator", "Loyalist", "Enthusiast", "Challenger", "Peacemaker", "Innovator", "Realist", "Dreamer", "Leader", "Supporter", "Creative", "Organizer", "Strategist"}), //personality type
+			gofakeit.Sentence(3),                     //communication style preference
+			gofakeit.Sentence(3),                     //learning style
+			gofakeit.Sentence(3),                     //life goals
+			gofakeit.Sentence(3),                     //personal motto
+			gofakeit.RandomString(BiggestFears),      //biggest fear
+			gofakeit.Sentence(3),                     //greatest strength
+			gofakeit.Sentence(3),                     //areas for personal growth
+			gofakeit.Sentence(3),                     //role models
+			gofakeit.Quote(),                         //favorite quote
+			gofakeit.Sentence(3),                     //most embarrassing moment
+			gofakeit.Sentence(3),                     //proudest accomplishment
+			gofakeit.RandomString(WeekendActivities), //ideal weekend activity
+			gofakeit.RandomString([]string{"Day", "Night", "Morning", "Evening"}),                                                                        //morning or night preference
+			gofakeit.RandomString([]string{"Facebook", "Instagram", "YouTube", "Reddit", "TikTok", "FaceTime", "Twitter", "Telegram", "VK", "LinkedIn"}), //social media handles
+		)
+		if err != nil {
+			fmt.Println(err)
+			return fmt.Errorf("error inserting bio: %w", err)
+		}
 	}
 
 	return nil
@@ -160,6 +230,7 @@ func DeleteDb() error {
 		"black_list",
 		"read_receipts",
 		"important_fields",
+		"search_bio",
 	}
 
 	// Begin a transaction

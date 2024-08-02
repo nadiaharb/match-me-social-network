@@ -160,7 +160,7 @@ const Recs = () => {
                                 <div className="top-icons"></div>
                                 <div className="profile">
                                     <img
-                                        src={`${GO_SERVER}${item.user.profile_picture}`}
+                                        src={`${item.user.profile_picture}`}
                                         alt="Profile"
                                         className="thumbnail"
                                     />

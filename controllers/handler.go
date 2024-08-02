@@ -60,6 +60,8 @@ func handleGetRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 			GetConnections(w, r, userID)
 		case "fullbio":
 			GetFullUserBio(w, r, userID)
+		case "full_search_bio":
+			GetFullUserSearchBio(w, r, userID)
 		case "incominglist":
 			GetIncomingList(w, r, userID)
 		case "outgoinglist":
@@ -98,6 +100,8 @@ func handlePutRequest(w http.ResponseWriter, r *http.Request, parts []string) {
 		UpdateUserProfile(w, r, parts[1])
 	case "bio":
 		UpdateUserBio(w, r, userID)
+	case "search_bio":
+		UpdateUserSearchBio(w, r, userID)
 	case "incominglist":
 		HandleAcceptRequest(w, r, userID)
 	case "outgoinglist":

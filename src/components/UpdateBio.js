@@ -131,9 +131,7 @@ const UpdateBio = () => {
                             <div className="col-lg-7">
                                 <strong></strong>
                             </div>
-                            <div className="col-lg-2">
-                                <strong>Mark As Important</strong>
-                            </div>
+                          
                         </div>
                         {Object.keys(formData).map((key) => {
                             // Exclude the UserID field
@@ -166,15 +164,7 @@ const UpdateBio = () => {
                                                 onChange={handleChange}
                                             />
                                         </div>
-                                        <div className="col-lg-2">
-                                            <input
-                                                type="checkbox"
-                                                id={`${key}-important`}
-                                                name={key}
-                                                checked={importantFields[key] || false}
-                                                onChange={handleCheckboxChange}
-                                            />
-                                        </div>
+                                        
                                     </div>
                                 );
                             }

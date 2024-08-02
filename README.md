@@ -134,9 +134,9 @@ Send connection requests, accept or reject them, and start chatting with connect
 
 ## Endpoints
 
-- **GET /users/{id}**: Returns the user's name and profile picture.
-- **GET /users/{id}/profile**: Returns the user's "about me" information.
-- **GET /users/{id}/bio**: Returns the user's biographical data.
+- **GET api/users/{id}**: Returns the user's name and profile picture.
+- **GET api/users/{id}/profile**: Returns the user's "about me" information.
+- **GET api/users/{id}/bio**: Returns the user's biographical data.
 - **GET /me**: Shortcut to /users/{id} for the authenticated user.
 - **GET /me/profile**: Shortcut to /users/{id}/profile for the authenticated user.
 - **GET /me/bio**: Shortcut to /users/{id}/bio for the authenticated user.

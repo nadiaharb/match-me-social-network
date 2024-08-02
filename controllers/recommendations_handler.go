@@ -115,7 +115,7 @@ type UserMatch struct {
 }
 
 func FilterByBio(users []int, authUserId int) (map[int]int, error) {
-	authUserBio, err := FetchUserBio(authUserId)
+	authUserBio, err := FetchUserSearchBio(authUserId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch bio for auth user %d: %v", authUserId, err)
 	}
@@ -182,6 +182,7 @@ func FilterByBio(users []int, authUserId int) (map[int]int, error) {
 
 									// Add points based on the importance rating
 									if rating, exists := importanceRatings[key]; exists {
+										//fmt.Println(importanceRatings[key], key)
 										switch rating {
 										case 5:
 											matchingFields += 5

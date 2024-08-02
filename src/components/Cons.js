@@ -119,7 +119,7 @@ const Cons = () => {
               <div className="wrapper">
                 <div className="top-icons"></div>
                 <div className="profile" style={{ marginTop: '0' }}>
-                  <img src={`${GO_SERVER}${item.user.profile_picture}`} alt="Profile" className="thumbnail" />
+                  <img src={`${item.user.profile_picture}`} alt="Profile" className="thumbnail" />
                   {authState.userID === userId ? (
                     <div className="check">
                       <i className="fas fa-check"></i>

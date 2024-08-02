@@ -101,7 +101,7 @@ const UpdateProfileModal = ({ userId, isOpen, onClose, existingName, existingAbo
         <div className="row">
           <div className="col-md-3">
             <div className="text-center">
-              <img src={`${GO_SERVER}${existingProfilePic}`} className="avatar img-circle img-thumbnail" alt="avatar"/>
+              <img src={`${existingProfilePic}`} className="avatar img-circle img-thumbnail" alt="avatar"/>
               <h6>Upload a different photo...</h6>
               <input type="file" className="form-control"  onChange={handleProfilePicChange} />
               <button type="button" className="btn btn-danger mt-2" style={{marginTop: '2rem', background:'red'}} onClick={handleProfilePicReset}>Reset Photo</button>

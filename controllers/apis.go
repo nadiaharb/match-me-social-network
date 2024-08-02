@@ -67,6 +67,28 @@ func FetchUser(userID int) (models.User, error) {
 	return user, nil
 }
 
+// fetch email
+func FetchUserEmail(userID int) (string, error) {
+	// Query to fetch user's email by ID
+	query := `
+		SELECT email
+		FROM users
+		WHERE id = $1
+	`
+	row := db.DB.QueryRow(query, userID)
+
+	// Initialize a variable to hold the fetched email
+	var email string
+	err := row.Scan(&email)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return "", fmt.Errorf("user not found")
+		}
+		return "", fmt.Errorf("failed to fetch user email: %v", err)
+	}
+	return email, nil
+}
+
 // /api/recommendations
 func FetchRecommendations(userID int) ([]models.Recommendation, error) {
 	query := `
@@ -196,6 +218,64 @@ func FetchUserBio(userID int) (models.Bio, error) {
 			return models.Bio{}, nil
 		}
 		return models.Bio{}, fmt.Errorf("failed to fetch bio for user ID %d: %v", userID, err)
+	}
+
+	return bio, nil
+}
+
+// api/bio
+func FetchUserSearchBio(userID int) (models.Bio, error) {
+	// Query to check if user exists
+	userExistsQuery := `SELECT COUNT(1) FROM users WHERE id = $1`
+	var userExists int
+	err := db.DB.QueryRow(userExistsQuery, userID).Scan(&userExists)
+	if err != nil {
+		return models.Bio{}, fmt.Errorf("failed to check if user exists: %v", err)
+	}
+
+	if userExists == 0 {
+		return models.Bio{}, fmt.Errorf("user not found for user ID %d", userID)
+	}
+	query := `
+    SELECT 
+        user_id, pronouns, occupation, company, industry, 
+        education_level, alma_mater, languages_spoken, hometown, nationality, 
+        ethnicity, religious_affiliation, relationship_status, children, pets, hobbies, 
+        favorite_books, favorite_movies, favorite_tv_shows, favorite_music_genres, 
+        favorite_sports, favorite_cuisines, dietary_preferences, travel_experience, 
+        bucket_list_destinations, professional_skills, certifications, awards_achievements, 
+        volunteer_experience, causes_passionate_about, political_views, personality_type, 
+        communication_style_preference, learning_style, life_goals, personal_motto, 
+        biggest_fear, greatest_strength, areas_for_personal_growth, role_models, 
+        favorite_quote, most_embarrassing_moment, proudest_accomplishment, 
+        ideal_weekend_activity, morning_or_night, social_media_handles 
+    FROM search_bio 
+    WHERE user_id = $1
+`
+
+	var bio models.Bio
+	row := db.DB.QueryRow(query, userID)
+	err = row.Scan(
+		&bio.UserID, &bio.Pronouns, &bio.Occupation,
+		&bio.Company, &bio.Industry, &bio.EducationLevel, &bio.AlmaMater, &bio.LanguagesSpoken,
+
+		&bio.Hometown, &bio.Nationality, &bio.Ethnicity, &bio.ReligiousAffiliation,
+		&bio.RelationshipStatus, &bio.Children, &bio.Pets, &bio.Hobbies, &bio.FavoriteBooks,
+		&bio.FavoriteMovies, &bio.FavoriteTVShows, &bio.FavoriteMusicGenres, &bio.FavoriteSports,
+		&bio.FavoriteCuisines, &bio.DietaryPreferences, &bio.TravelExperience,
+		&bio.BucketListDestinations, &bio.ProfessionalSkills, &bio.Certifications,
+		&bio.AwardsAchievements, &bio.VolunteerExperience, &bio.CausesPassionateAbout,
+		&bio.PoliticalViews, &bio.PersonalityType, &bio.CommunicationStylePreference,
+		&bio.LearningStyle, &bio.LifeGoals, &bio.PersonalMotto, &bio.BiggestFear,
+		&bio.GreatestStrength, &bio.AreasForPersonalGrowth, &bio.RoleModels, &bio.FavoriteQuote,
+		&bio.MostEmbarrassingMoment, &bio.ProudestAccomplishment, &bio.IdealWeekendActivity,
+		&bio.MorningOrNight, &bio.SocialMediaHandles,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return models.Bio{}, nil
+		}
+		return models.Bio{}, fmt.Errorf("failed to fetch search bio for user ID %d: %v", userID, err)
 	}
 
 	return bio, nil

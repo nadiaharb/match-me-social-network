@@ -233,7 +233,7 @@ const User = () => {
 
                         <div className="profile-header-content">
                             <div className="profile-header-img">
-                                <img src={`${GO_SERVER}${userProfile.user.profile_picture}`} alt="" />
+                                <img src={`${userProfile.user.profile_picture}`} alt="" />
 
                             </div>
 
@@ -248,9 +248,12 @@ const User = () => {
                                     <p className="m-b-sm"><i className="fa fa-globe" aria-hidden="true"></i> Location not set</p>
                                 )}
                                 {authState.userID === userId && (
-                                    <button onClick={handleUpdateProfile} className=" update-profile-btn btn-xs btn-info mb-4">
+                                    <>
+                                     <h4 className="m-t-sm" style={{marginTop:'6rem'}}>{userProfile.user.email}</h4>
+                                    <button onClick={handleUpdateProfile} className=" update-profile-btn btn-xs btn-info mb-4" style={{marginTop:'3rem'}}>
                                         Edit Profile
                                     </button>
+                                    </>
                                 )}
                                 <UpdateProfileModal
                                     userId={userId}

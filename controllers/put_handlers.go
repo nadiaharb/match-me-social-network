@@ -508,3 +508,29 @@ func UpdateImportantFields(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, `{"message": "Important fields updated successfully"}`)
 }
+
+func UpdateUserSearchBio(w http.ResponseWriter, r *http.Request, userID int) {
+	// Parse form data from the request body
+	// Parse form data from the request body
+	var bio models.Bio
+	err := json.NewDecoder(r.Body).Decode(&bio)
+	if err != nil {
+		http.Error(w, "Failed to parse request body", http.StatusBadRequest)
+		return
+	}
+	// Set the UserID in the bio struct
+	bio.UserID = userID
+
+	// Update the bio in the database
+	err = bio.UpdateSearchBio(userID) // Adjust this according to your db package and instance
+	if err != nil {
+		http.Error(w, fmt.Sprintf("Failed to update bio: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	//fmt.Printf("Updated bio for user %d: %+v\n", userID, bio)
+
+	// Respond to the client
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Search Bio updated successfully"))
+}

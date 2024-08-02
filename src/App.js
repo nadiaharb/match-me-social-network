@@ -18,7 +18,9 @@ import SetLocation from './components/SetLocation';
 import Navigation from './components/common/Navigation';
 import Header from './components/common/Header';
 import Footer from './components/common/Footer';
+import UpdateSearchBio  from './components/SearchBio';
 import { OnlineUsersProvider } from './utils/getStatus';
+
 
 function App() {
   return (
@@ -45,6 +47,7 @@ function App() {
             <Route path="/users/:userId" element={<User />} />
             <Route path="/me" element={<User />} />
             <Route path="/update_bio" element={<UpdateBio />} />
+            <Route path="/update_search_bio" element={<UpdateSearchBio />} />
             <Route path="/set_location" element={<SetLocation />} />
             <Route path="/incoming_requests" element={<IncomingRequests />} />
             <Route path="/outgoing_requests" element={<OutgoingRequests />} />
