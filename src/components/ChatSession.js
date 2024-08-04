@@ -74,7 +74,7 @@ const ChatSession = () => {
                 );
 
                 const userResponses = await Promise.all(userRequests);
-            console.log(userRequests.data)
+                console.log(userRequests.data)
                 const newUserNames = userResponses.reduce((acc, response) => {
                     if (response && response.data) {
                         acc[response.data.id] = response.data.name;
@@ -124,9 +124,17 @@ const ChatSession = () => {
         }
     }, [sessionId]);
 
+
     useEffect(() => {
         fetchMessages();
     }, [fetchMessages]);
+
+    useEffect(() => {
+        if (wsConnected) {
+            console.log("WebSocket is connected. Marking all messages as read.");
+            markAllMessagesAsRead();
+        }
+    }, [wsConnected, dbMessages, wsMessages, markAllMessagesAsRead]);
 
     useEffect(() => {
         const wsProtocol = GO_SERVER.startsWith('https') ? 'wss:' : 'ws:';
@@ -138,6 +146,7 @@ const ChatSession = () => {
         socketRef.current.onopen = () => {
             //console.log('WebSocket connection established');
             setWsConnected(true);
+            markAllMessagesAsRead();
         };
 
         socketRef.current.onmessage = async (event) => {
@@ -156,6 +165,7 @@ const ChatSession = () => {
                 await fetchUserNames(userIds);
                 handleTypingIndicator(message);
             } else if (message.type === 'chat') {
+                console.log("Chat messsage emitted which has no content")
                 // console.log(`Msg UUID: ${message.UUID}`)
                 handleReadIndicator(message);
             }
@@ -198,8 +208,6 @@ const ChatSession = () => {
     };
 
     const markMessageAsRead = (message) => {
-
-
         if (wsConnected && (!message.readBy.includes(authState.userID))) {
             //  console.log('markMessageAsRead called with message:', message);
             // console.log('Marking message as read:', message.id);
@@ -210,6 +218,22 @@ const ChatSession = () => {
             }));
         }
     };
+
+    const markAllMessagesAsRead = useCallback(() => {
+        // Once user loads chat all messages are marked as read.
+        const unreadMessages = [...dbMessages, ...wsMessages].filter(
+            (message) => !message.readBy.includes(authState.userID)
+        );
+
+        unreadMessages.forEach((message) => {
+            socketRef.current.send(JSON.stringify({
+                type: "read",
+                sessionId: parseInt(sessionId, 10),
+                messageId: message.id
+            }));
+        });
+
+    }, [dbMessages, wsMessages, authState.userID, sessionId]);
 
     const handleTyping = () => {
         if (!isTyping && wsConnected) {
@@ -292,15 +316,15 @@ const ChatSession = () => {
     return (
         <div ref={messageContainerRef} className="chat-wrapper">
             <div className="online-indicator">
-            <span className="user-id" style={{color:"white", paddingRight:'2rem'}}><i className="fa fa-user-circle" aria-hidden="true" style={{color:"white"}}></i> {userNames[connectedUserId]} </span>
-                          <span className="blink" style={{
-                            backgroundColor: onlineUsers[connectedUserId] ? '#0fcc45' : 'red'
-                          }}></span>
-             <h4 className="online-text" style={{color:"white"}}>{onlineUsers[connectedUserId] ? 'Online' : 'Offline'}</h4>
+                <span className="user-id" style={{ color: "white", paddingRight: '2rem' }}><i className="fa fa-user-circle" aria-hidden="true" style={{ color: "white" }}></i> {userNames[connectedUserId]} </span>
+                <span className="blink" style={{
+                    backgroundColor: onlineUsers[connectedUserId] ? '#0fcc45' : 'red'
+                }}></span>
+                <h4 className="online-text" style={{ color: "white" }}>{onlineUsers[connectedUserId] ? 'Online' : 'Offline'}</h4>
             </div>
             {dbMessages.map((message, index) => (
-                
-               
+
+
                 <div
                     key={`${message.id || 'Msg not found'}-${message.timestamp}-${index}`}
                     className={`message ${message.sender_id === authState.userID ? 'sent' : 'received'} bubbleWrapper`}
@@ -323,7 +347,7 @@ const ChatSession = () => {
                     </span>
 
                 </div>
-                
+
             ))}
             {wsMessages.map((message, index) => (
                 <div

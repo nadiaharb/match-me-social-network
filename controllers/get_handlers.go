@@ -570,7 +570,7 @@ func GetChatsWithNotifications(w http.ResponseWriter, r *http.Request, userID in
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
+	//w.WriteHeader(http.StatusOK)
 	w.Write(jsonData)
 }
 
@@ -604,6 +604,6 @@ func GetFullUserSearchBio(w http.ResponseWriter, r *http.Request, userID int) {
 
 	// Set content-type and write response
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
+	//w.WriteHeader(http.StatusOK)
 	w.Write(jsonResponse)
 }
