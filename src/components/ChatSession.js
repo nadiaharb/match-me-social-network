@@ -124,6 +124,22 @@ const ChatSession = () => {
         }
     }, [sessionId]);
 
+    const markAllMessagesAsRead = useCallback(() => {
+        // Once user loads chat all messages are marked as read.
+        const unreadMessages = [...dbMessages, ...wsMessages].filter(
+            (message) => !message.readBy.includes(authState.userID)
+        );
+
+        unreadMessages.forEach((message) => {
+            socketRef.current.send(JSON.stringify({
+                type: "read",
+                sessionId: parseInt(sessionId, 10),
+                messageId: message.id
+            }));
+        });
+
+    }, [dbMessages, wsMessages, authState.userID, sessionId]);
+
 
     useEffect(() => {
         fetchMessages();
@@ -218,22 +234,6 @@ const ChatSession = () => {
             }));
         }
     };
-
-    const markAllMessagesAsRead = useCallback(() => {
-        // Once user loads chat all messages are marked as read.
-        const unreadMessages = [...dbMessages, ...wsMessages].filter(
-            (message) => !message.readBy.includes(authState.userID)
-        );
-
-        unreadMessages.forEach((message) => {
-            socketRef.current.send(JSON.stringify({
-                type: "read",
-                sessionId: parseInt(sessionId, 10),
-                messageId: message.id
-            }));
-        });
-
-    }, [dbMessages, wsMessages, authState.userID, sessionId]);
 
     const handleTyping = () => {
         if (!isTyping && wsConnected) {
