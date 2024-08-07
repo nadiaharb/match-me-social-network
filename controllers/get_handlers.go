@@ -437,7 +437,7 @@ func GetBlacklist(w http.ResponseWriter, r *http.Request, userID int) {
 
 // helper function to get user id from Context
 func GetUserFromContext(w http.ResponseWriter, r *http.Request) (int, error) {
-	claims, ok := r.Context().Value(userCtx).(*models.Claims)
+	claims, ok := r.Context().Value(UserCtx).(*models.Claims)
 	if !ok {
 		internal.Logger.Printf("Invalid context: %v", w)
 		http.Error(w, "Unauthorized: Invalid context", http.StatusUnauthorized)

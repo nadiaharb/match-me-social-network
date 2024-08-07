@@ -613,13 +613,13 @@ func (user *User) AddToBlackListReq(userID int, blacklistedID int) error {
 	if err != nil {
 		return fmt.Errorf("error adding to black list: %v", err)
 	}
-
-	//Add the corresponding back
-	err = user.AddToBlackListReq(blacklistedID, userID)
-	if err != nil {
-		return fmt.Errorf("error adding to black list: %v", err)
-	}
-
+	/*
+		//Add the corresponding back
+		err = user.AddToBlackListReq(blacklistedID, userID)
+		if err != nil {
+			return fmt.Errorf("error adding to black list: %v", err)
+		}
+	*/
 	return nil
 }
 

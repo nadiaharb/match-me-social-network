@@ -2,17 +2,23 @@ package main
 
 import (
 	"database/sql"
+	"flag"
 	"fmt"
 	"log"
 	"match-me-web/controllers"
 	"match-me-web/db"
 	errors_middleware "match-me-web/errorsMiddleware"
+	"match-me-web/graph"
 	"match-me-web/internal"
 	loadusers "match-me-web/loadUsers"
 	"net/http"
 	"os"
 	"strings"
 
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
+
+	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/joho/godotenv"
 	"golang.org/x/net/websocket"
 )
@@ -85,14 +91,37 @@ func main() {
 	}
 
 	defer db.DB.Close()
-	startServer()
+	// Parse command-line flags
+	debugMode := flag.Bool("d", false, "Run server in debug mode")
+	flag.Parse()
+
+	startServer(*debugMode)
 
 }
 
-func startServer() {
+func startServer(debugMode bool) {
+	// Initialize custom resolver
+	customResolver := graph.NewResolver()
 
+	// Create the GraphQL server
+	srv := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{
+		Resolvers: customResolver,
+	}))
+
+	// Add WebSocket transport for subscriptions
+	srv.AddTransport(&transport.Websocket{}) // Add WebSocket transport
+
+	// Create HTTP mux
 	mux := http.NewServeMux()
 	corsMux := corsMiddleware(mux)
+
+	if debugMode {
+		// GraphQL Playground
+		mux.Handle("/", withMiddleware(playground.Handler("GraphQL playground", "/query")))
+		mux.Handle("/query", withMiddleware(graph.BypassJWTForSpecificMutations(graph.HandlerToHandlerFunc(srv))))
+
+	}
+
 	// Apply ErrorHandler middleware
 	http.Handle("/", errors_middleware.ErrorHandler(mux))
 
@@ -149,3 +178,20 @@ func promptYesNo(prompt string) bool {
 		internal.Logger.Println("Please enter 'y' or 'n'")
 	}
 }
+
+func withMiddleware(h http.Handler, middleware ...func(http.Handler) http.Handler) http.Handler {
+	for _, m := range middleware {
+		h = m(h)
+	}
+	return h
+}
+
+/*
+go get golang.org/x/tools/go/packages
+go get golang.org/x/tools/imports
+go get golang.org/x/text/cases
+go get golang.org/x/text/language
+go get github.com/urfave/cli/v2
+
+go run github.com/99designs/gqlgen generate
+*/

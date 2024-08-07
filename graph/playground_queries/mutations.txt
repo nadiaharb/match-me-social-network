@@ -1,0 +1,255 @@
+Login or Add Authorization Token:
+
+Visit http://localhost:3000/ and log in to obtain your token.
+Alternatively, add your token to the headers in the GraphQL playground:
+
+Copy code to headers(on playground)
+{
+  "Authorization": "Bearer <your token>"
+}
+
+Ensure Consistent User IDs: 
+The userID used in the variables should be the userID you logged in with 
+or id of user who is in your recommendations,connections or incoming_requests.
+
+
+mutation UpdateImportantFields($fields: [String!]!) {
+  updateImportantFields(fields: $fields) {
+    user {
+      id
+      name
+     profile{
+      about_me
+    }
+      bio{
+        occupation
+      }
+    }
+    fieldNames
+  }
+}
+
+
+VARS
+{
+  "fields": ["Occupation", "Pronouns"]
+}
+
+
+mutation UpdateUserPreferences($bioInput: BioInput!) {
+  updateUserPreferences(bioInput: $bioInput) {
+    occupation
+   
+  }
+}
+
+{
+  "bioInput": {
+    "occupation":  "occupation"
+   
+  }
+}
+
+mutation UpdateUserLocation($location: String!, $radius: Int!) {
+  updateUserLocation(location: $location, radius: $radius) {
+    success
+    message
+    users {
+      id
+      name
+      profile_picture
+     
+    }
+  }
+}
+
+VARS
+{
+  "location": "New York",
+  "radius": 50
+}
+
+
+
+mutation UpdateAndFetchRecommendations {
+  updateAndFetchRecommendations {
+    success
+    message
+    users {
+      id
+      name
+      profile_picture
+      bio{
+        occupation
+        pronouns
+      }
+     
+    }
+  }
+}
+
+///SEND FRIEND REQUEST TO USER
+mutation HandleIncomingFriendRequest($sender: Int!, $receiver: Int!) {
+  handleIncomingFriendRequest(sender: $sender, receiver: $receiver) {
+    success
+    message
+    users {
+      id
+      name
+      profile{
+        about_me
+      }
+      bio{
+        occupation
+      }
+    }
+  }
+}
+VARS
+{
+  "sender": 2,
+  "receiver": 1
+}
+
+
+//DELETE OUTGOING REQUEST TO USER
+mutation HandleOutgoingRequest($userID: Int!, $userIdToDelete: Int!) {
+  handleOutgoingRequest(userID: $userID, userIdToDelete: $userIdToDelete) {
+    success
+    message
+    users {
+      id
+      name
+      profile_picture
+      profile{
+        about_me
+      }
+    }
+  }
+}
+
+VARS{
+  "userID": 2,
+  "userIdToDelete": 1
+}
+
+//accept or decline incoming REQUEST
+mutation AcceptRequest($acceptedUserId: Int!, $action: String!) {
+  acceptRequest(acceptedUserId: $acceptedUserId, action: $action) {
+    success
+    message
+    users {
+      id
+      name
+      profile_picture
+      profile{
+        about_me
+      }
+      bio{
+        occupation
+      }
+    }
+  }
+}
+
+VARS
+{
+  "acceptedUserId": 2,
+  "action": "accept"
+}
+
+//DELETE connection
+mutation HandleConnectionRequest($userID: Int!, $receiverId: Int!) {
+  handleConnectionRequest(userID: $userID, receiverId: $receiverId) {
+    success
+    message
+    users {
+      id
+      name
+      profile_picture
+      
+    }
+  }
+}
+
+VARS
+
+    {
+  "userID": 1,
+  "receiverId": 2
+}
+
+
+//DELETE recommendation>>> USER WILL BE ADDED TO BLACKLIST
+
+mutation HandleRecommendationRequest($userID: Int!, $recommendedUserId: Int!, $action: String!) {
+  handleRecommendationRequest(userID: $userID, recommendedUserId: $recommendedUserId, action: $action) {
+    success
+    message
+    users {
+      id
+      name
+      profile_picture
+      profile{
+        about_me
+      }
+      bio{
+        pronouns
+      }
+    }
+  }
+}
+
+VARS
+{
+  "userID": 1,
+  "recommendedUserId": 2,
+  "action": "delete"
+}
+
+//BLACKLIST 
+
+mutation HandleBlacklistRequest($userID: Int!, $blacklistedUserId: Int!, $action: String!) {
+  handleBlacklistRequest(userID: $userID, blacklistedUserId: $blacklistedUserId, action: $action) {
+    success
+    message
+    users {
+      id
+      name
+      profile_picture
+      
+    }
+  }
+}
+VARS
+{
+  "userID": 1,
+  "blacklistedUserId": 2,
+  "action": "delete"
+}
+
+
+
+
+mutation Register {
+  register(email: "user2@gmail.com", password: "user2", name: "Test User") {
+    token
+    user {
+      id
+      name
+    }
+  }
+}
+
+
+
+mutation Login {
+  login(email: "user2@gmail.com", password: "user2") {
+    token
+    user {
+      id
+      name
+    }
+  }
+}
+

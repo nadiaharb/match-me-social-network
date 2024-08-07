@@ -1,0 +1,237 @@
+scalar Upload
+
+type Time {
+  unixTime: Int!
+  timeStamp: String!
+}
+
+
+type Subscription {
+  userProfileUpdated(userID: ID!): User!
+  currentTime: Time!
+    userBioUpdated(userID: ID!): Bio!
+}
+
+
+
+type User {
+  id: ID!
+  name: String!
+  profile_picture: String
+  bio: Bio
+  profile: Profile
+}
+
+type Mutation {
+  login(email: String!, password: String!): AuthPayload
+  register(email: String!, password: String!, name: String!): AuthPayload
+  logout: Boolean
+  updateUserProfile(
+    name: String!
+    aboutMe: String
+    profilePicture: Upload
+  ): User
+  updateUserBio(bioInput: BioInput!): Bio
+  updateUserPreferences(bioInput: BioInput!): Bio
+  updateImportantFields(fields: [String!]!): ImportantFields!
+  acceptRequest(acceptedUserId: Int!, action: String!): MutationsResponse
+  handleOutgoingRequest(userID: Int!, userIdToDelete: Int!): MutationsResponse!
+  handleIncomingFriendRequest(sender: Int!, receiver: Int!): MutationsResponse!
+  handleConnectionRequest(userID: Int!, receiverId: Int!): MutationsResponse!
+  handleRecommendationRequest(userID: Int!, recommendedUserId: Int!, action: String!): MutationsResponse!
+  handleBlacklistRequest(userID: Int!, blacklistedUserId: Int!, action: String!): MutationsResponse!
+  updateUserLocation(
+    location: String!
+    radius: Int!
+  ): MutationsResponse!
+ updateAndFetchRecommendations: MutationsResponse!
+}
+
+type MutationsResponse {
+  success: Boolean!
+  message: String!
+  users: [User!]!
+}
+
+type MutationResponse {
+  success: Boolean!
+  message: String!
+}
+
+
+
+type AuthPayload {
+  token: String
+  user: User
+}
+
+
+
+type Bio {
+  id: ID!
+  user: User!
+  description: String!
+  pronouns: String
+  occupation: String
+  company: String
+  industry: String
+  educationLevel: String
+  almaMater: String
+  languagesSpoken: String
+  hometown: String
+  nationality: String
+  ethnicity: String
+  religiousAffiliation: String
+  relationshipStatus: String
+  children: String
+  pets: String
+  hobbies: String
+  favoriteBooks: String
+  favoriteMovies: String
+  favoriteTVShows: String
+  favoriteMusicGenres: String
+  favoriteSports: String
+  favoriteCuisines: String
+  dietaryPreferences: String
+  travelExperience: String
+  bucketListDestinations: String
+  professionalSkills: String
+  certifications: String
+  awardsAchievements: String
+  volunteerExperience: String
+  causesPassionateAbout: String
+  politicalViews: String
+  personalityType: String
+  communicationStylePreference: String
+  learningStyle: String
+  lifeGoals: String
+  personalMotto: String
+  biggestFear: String
+  greatestStrength: String
+  areasForPersonalGrowth: String
+  roleModels: String
+  favoriteQuote: String
+  mostEmbarrassingMoment: String
+  proudestAccomplishment: String
+  idealWeekendActivity: String
+  morningOrNight: String
+  socialMediaHandles: String
+}
+
+type Profile {
+  user: User!
+  about_me: String!
+}
+
+
+
+type Location {
+  user: User!   
+  location: String  
+  radius: Int     
+  latitude: Float 
+  longitude: Float 
+}
+
+type ImportantFields {
+  user: User!   
+  fieldNames: [String!] 
+}
+
+type ChatSession {
+  user: User!
+  id: Int               
+  createdAt: String     # Assuming ISO date string format
+  updatedAt: String     # Assuming ISO date string format
+  lastMessageID: Int    
+  participants: [User!]!
+}
+
+type ChatSessionWithUnreadCount {
+  chatSession: ChatSession!
+  unreadMessagesCount: Int 
+}
+
+type ChatMessage {
+  id: Int!
+  sender: User!
+  receiver: User!
+  message: String!
+  timestamp: String! 
+  read: Boolean!
+  readBy: [Int!]!
+}
+
+
+
+type Query {
+  user(id: ID!): User
+  bio(id: ID!): Bio
+  profile(id: ID!): Profile
+  me: User
+  myBio: Bio
+  myProfile: Profile
+  myLocation: Location
+  recommendations: [User]
+  connections: [User]
+  getUserSearchBio(userID: Int!): Bio
+  blacklist: [User]
+  incoming_requests: [User]
+  outgoing_requests: [User]
+  location(id: ID!): Location
+  important_fields(id: ID!):  ImportantFields
+  chatSessions:    [ChatSession]
+  chatSessionsMsgCount: [ChatSessionWithUnreadCount]
+  chatMessage(sessionID: Int!, page: Int!, pageSize: Int!): [ChatMessage!]!
+
+
+}
+
+
+input BioInput {
+  pronouns: String
+  occupation: String
+  company: String
+  industry: String
+  educationLevel: String
+  almaMater: String
+  languagesSpoken: String
+  hometown: String
+  nationality: String
+  ethnicity: String
+  religiousAffiliation: String
+  relationshipStatus: String
+  children: String
+  pets: String
+  hobbies: String
+  favoriteBooks: String
+  favoriteMovies: String
+  favoriteTVShows: String
+  favoriteMusicGenres: String
+  favoriteSports: String
+  favoriteCuisines: String
+  dietaryPreferences: String
+  travelExperience: String
+  bucketListDestinations: String
+  professionalSkills: String
+  certifications: String
+  awardsAchievements: String
+  volunteerExperience: String
+  causesPassionateAbout: String
+  politicalViews: String
+  personalityType: String
+  communicationStylePreference: String
+  learningStyle: String
+  lifeGoals: String
+  personalMotto: String
+  biggestFear: String
+  greatestStrength: String
+  areasForPersonalGrowth: String
+  roleModels: String
+  favoriteQuote: String
+  mostEmbarrassingMoment: String
+  proudestAccomplishment: String
+  idealWeekendActivity: String
+  morningOrNight: String
+  socialMediaHandles: String
+}

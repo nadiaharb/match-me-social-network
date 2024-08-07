@@ -1,0 +1,390 @@
+Login or Add Authorization Token:
+
+Visit http://localhost:3000/ and log in to obtain your token.
+Alternatively, add your token to the headers in the GraphQL playground:
+
+Copy code to headers(on playground)
+{
+  "Authorization": "Bearer <your token>"
+}
+
+Ensure Consistent User IDs: 
+The userID used in the  variables should be the userID you logged in with 
+or id of user who is in your recommendations,connections or incoming_requests.
+
+
+query GetUser($id: ID!) {
+  user(id: $id) {
+    id
+    name
+    profile_picture
+    bio {
+     pronouns
+      occupation
+      hometown
+      educationLevel
+    }
+    profile {
+      about_me
+      
+    }
+  }
+}
+
+VARS
+
+ {
+  "id": "2"
+}
+
+query GetBio($id: ID!) {
+  bio(id: $id) {
+    occupation
+    pronouns
+    hometown
+    educationLevel
+    user{
+      profile_picture
+      name
+      id
+    }
+  }
+
+}
+
+VARS
+
+ {
+  "id": "2"
+}
+  //combined queries
+query GetBio($id: ID!) {
+  bio(id: $id) {
+    occupation
+    pronouns
+    hometown
+    educationLevel
+    user{
+      profile_picture
+      name
+      id
+    }
+  }
+  user(id: $id) {
+    name
+    profile_picture
+  }
+  profile(id: $id){
+    about_me
+  }
+}
+
+
+query GetProfile($id: ID!) {
+  profile(id: $id) {
+    about_me
+    user{
+      id
+      name
+      profile_picture
+    }
+  }
+}
+
+VARS
+
+ {
+  "id": "2"
+}
+
+
+query GetMe {
+ me{
+   
+      id
+      name
+      profile_picture
+  profile{
+    about_me
+  }
+  bio{
+    occupation
+    educationLevel
+    pronouns
+    hometown
+  }
+    
+  }
+}
+
+
+
+
+query GetMeBio {
+ myBio{
+    pronouns
+  occupation
+  educationLevel
+  hometown
+    user{
+      id
+      name
+      profile_picture
+    }
+  }
+}
+
+
+
+query GetMeProfile {
+ myProfile{
+    about_me
+    user{
+      id
+      name
+      profile_picture
+    }
+  }
+}
+
+
+
+query GetRecommendations {
+
+  recommendations {
+    name
+    profile_picture
+    bio {
+      occupation
+      hometown
+      pronouns
+      educationLevel
+    }
+    profile {
+      about_me
+    }
+  }
+}
+
+
+query GetConnections {
+
+  connections  {
+    name
+    profile_picture
+    bio {
+      occupation
+      hometown
+      pronouns
+      educationLevel
+    }
+    profile {
+      about_me
+    }
+  }
+}
+
+
+
+query GetPreferences($userID: Int!) {
+  getUserSearchBio(userID: $userID) {
+    occupation
+    pronouns
+    hometown
+    educationLevel
+    user{
+      profile_picture
+      name
+      id
+    }
+  }
+
+}
+
+VARS 
+
+
+ {
+  "userID": 1
+}
+
+
+query GetBlacklist {
+
+  blacklist  {
+    name
+    profile_picture
+    bio {
+      occupation
+      hometown
+      pronouns
+      educationLevel
+    }
+    profile {
+      about_me
+    }
+  }
+}
+
+
+query GetIncomingReqs {
+
+  incoming_requests  {
+    name
+    profile_picture
+    bio {
+      occupation
+      hometown
+      pronouns
+      educationLevel
+    }
+    profile {
+      about_me
+    }
+  }
+}
+
+query GetOutgoingReqs {
+
+  outgoing_requests  {
+    name
+    profile_picture
+    bio {
+      occupation
+      hometown
+      pronouns
+      educationLevel
+    }
+    profile {
+      about_me
+    }
+  }
+}
+
+
+query GetLocation($id: ID!) {
+  location(id: $id) {
+    user {
+      id
+      name
+      profile_picture
+      
+    }
+    location
+    radius
+    latitude
+    longitude
+  }
+}
+
+VARS
+
+
+ {
+  "id": "2"
+}
+query GetImportantFields($id: ID!) {
+  important_fields(id: $id) {
+    user {
+      id
+      name
+      profile_picture
+      profile{
+        about_me
+      }
+      bio{
+        occupation
+      }
+    }
+    fieldNames
+  }
+}
+
+VARS
+
+ {
+  "id": "2"
+}
+
+query GetChatSessions {
+  chatSessions {
+   
+    id
+    createdAt
+    updatedAt
+    lastMessageID
+    participants {
+      id
+      name
+      profile_picture
+     
+    }
+  }
+}
+
+
+
+
+query GetChatSessionsWithUnreadCount {
+  chatSessionsMsgCount {
+    chatSession {
+      
+      id
+      createdAt
+      updatedAt
+      lastMessageID
+      participants {
+        id
+        name
+        profile_picture
+        profile{
+          about_me
+        }
+        bio{
+          pronouns
+        }
+      }
+    }
+    unreadMessagesCount
+  }
+}
+
+
+query GetChatMessages($sessionID: Int!, $page: Int!, $pageSize: Int!) {
+  chatMessage(sessionID: $sessionID, page: $page, pageSize: $pageSize) {
+    id
+    sender {
+      id
+      name
+      profile{
+        about_me
+      }
+      bio{
+        occupation
+      }
+    }
+    receiver {
+     id
+      name
+      profile{
+        about_me
+      }
+      bio{
+        occupation
+      }
+    }
+    message
+    timestamp
+    read
+    readBy
+  }
+}
+VARS 
+{
+  "sessionID": 1,
+  "page": 1,
+  "pageSize": 20
+}
+
+
+

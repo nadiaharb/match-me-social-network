@@ -1,0 +1,113 @@
+Step-by-Step Instructions
+Make sure you are logged in on http://localhost:3000/
+Open Two Browser Tabs (http://localhost:8080/):
+
+Use one tab for running the subscription.
+Use the other tab for executing the mutation.
+
+Run the Subscription:
+Copy the subscription query and variables into your GraphQL playground.
+Execute the subscription to start listening for updates.
+
+Run the Mutation:
+In the second tab, copy the mutation query and variables.
+Execute the mutation to trigger the update.
+
+
+Observe Real-Time Data:
+Once the mutation is executed, you will see the updated data in the subscription tab.
+
+
+
+
+Subscription: UserProfileUpdated
+Subscription Query:
+
+subscription UserProfileUpdated($userID: ID!) {
+  userProfileUpdated(userID: $userID) {
+    id
+    name
+    profile_picture
+    profile {
+      about_me
+    }
+  }
+}
+
+
+Subscription Variables:
+//add this to VARS tab on the same page/
+//Ensure the userID is the same as the one you are updating:
+VARS
+
+{
+  "userID": "1" 
+}
+
+
+Mutation: UpdateProfile
+Mutation Query:
+
+mutation UpdateProfile($name: String!, $aboutMe: String, $profilePicture: Upload) {
+  updateUserProfile(name: $name, aboutMe: $aboutMe, profilePicture: $profilePicture) {
+    id
+    name
+    profile_picture
+    bio {
+      pronouns
+      languagesSpoken
+    }
+    profile {
+      about_me
+    }
+  }
+}
+
+Mutation Variables:
+
+VARS:
+
+{
+ 
+  "name": "any_name"
+}
+
+
+
+Subscription: OnBioUpdated
+Subscription Query:
+
+subscription OnBioUpdated($userID: ID!) {
+  userBioUpdated(userID: $userID) {
+    id
+    occupation
+  }
+}
+
+Subscription Variables:
+VARS
+{
+  "userID": "1"
+}
+
+
+Mutation: UpdateUserBio
+Mutation Query:
+
+
+mutation UpdateUserBio($bioInput: BioInput!) {
+  updateUserBio(bioInput: $bioInput) {
+    occupation
+   
+  }
+}
+
+Mutation Variables:
+VARS:
+
+{
+  "bioInput": {
+    "occupation":  "occupation"
+   
+  }
+}

@@ -16,6 +16,7 @@
 7. [Endpoints](#endpoints)
 8. [Matching Algorithm](#matching-algorithm)
 9. [Additional Features](#additional-features)
+10. [Graphql Playground](#graphql-playground)
 
 
 ## Project Overview
@@ -209,7 +210,59 @@ Route to DB diagram:
 http://localhost:8080/diagram
 ```
 
+# Graphql Playground
+
+## Overview
+The Match-Me GraphQL API serves as an efficient and optimized data provider for the Match-Me mobile application. This API enhances the original web browser MVP by minimizing data usage, which is crucial for users with costly mobile data plans. By leveraging GraphQL, the API reduces the number of requests and optimizes payload sizes, providing a seamless and data-efficient user experience.
 
 
+## Features
 
+- **GraphQL API**:  
 
+Exposes the full server functionality via GraphQL, eliminating the need for RESTful endpoints for the mobile application.
+
+- **Optimized Data Usage**:  
+
+Designed to minimize data consumption by allowing use cases to be achieved with a single request.
+
+- **Dual API Support**:  
+
+Both GraphQL and REST APIs are available simultaneously, ensuring flexibility in API consumption.
+
+- **Developer Mode**: 
+
+The server application supports a flag to run in developer mode (e.g., with -d), enabling access to the GraphQL playground for testing and development purposes.
+
+- **Real-Time Functionality**: 
+
+Implements some  real-time updates using GraphQL subscriptions as a bonus.
+
+## Functional Requirements
+
+You must be logged in or have the token included in the headers of the playground at all times when running queries, mutations, or subscriptions. To access playground run app in developer mode with flag -d:
+
+``` bash
+go run main.go -d
+```
+To login run frontend server simultaneously:
+
+``` bash
+npm start
+```
+
+OR add token to headers on graphql playground page:
+
+``` bash
+{
+  "Authorization": "Bearer <your token>"
+}
+```
+
+Graphql playground page available at:
+
+``` bash
+http://localhost:8080/
+```
+
+All queries, mutations, and subscriptions are saved in the graph/playground_queries folder in their respective .txt files for your convenience. They can be easily copied and pasted into the playground.
