@@ -57,10 +57,7 @@ The application will handle user and database creation for you, but make sure Po
 
 1. **Clone the Repository**
 
-   ```bash
-   git clone https://gitea.kood.tech/nadzeyaharbuzava/match-me.git
-   cd match-me-web
-   ```
+ 
 
 2. **Install Go Dependencies**
     
